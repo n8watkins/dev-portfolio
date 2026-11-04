@@ -1,71 +1,71 @@
-import { ImageResponse } from 'next/og'
+import { dataUrl, OG_SIZE, shareCard } from '@/lib/family-card'
 import { readPublicFile } from '@/lib/publicFile'
-import { ROLE, SITE_NAME } from '@/lib/seo'
+import { SITE_NAME } from '@/lib/seo'
 
 /**
- * The share card for the site (Open Graph and Twitter): name, role and photo
- * in the site's own colours, generated at build time so it can't drift from
- * the design the way a saved screenshot did.
+ * The share card for the site (Open Graph and Twitter), in the n8builds family
+ * layout every app's card uses: name on one line, the role as an accent line
+ * under it, one body line and the n8builds.dev mark, with the portrait on the
+ * right. Generated at build time so it can't drift the way a screenshot did.
  */
 
-export const alt = `${SITE_NAME}, ${ROLE}`
-export const size = { width: 1200, height: 630 }
+export const alt = `${SITE_NAME}, full-stack developer: voice agents, research agents and client sites.`
+export const size = OG_SIZE
 export const contentType = 'image/png'
 
 export default async function Image() {
-  // Inter (OFL, public/og/Inter-LICENSE.txt), the portrait and the tab icon,
-  // read from the site's own public files: static assets on Workers, the disk
-  // at build time.
+  // Inter (OFL, public/og/Inter-LICENSE.txt), the portrait (cropped to the
+  // shoulders) and the tab icon, from public/: static assets on Workers, the
+  // disk at build time.
   const [medium, extraBold, portrait, icon] = await Promise.all([
     readPublicFile('/og/Inter-Medium.ttf'),
     readPublicFile('/og/Inter-ExtraBold.ttf'),
-    readPublicFile('/hero/portrait.jpg'),
+    readPublicFile('/og/portrait.jpg'),
     readPublicFile('/tab/n8-icon.png'),
   ])
-  const dataUrl = (bytes: ArrayBuffer, type: string) => `data:${type};base64,${Buffer.from(bytes).toString('base64')}`
+  const n8Icon = dataUrl(icon, 'image/png')
 
-  return new ImageResponse(
-    (
+  return shareCard({
+    colors: {
+      bg: '#0b1628',
+      bgImage: 'radial-gradient(circle at 78% 45%, rgba(56,189,248,0.18), rgba(11,22,40,0) 55%)',
+      ink: '#f8fafc',
+      muted: '#94a3b8',
+      body: '#cbd5e1',
+      accent: '#38bdf8',
+    },
+    font: 'Inter',
+    fonts: [
+      { name: 'Inter', data: medium, weight: 500 },
+      { name: 'Inter', data: extraBold, weight: 800 },
+    ],
+    logo: n8Icon,
+    n8Icon,
+    host: 'portfolio.n8builds.dev',
+    name: SITE_NAME,
+    nameSize: 66,
+    nameNowrap: true,
+    textWidth: 600,
+    subheader: 'Full-stack developer',
+    tagline: 'Voice agents, research agents and client sites, built with React, Next.js and AI.',
+    taglineSize: 29,
+    visual: (
       <div
         style={{
           display: 'flex',
-          width: '100%',
-          height: '100%',
-          padding: '72px 80px',
-          background: 'radial-gradient(circle at 78% 40%, #0c3a5c 0%, #0f172a 48%, #0b1120 100%)',
-          fontFamily: 'Inter',
-          color: '#f8fafc',
+          position: 'absolute',
+          left: 790,
+          top: 135,
+          width: 360,
+          height: 360,
+          padding: 7,
+          borderRadius: 360,
+          background: 'linear-gradient(135deg, #38bdf8, #2563eb)',
+          boxShadow: '0 0 70px rgba(56,189,248,0.35)',
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1 }}>
-          <div style={{ fontSize: 26, letterSpacing: 6, color: '#7dd3fc', textTransform: 'uppercase' }}>Developer portfolio</div>
-          <div style={{ fontSize: 84, fontWeight: 800, lineHeight: 1.05, marginTop: 20 }}>{SITE_NAME}</div>
-          <div style={{ fontSize: 44, fontWeight: 800, color: '#38bdf8', marginTop: 12 }}>{ROLE}</div>
-          <div style={{ fontSize: 28, color: '#cbd5e1', marginTop: 28, maxWidth: 600, lineHeight: 1.4 }}>
-            Voice agents, research agents and client sites, built with React, Next.js and AI.
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', marginTop: 'auto', fontSize: 26, color: '#94a3b8' }}>
-            <img src={dataUrl(icon, 'image/png')} width={44} height={44} alt="" style={{ marginRight: 16, borderRadius: 10 }} />
-            portfolio.n8builds.dev
-          </div>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-          <img
-            src={dataUrl(portrait, 'image/jpeg')}
-            width={360}
-            height={360}
-            alt=""
-            style={{ borderRadius: 180, objectFit: 'cover', border: '6px solid rgba(56, 189, 248, 0.35)' }}
-          />
-        </div>
+        <img src={dataUrl(portrait, 'image/jpeg')} width={346} height={346} alt="" style={{ borderRadius: 346 }} />
       </div>
     ),
-    {
-      ...size,
-      fonts: [
-        { name: 'Inter', data: medium, weight: 500, style: 'normal' },
-        { name: 'Inter', data: extraBold, weight: 800, style: 'normal' },
-      ],
-    },
-  )
+  })
 }
