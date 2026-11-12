@@ -15,7 +15,7 @@
   html, body { margin: 0; background: #0a1020; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
   body:not(.bare) { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
   #card { position: relative; overflow: hidden; border-radius: 24px; border: 1px solid rgba(255,255,255,.2);
-    background: linear-gradient(135deg, #0c3a5c 0%, #0b1b36 38%, #0a1428 100%); user-select: none; -webkit-tap-highlight-color: transparent; touch-action: pan-y; cursor: crosshair; }
+    background: linear-gradient(135deg, #0c3a5c 0%, #0b1b36 38%, #0a1428 100%); user-select: none; -webkit-tap-highlight-color: transparent; touch-action: pan-y; cursor: default; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .band { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; pointer-events: none;
     background: linear-gradient(to top, #0d304c 22%, rgba(13,48,76,.7) 42%, rgba(13,48,76,0) 78%); }
@@ -34,7 +34,7 @@
     color: #cffafe; background: rgba(8,20,39,.88); border: 1px solid rgba(34,211,238,.4); left: 0; top: 0; opacity: 0; transition: opacity .25s; }
   .tag.on { opacity: 1; }
   .tag.hov { color: #fff; border-color: rgba(224,242,254,.8); transition: none; }
-  .tag.you { color: #fff; border-color: #e0f2fe; background: rgba(3,37,108,.95); }
+  .tag.you { color: #fff; border-color: rgba(224,242,254,.85); background: rgba(3,37,108,.95); } .tag.you b { color: #a5f3fc; }
   .tag em { font-style: normal; color: #7dd3fc; }
   .touch { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); background: rgba(255,255,255,.18); pointer-events: none; display: none; }
   .hint { position: absolute; right: 14px; top: 12px; display: flex; align-items: center; gap: 7px; padding: 6px 10px 6px 8px; border-radius: 99px; font: 600 11px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #e0f2fe; background: rgba(8,20,39,.82); border: 1px solid rgba(125,211,252,.45); pointer-events: none; white-space: nowrap; transition: opacity .4s, transform .4s; }
@@ -81,11 +81,11 @@ const card = document.getElementById('card')
 card.style.width = W + 'px'; card.style.height = H + 'px'
 if (W < 400) card.classList.add('small')
 const nav = document.getElementById('nav')
-for (const [m, label] of [['arcs', 'B: one place at a time'], ['you', 'C: to you']]) {
+for (const [m, label] of [['arcs', 'fallback: routes'], ['you', 'fallback: with the line to you']]) {
   const a = document.createElement('a'); a.textContent = label
   const q = new URLSearchParams(Q); q.set('mode', m); a.href = '?' + q; if (m === MODE) a.className = 'on'; nav.append(a)
 }
-document.getElementById('hint').textContent = 'Point at the map, then click. On a phone, tap, or drag a finger across the map and let go. Add &rm=1 for the reduced-motion still, &w=358&h=380 for the phone card.'
+document.getElementById('hint').textContent = 'The 2D fallback for the bold map. Nothing to click: it traces its own routes. Point at the map to see a place. Add &you=Denver for the line to you.'
 
 // ---- seeded random, so a frozen frame is the same every time
 let seed = 20261111
@@ -139,68 +139,64 @@ for (const p of places) if (p.pop >= 300000) p.cell.city = Math.max(p.cell.city,
 const targets = places.filter((p) => p.mi > 500 && p.pop >= 250000)
 const bag = (() => { let left = []; return () => { if (!left.length) { left = [...targets]; for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [left[i], left[j]] = [left[j], left[i]] } } return left.pop() } })()
 
-// ---- state
+// ---- state: the 2D fallback for the bold map, with the same behaviour (map-interact.js)
 let T = 0
-const arcs = []            // {p, t0, flight, user, you, still}
-const GHOSTS = 16
-let youDone = false, lift = 0
+const arcs = []            // {p, t0, draw, hold, fade, still}
 const cap = document.getElementById('cap')
-const pin = document.getElementById('pin'), chip = document.getElementById('chip'), touch = document.getElementById('touch')
+const pin = document.getElementById('pin'), chip = document.getElementById('chip')
 pin.style.left = LA[0] + 'px'; pin.style.top = LA[1] + 'px'
 chip.style.left = Math.max(8, LA[0] - 52) + 'px'; chip.style.top = LA[1] + 13 + 'px'
 const fmt = (m) => (Math.round(m / 10) * 10).toLocaleString('en-US')
-// the invitation: a short hint that goes away for good after the first hover or tap
-const hint = document.createElement('div'); hint.className = 'hint'
-const canHover = matchMedia('(hover: hover)').matches
-hint.innerHTML = '<i></i>' + (canHover ? 'Point, then click' : 'Tap the map')
-card.append(hint)
-// anything a visitor can point at: every listed place that is a real move away
-const pickable = places.filter((p) => p.mi > 150)
+for (const p of places) p.n = p.n.replace(/,?\s+D\.C\./, '')
+const named = (p) => p.n + (p.s ? ', ' + p.s : '')
+// who is looking: only a visitor inside the United States gets a "you" line (see map-bold.html)
+const YOUQ = Q.has('you') ? Q.get('you') : MODE === 'you' ? 'Austin' : 'none'
+let you = null
+{ const p = places.find((q) => q.n.toLowerCase() === YOUQ.toLowerCase()); if (p && p.mi < 120) you = { kind: 'here', place: p }; else if (p) you = { kind: 'us', place: p } }
+const DRAW = 3.6
+const youTag = document.createElement('div'); youTag.className = 'tag you'; card.append(youTag)
+const youArc = you && you.kind === 'us' ? { p: you.place, t0: RM ? -99 : 0.8 } : null
+if (you) youTag.innerHTML = '<b>You</b> · near ' + named(you.place) + ' <em>· ' + (you.kind === 'here' ? 'you\'re here too' : fmt(you.place.mi) + ' mi') + '</em>'
+const pickable = places.filter((p) => p.mi > 150 && !(you && you.place === p))
 const REACH = Math.max(24, W * 0.065) // beyond a short reach, nothing answers
-const nearestPlace = (x, y) => { let best = null, bd = REACH * REACH; for (const p of pickable) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = p } } return best }
+for (const p of pickable) p.pull = 1 + 1.6 * Math.max(0, Math.min(1, (Math.log10(Math.max(p.pop, 1)) - 4) / 2.5))
+const nearestPlace = (x, y) => { let best = null, bs = 1e9; for (const p of pickable) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d > REACH * REACH) continue; const s = d / (p.pull * p.pull); if (s < bs) { bs = s; best = p } } return best }
 const rectOf = (el) => { const a = el.getBoundingClientRect(), b = card.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height } }
 const I = window.MapInteract({
   card, W, H, now: () => T, nearest: nearestPlace, screenOf: (p) => [p.x, p.y], bag,
-  launch: (p, user, flight) => { const a = { p, t0: T, flight, user }; arcs.push(a); lift = user ? 0.5 : 0; return a },
-  avoid: () => [rectOf(pin), rectOf(chip)].concat(hint.classList.contains('gone') ? [] : [rectOf(hint)]),
-  onFirstInput: () => hint.classList.add('gone'),
+  launch: (p, draw, hold, fade) => { const a = { p, t0: T, draw, hold, fade }; arcs.push(a); return a },
+  avoid: () => [rectOf(pin), rectOf(chip)].concat(youTag.classList.contains('on') ? [rectOf(youTag)] : []),
   frozen: RM || FREEZE !== null,
+  firstAt: youArc ? 0.8 + DRAW + 2.2 : 1.2,
 })
-if (MODE === 'you') I.nextAuto = 3.4
-let tapDone = false
-const youTag = document.createElement('div'); youTag.className = 'tag you'; card.append(youTag)
+let hovAmt = 0, hovPlace = null, youPlaced = false
 
 function step(dt) {
   T += dt
-  lift = Math.max(0, lift - dt)
   if (HOVER) I.setHover(nearestPlace(...proj(HOVER)))
-  if (TAP && !tapDone && T >= TAP[2]) { tapDone = true; const [x, y] = proj(TAP); I.commit(nearestPlace(x, y)); touch.style.display = 'block'; touch.style.left = x + 'px'; touch.style.top = y + 'px' }
-  if (TAP2 && !tap2Done && T >= TAP2[2]) { tap2Done = true; I.commit(nearestPlace(...proj(TAP2))) }
-  for (const c of cells) { c.heat = Math.max(0, c.heat - dt * 2.6); c.hold = Math.max(0, c.hold - dt * 0.45) }
-  if (MODE === 'you' && !youDone && T >= 0.6) { youDone = true; const p = places.find((q) => q.n === YOU) || targets[0]; arcs.push({ p, t0: T, flight: 1.25, you: true }); youTag.innerHTML = '<em>you</em> · ' + p.n + ' <em>· ' + fmt(p.mi) + ' mi</em>'; youTag.style.transform = `translate(${Math.min(p.x + 12, W - 180)}px, ${p.y + 10}px)` }
   I.step()
-  for (const a of arcs) { const u = (T - a.t0) / a.flight; if (u >= 1 && u < 1.25) { a.p.cell.heat = 1; a.p.cell.hold = 1 } }
-  const ghosts = arcs.filter((a) => !a.you)
-  while (ghosts.length > GHOSTS + 1) arcs.splice(arcs.indexOf(ghosts.shift()), 1)
+  for (let k = arcs.length - 1; k >= 0; k--) if (!arcs[k].still && T - arcs[k].t0 > arcs[k].draw + arcs[k].hold + arcs[k].fade) arcs.splice(k, 1)
+  if (I.hover) { if (I.hover !== hovPlace) { hovPlace = I.hover; hovAmt = Math.min(hovAmt, 0.35) } hovAmt = HOVER ? 1 : Math.min(1, hovAmt + dt * 4) } else hovAmt = Math.max(0, hovAmt - dt * 2)
 }
 
-const easeAuto = (u) => (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u))
-const easeUser = (u) => 1 - (1 - u) ** 2.2 // a visitor's arc is already moving on its first frame
-function arcPoint(a, u) { // a bow that always lifts north, like a flight path
+const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u) }
+const smoother = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * u * (u * (u * 6 - 15) + 10) }
+function arcPoint(a, u) { // a gentle bow, like a route drawn on a map
   const [ax, ay] = LA, bx = a.p.x, by = a.p.y, len = Math.hypot(bx - ax, by - ay)
-  const mx = (ax + bx) / 2, my = (ay + by) / 2 - len * 0.24
+  const mx = (ax + bx) / 2, my = (ay + by) / 2 - len * 0.13
   const v = 1 - u
   return [v * v * ax + 2 * v * u * mx + u * u * bx, v * v * ay + 2 * v * u * my + u * u * by]
 }
-function drawArc(a, upTo, alpha, width, head) {
-  const N = 28
-  for (let k = 0; k < N; k++) {
-    const u = (k / N) * upTo, u2 = ((k + 1) / N) * upTo
-    const [xa, ya] = arcPoint(a, u), [xb, yb] = arcPoint(a, u2)
-    ctx.strokeStyle = `rgba(103,232,249,${alpha * (head ? 0.25 + 0.75 * (k / N) : 1)})`
-    ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke()
-  }
-  if (head) { const [hx, hy] = arcPoint(a, upTo); ctx.fillStyle = '#fff'; ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(hx, hy, 2.6, 0, 7); ctx.fill(); ctx.shadowBlur = 0 }
+function drawArc(a, upTo, alpha, width) {
+  if (upTo <= 0 || alpha <= 0) return
+  ctx.strokeStyle = `rgba(103,232,249,${alpha})`; ctx.lineWidth = width; ctx.beginPath()
+  for (let k = 0; k <= 32; k++) { const [x, y] = arcPoint(a, (k / 32) * upTo); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y) }
+  ctx.stroke()
+}
+function lit(c, k, s) { // a place's light coming on softly
+  if (k <= 0) return
+  ctx.fillStyle = `rgba(34,211,238,${0.22 * k})`; ctx.fillRect(c.cx - s / 2 - 3, c.cy - s / 2 - 3, s + 6, s + 6)
+  ctx.fillStyle = `rgba(236,254,255,${0.95 * k})`; ctx.fillRect(c.cx - s / 2, c.cy - s / 2, s, s)
 }
 
 function render() {
@@ -213,55 +209,43 @@ function render() {
   const s = g - 2
   for (const c of cells) {
     const tw = RM ? 0 : 0.05 * Math.sin(T * 0.9 + c.tw * 40)
-    let a = c.us ? 0.3 + tw : 0.06
-    let lit = Math.max(c.heat, c.city * (0.6 + 0.4 * c.hold) * (c.us ? 1 : 0))
-    if (RM && c.city) lit = c.city * 0.85
-    if (lit > 0.02) {
-      ctx.fillStyle = `rgba(34,211,238,${0.10 * lit})`; ctx.fillRect(c.cx - s / 2 - 2, c.cy - s / 2 - 2, s + 4, s + 4)
-      const w = Math.round(120 + 135 * lit)
-      ctx.fillStyle = `rgba(${Math.round(56 + 170 * lit)},${Math.round(189 + 60 * lit)},${Math.min(255, w + 128)},${Math.min(1, a + 0.75 * lit)})`
+    const a = c.us ? 0.3 + tw : 0.06, l = c.us ? c.city * 0.7 : 0
+    if (l > 0.02) {
+      ctx.fillStyle = `rgba(34,211,238,${0.10 * l})`; ctx.fillRect(c.cx - s / 2 - 2, c.cy - s / 2 - 2, s + 4, s + 4)
+      ctx.fillStyle = `rgba(${Math.round(56 + 170 * l)},${Math.round(189 + 60 * l)},255,${Math.min(1, a + 0.75 * l)})`
     } else ctx.fillStyle = `rgba(56,189,248,${a})`
     ctx.fillRect(c.cx - s / 2, c.cy - s / 2, s, s)
   }
-  if (RM && !arcs.length) { // the still: a fan across the whole country
-    for (let k = 0; k < GHOSTS; k++) arcs.push({ p: bag(), t0: -99, flight: 1, still: true })
-    if (MODE === 'you') { const p = places.find((q) => q.n === YOU) || targets[0]; arcs.push({ p, t0: -99, flight: 1, you: true }); youTag.innerHTML = '<em>you</em> · ' + p.n + ' <em>· ' + fmt(p.mi) + ' mi</em>'; youTag.style.transform = `translate(${Math.min(p.x + 12, W - 180)}px, ${p.y + 10}px)` }
-  }
+  if (RM && !arcs.length) for (let k = 0; k < 6; k++) arcs.push({ p: bag(), still: true })
+  // the line to you: drawn first, slowly, then held for good
+  if (youArc) { const age = T - youArc.t0; drawArc(youArc, smoother(age / DRAW), 0.9, 1.9); lit(youArc.p.cell, smooth((age - DRAW) / 2), s); youTag.classList.toggle('on', age >= DRAW * 0.95) }
+  else if (you) youTag.classList.add('on')
+  // the routes: one at a time, drawn slowly, held, then faded
   for (const a of arcs) {
-    const u = (T - a.t0) / a.flight
-    if (a.still) { drawArc(a, 1, 0.3, 1.1, false); const c = a.p.cell; ctx.fillStyle = 'rgba(207,250,254,.9)'; ctx.fillRect(c.cx - s / 2, c.cy - s / 2, s, s) }
-    else if (a.you && u >= 1) drawArc(a, 1, 0.9, 1.8, false)
-    else if (u < 1) drawArc(a, (a.user ? easeUser : easeAuto)(Math.max(0, u)), 1, 2, true)
-    else drawArc(a, 1, Math.max(0.24, 0.9 - (T - a.t0 - a.flight) * 0.45), 1.2, false)
+    const age = a.still ? 99 : T - a.t0, life = a.still ? 0.55 : 1 - smooth((age - a.draw - a.hold) / a.fade)
+    drawArc(a, a.still ? 1 : smoother(age / a.draw), 0.6 * life, 1.3)
+    lit(a.p.cell, (a.still ? 1 : smooth((age - a.draw) / 2)) * life, s)
   }
-  youTag.classList.toggle('on', arcs.some((a) => a.you && T - a.t0 >= a.flight))
-  // hover: the place lights at once and a faint dashed line previews the trip
-  if (I.hover) {
-    const p = I.hover, c = p.cell
-    ctx.setLineDash([3, 4]); drawArc({ p }, 1, 0.5, 1.1, false); ctx.setLineDash([])
-    ctx.fillStyle = 'rgba(34,211,238,.28)'; ctx.fillRect(c.cx - s / 2 - 3, c.cy - s / 2 - 3, s + 6, s + 6)
-    ctx.fillStyle = '#fff'; ctx.fillRect(c.cx - s / 2, c.cy - s / 2, s, s)
-    ctx.strokeStyle = 'rgba(224,242,254,.9)'; ctx.lineWidth = 1.25; ctx.beginPath(); ctx.arc(c.cx, c.cy, s + 3, 0, 7); ctx.stroke()
-  }
-  // the one remembered click: its place blinks until the current arc lands
-  if (I.queued) {
-    const c = I.queued.cell, k = Math.min(1, (T - I.ackT) / 0.35)
-    ctx.strokeStyle = `rgba(103,232,249,${0.95 - 0.5 * k})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(c.cx, c.cy, s + 2 + 7 * (1 - k) + 1.5 * Math.sin(T * 9), 0, 7); ctx.stroke()
-    ctx.fillStyle = 'rgba(207,250,254,.95)'; ctx.fillRect(c.cx - s / 2, c.cy - s / 2, s, s)
-  }
-  cap.innerHTML = 'LOS ANGELES → <b>' + (MODE === 'you' ? 'WHEREVER YOU ARE' : 'ANYWHERE') + '</b>'
+  // looking at a place: it lights softly and a faint line fades in along its whole length
+  if (hovAmt > 0 && hovPlace) { const k = smooth(hovAmt); drawArc({ p: hovPlace }, 1, 0.3 * k, 1.1); lit(hovPlace.cell, k, s); ctx.strokeStyle = `rgba(224,242,254,${0.8 * k})`; ctx.lineWidth = 1.25; ctx.beginPath(); ctx.arc(hovPlace.cell.cx, hovPlace.cell.cy, s + 3, 0, 7); ctx.stroke() }
+  cap.innerHTML = 'LOS ANGELES · <b>OPEN TO ANYWHERE</b>'
   // Los Angeles: the brightest cell on the map
-  const pulse = RM ? 0.5 : 0.5 + 0.5 * Math.sin(T * 2.2)
-  ctx.fillStyle = `rgba(34,211,238,${0.16 + 0.14 * pulse})`; ctx.beginPath(); ctx.arc(LA[0], LA[1], 9 + 4 * pulse, 0, 7); ctx.fill()
+  const pulse = RM ? 0.5 : 0.5 + 0.5 * Math.sin(T * 1.1)
+  ctx.fillStyle = `rgba(34,211,238,${0.16 + 0.1 * pulse})`; ctx.beginPath(); ctx.arc(LA[0], LA[1], 9 + 3 * pulse, 0, 7); ctx.fill()
   ctx.strokeStyle = 'rgba(125,211,252,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(LA[0] - 10, LA[1] - 18); ctx.lineTo(LA[0], LA[1]); ctx.stroke()
   ctx.fillStyle = '#fff'; ctx.fillRect(LA[0] - s / 2 - 0.5, LA[1] - s / 2 - 0.5, s + 1, s + 1)
-  pin.classList.toggle('lift', lift > 0)
+  if (you && !youPlaced && youTag.classList.contains('on')) {
+    youPlaced = true
+    const w = youTag.offsetWidth, h = youTag.offsetHeight, r = rectOf(chip)
+    const [x, y] = you.kind === 'here' ? [r.x, r.y + r.h + 6] : [Math.max(6, Math.min(W - w - 6, you.place.x - w / 2)), you.place.y + 12]
+    youTag.style.transform = `translate(${Math.round(x)}px, ${Math.round(Math.min(y, H * 0.76 - h))}px)`
+  }
   if (!RM) I.label()
 }
 
-window.__map = () => ({ T: +T.toFixed(2), user: I.launches.user, auto: I.launches.auto, flying: !!I.current, queued: I.queued ? I.queued.n : null, hover: I.hover ? I.hover.n : null })
-if (RM) { render() }
-else if (FREEZE !== null) { while (T < FREEZE) step(1 / 60); render() }
+window.__map = () => ({ T: +T.toFixed(2), you: you ? you.kind + ':' + you.place.n : 'none', routes: I.launches, drawing: !!I.current, visible: arcs.length, hover: I.hover ? named(I.hover) : null })
+if (RM) { render(); render() }
+else if (FREEZE !== null) { while (T < FREEZE) step(1 / 60); render(); render() }
 else { let last = 0; const loop = (now) => { requestAnimationFrame(loop); const dt = Math.min((now - last) / 1000 || 0, 0.25); last = now; if (document.hidden) return; step(dt); render() }; requestAnimationFrame(loop) }
 document.fonts.ready.then(() => document.body.setAttribute('data-ready', '1'))
 </script>

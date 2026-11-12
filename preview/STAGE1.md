@@ -235,6 +235,54 @@ What still feels wrong to me:
 - Cloudflare's city can be wrong or coarse, and a VPN gives another city; "near" softens it but does not fix it.
 - I have still only seen the bold map in software-drawn frames.
 
+### Fourth round: nothing is fired (2026-11-11)
+
+The owner's point: launching lines at a map of a country on a click reads as an attack however gentle the landing is.
+So the earlier rounds' click, tap, queue and hint are gone, and what follows replaces them.
+
+- Nothing is clickable.
+  A click or a tap launches nothing; the "Point, then click" pill and the click queue are removed.
+- The map traces its own routes, one at a time.
+  A route is a line drawn from Los Angeles over 3.6 seconds with a very soft ease at both ends, so it never seems to leave or to hit.
+  It lies low over the land, like a line on a map, where before it bowed up like something thrown.
+  It has no bright head.
+  On arrival a small marker eases up from the place and a soft light comes on over two seconds, the columns under it rising a little.
+  It holds for 4.5 seconds, fades over 2.5, and the next route starts 1.6 seconds after that: about 12 seconds from one route to the next.
+- Hover, or a finger resting or dragging on a phone, is information only.
+  The nearest named place within a short reach lights softly over a quarter of a second and shows its name, state and distance ("Lincoln, NE · 1,270 mi"); a faint line to it fades in along its whole length at once.
+  While the visitor is looking no new route starts, and routes resume 3 seconds after they stop; a route already being drawn simply finishes.
+  On a phone the label lingers about 2 seconds after the finger lifts.
+- The line to the visitor is drawn the same slow way, 0.8 seconds after the card appears, then held for good; the other routes wait until it has settled.
+  It is shown only for a visitor inside the United States.
+  With no location, or abroad, there is no "you" line and the other routes carry the card.
+  The off-map arrow and the Canada and Mexico landings are removed.
+  Within about 120 miles of Los Angeles: no line, and "You · near Los Angeles, CA · you're here too" under the Los Angeles label.
+- All light is the site's own cyan and white; the pale gold is gone, from the arrival and from the "you" label.
+  Every brightness on the card now ramps: the slowest takes two seconds, the quickest (the hover light) a quarter of a second.
+- Place names carry their state ("London, KY").
+- The caption is `LOS ANGELES · OPEN TO ANYWHERE`: no arrow, since nothing is being sent.
+- The 2D fallback (`preview/feel/map-feel.html`) follows the same rules through the same shared file.
+
+I watched it live for thirty seconds at both card sizes, a frame every one to two seconds, with a hover (or a resting and dragging finger) and ten clicks or taps in the middle: `preview/feel/live/bold-routes-desktop-sheet.png` (19 frames) and `bold-routes-phone-sheet.png` (19 frames), and the location cases in `bold-cases-desktop-sheet.png` and `bold-cases-phone-sheet.png`.
+No route started while the visitor was looking or clicking, and the ten clicks launched nothing.
+The older captures in that folder show behaviour that no longer exists and are kept only as history.
+
+My honest answer to "could any moment read as a strike, a launch or a blast?":
+
+- I changed two things after looking: the routes were still tall arcs, which is the shape of something thrown, so they now lie low; and the hover light came on brightest of anything on the card, so it is smaller and dimmer.
+- In the frames I looked at, nothing else does.
+  One thing still could on a different reading: every line starts from the same point, so over a minute the map shows lines leaving Los Angeles for many places.
+  They are slow, low and one at a time, and the card's title says why, but it is the one shape I cannot remove without removing the idea.
+
+What still feels wrong to me:
+
+- The card is now quiet, perhaps too quiet for "the cooler map": for seconds at a time the only things on it are the relief, the lights and the line to you.
+  If it feels thin on a real screen I would let two routes overlap gently before I would make anything faster.
+- With no location the card is empty of lines for the first second and between routes.
+- The arrival is small at phone size.
+- The place data has quirks (it files Kansas City under Kansas); the build needs a checked list.
+- I have still only seen the bold map in software-drawn frames, so "slow and smooth" is true of the timings, not yet of a real screen.
+
 ## Bold option (map only, added on request)
 
 Board: `preview/concepts/map-bold.png`.

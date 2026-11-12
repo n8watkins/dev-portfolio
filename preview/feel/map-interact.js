@@ -1,59 +1,37 @@
-// Stage 1 sketch code shared by map-feel.html (map B) and map-bold.html. Not site code.
+// Stage 1 sketch code shared by map-bold.html and its fallback map-feel.html. Not site code.
 //
-// The interaction, as the owner asked for it (2026-11-11):
-// - Hover (or a finger dragged across the map) picks the nearest place AT ONCE:
-//   it lights, its name and distance show, a faint line previews the trip.
-//   Hover alone never fires an arc.
-// - A click (or lifting the finger) commits: the arc leaves on the next frame.
-// - No spamming: while an arc is flying, ONE more click is remembered (the
-//   latest wins) and flies when the current arc lands. A run of fast clicks
-//   can never buy more than those two arcs. Any other click in that
-//   time only makes the pending place blink, so it does not feel dropped.
-// - With no input the map sends its own arcs, slower and calmer. They stop the
-//   moment the visitor hovers or touches, and come back after a quiet while.
+// The behaviour, as the owner asked for it (2026-11-11, fourth round):
+// - Nothing is fired by the visitor. A click or a tap launches nothing.
+// - The map traces its own routes, ONE at a time and slowly: a line drawn
+//   gently from Los Angeles to a place, a quiet arrival, a long hold, a slow
+//   fade, a calm pause, then the next. Routes being traced, never something sent.
+// - Hover (or a finger resting or dragging on a phone) is information only:
+//   the nearest place lights softly and shows its name, state and distance.
+//   While the visitor is looking, no new route starts; they resume after a
+//   few quiet seconds. A route already being drawn simply finishes.
 // - One label at a time, never on the pin.
-window.MapInteract = function ({ card, W, H, now, nearest, screenOf, launch, bag, avoid, onFirstInput, frozen }) {
-  const USER_FLIGHT = 0.62, AUTO_FLIGHT = 1.9, AUTO_EVERY = 4.6, AUTO_BACK_AFTER = 6, LABEL_FOR = 2.2
-  const I = { hover: null, queued: null, ackT: -9, current: null, last: null, lastInput: -99, nextAuto: 0.6, launches: { user: 0, auto: 0 }, ignored: 0, touching: false }
+window.MapInteract = function ({ card, W, H, now, nearest, screenOf, launch, bag, avoid, frozen, firstAt }) {
+  const DRAW = 3.6, HOLD = 4.5, FADE = 2.5, PAUSE = 1.6, QUIET = 3, LINGER = 2.2
+  const I = { hover: null, current: null, lastInput: -99, nextAuto: firstAt == null ? 0.8 : firstAt, launches: 0, touching: false, DRAW, HOLD, FADE }
   const label = document.createElement('div'); label.className = 'tag'; card.append(label)
   const fmt = (m) => (Math.round(m / 10) * 10).toLocaleString('en-US')
-  let labelFor = null, used = false
-
-  const fire = (p, user) => { I.current = launch(p, user, user ? USER_FLIGHT : AUTO_FLIGHT); I.last = I.current; I.launches[user ? 'user' : 'auto']++ }
-  const input = () => { I.lastInput = now(); if (!used) { used = true; onFirstInput && onFirstInput() } }
-  I.setHover = (p) => { I.hover = p; if (p) input() }
-  // A burst is a run of clicks less than 0.4 s apart. One burst can pay for two
-  // arcs at most (the one flying and the one remembered), however long the
-  // visitor keeps hammering; a pause resets it.
-  let lastClick = -9, paid = 0
-  I.commit = (p) => {
-    if (!p) return
-    input()
-    const t = now(); if (t - lastClick > 0.4) paid = 0; lastClick = t
-    if (!I.current) { if (paid < 2) { paid++; fire(p, true) } else I.ignored++; return }
-    I.ackT = t
-    if (p === I.current.p) { I.ignored++; return }
-    if (!I.queued) { if (paid >= 2) { I.ignored++; return } paid++ }
-    I.queued = p // one pending place, the latest wins
-  }
+  let labelFor = null, leaveAt = -1
+  I.setHover = (p) => { I.hover = p; I.lastInput = now() }
   I.step = () => {
     const t = now()
-    if (I.current && t - I.current.t0 >= I.current.flight) {
-      I.current = null
-      if (I.queued) { const p = I.queued; I.queued = null; fire(p, true) }
-    }
-    const quiet = !I.hover && !I.touching && !I.current && !I.queued && t - I.lastInput > AUTO_BACK_AFTER
-    if (quiet && t >= I.nextAuto) { fire(bag(), false); I.nextAuto = t + AUTO_EVERY }
-    if (!quiet) I.nextAuto = Math.max(I.nextAuto, t + 1.2)
+    if (leaveAt >= 0 && t >= leaveAt) { leaveAt = -1; I.hover = null } // a lifted finger's label lingers a moment
+    if (I.current && t - I.current.t0 >= DRAW + HOLD + FADE) I.current = null
+    const quiet = !I.hover && !I.touching && t - I.lastInput > QUIET
+    if (!I.current && quiet && t >= I.nextAuto) { I.current = launch(bag(), DRAW, HOLD, FADE); I.launches++; I.nextAuto = t + DRAW + HOLD + FADE + PAUSE }
+    if (!quiet) I.nextAuto = Math.max(I.nextAuto, t + 1)
   }
-  // ONE label: the hovered place, else the place the latest arc is going to
-  // (a visitor's arc names it at once, the map's own arcs on landing).
+  // ONE label: the place being looked at, else the place the current route has reached.
   I.label = () => {
-    const t = now(), a = I.last
+    const t = now(), a = I.current
     let p = I.hover, kind = 'hover'
-    if (!p && a) { const u = (t - a.t0) / a.flight; if ((a.user || u >= 0.95) && t - a.t0 < a.flight + LABEL_FOR) { p = a.p; kind = 'arc' } }
+    if (!p && a) { const age = t - a.t0; if (age >= DRAW * 0.92 && age < DRAW + HOLD) { p = a.p; kind = 'route' } }
     if (!p) { label.classList.remove('on'); labelFor = null; return }
-    if (labelFor !== p) { labelFor = p; label.innerHTML = p.n + ' <em>· ' + fmt(p.mi) + ' mi</em>' }
+    if (labelFor !== p) { labelFor = p; label.innerHTML = p.n + (p.s ? ', ' + p.s : '') + ' <em>· ' + fmt(p.mi) + ' mi</em>' }
     label.classList.toggle('hov', kind === 'hover')
     const [x, y] = screenOf(p), w = label.offsetWidth, h = label.offsetHeight, rects = avoid()
     const spots = [[x + 12, y - h / 2], [x - 12 - w, y - h / 2], [x - w / 2, y + 12], [x - w / 2, y - 12 - h], [x + 12, y + 10], [x - 12 - w, y + 10], [x + 12, y - h - 10], [x - 12 - w, y - h - 10]]
@@ -64,11 +42,11 @@ window.MapInteract = function ({ card, W, H, now, nearest, screenOf, launch, bag
   }
   if (!frozen) {
     const at = (e) => { const r = card.getBoundingClientRect(); return nearest(e.clientX - r.left, e.clientY - r.top) }
-    card.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch' || I.touching) I.setHover(at(e)) })
+    card.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch' || I.touching) { leaveAt = -1; I.setHover(at(e)) } })
     card.addEventListener('pointerleave', () => { I.hover = null; I.touching = false })
-    card.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') { I.touching = true; I.setHover(at(e)) } else I.commit(at(e)) })
-    card.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && I.touching) { I.touching = false; const p = I.hover || at(e); I.hover = null; I.commit(p) } })
-    // a vertical swipe is the page scrolling (touch-action: pan-y): let go without firing
+    card.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') { I.touching = true; leaveAt = -1; I.setHover(at(e)) } })
+    card.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') { I.touching = false; I.lastInput = now(); leaveAt = now() + LINGER } })
+    // a vertical swipe is the page scrolling (touch-action: pan-y)
     card.addEventListener('pointercancel', () => { I.touching = false; I.hover = null })
   }
   return I
