@@ -17,7 +17,7 @@
 window.MapInteract = function ({ card, W, H, now, nearest, screenOf, launch, bag, avoid, frozen, firstAt, skip, every }) {
   const EVERY = every || 1.2            // seconds between routes: the one number to change
   const DRAW = 2.4, HOLD = 1.6, FADE = 2.0 // a route lives 6 s, so about five are on the card at once
-  const LABEL_FOR = 3.2, LINGER = 2.2
+  const LABEL_FOR = 2.6, LINGER = 2.2 // a label is taken by a fresh arrival and is gone before its route has faded
   const I = { hover: null, routes: [], lastInput: -99, nextAuto: firstAt == null ? 0.8 : firstAt, launches: 0, touching: false, EVERY, DRAW, HOLD, FADE }
   const label = document.createElement('div'); label.className = 'tag'; card.append(label)
   const fmt = (m) => (Math.round(m / 10) * 10).toLocaleString('en-US')
@@ -36,7 +36,7 @@ window.MapInteract = function ({ card, W, H, now, nearest, screenOf, launch, bag
   I.label = () => {
     const t = now()
     // the arrival that holds the label: kept LABEL_FOR seconds, then handed to the newest arrival
-    if (!named || t - namedAt >= LABEL_FOR) { const arrived = I.routes.filter((r) => t - r.t0 >= DRAW && t - r.t0 < DRAW + HOLD * 0.6); const r = arrived[arrived.length - 1]; if (r && r !== named) { named = r; namedAt = t } else if (named && t - named.t0 > DRAW + HOLD + FADE * 0.6) named = null }
+    if (!named || t - namedAt >= LABEL_FOR) { const arrived = I.routes.filter((r) => t - r.t0 >= DRAW && t - r.t0 < DRAW + 0.6); const r = arrived[arrived.length - 1]; if (r && r !== named) { named = r; namedAt = t } else if (named && t - named.t0 > DRAW + HOLD + FADE * 0.6) named = null }
     let p = I.hover, kind = 'hover'
     if (!p && named) { p = named.p; kind = 'route' }
     if (!p) { label.classList.remove('on'); labelFor = null; return }

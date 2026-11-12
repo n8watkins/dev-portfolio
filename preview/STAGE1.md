@@ -318,7 +318,7 @@ This replaces the fifth round's "never more than two on the card".
   1.2 gives five and always has a line in progress, so I settled on it; 1.5 is the fallback if 1.2 feels busy on a real screen.
 - Against reading as an attack at this rate: thin lines, low over the land, no heads, no flashes, no rings, a fixed interval so two never start in the same frame, and destinations from the checked list, shuffled, never near the last one and never a place that already has a live route.
 - Labels: one at a time.
-  I chose "one arrival, held": an arrival takes the label and keeps it for about 3.2 seconds, then the label moves to the then-newest arrival, so roughly one arrival in three is named.
+  I chose "one arrival, held": an arrival takes the label and keeps it for about 2.6 seconds (it is gone before its own route has faded), then the label moves to the next fresh arrival, so roughly one arrival in three is named.
   A label that changed with every arrival (every 1.2 seconds, somewhere else on the card each time) could not be read and was the busiest thing on the card.
   Hovering a place takes the label over.
 - The line to the visitor is still drawn first (3.6 seconds, unchanged), stays for good, and is the brightest and widest line on the card; the routes are thinner and dimmer and all of them fade.
