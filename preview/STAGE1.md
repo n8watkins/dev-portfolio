@@ -283,6 +283,25 @@ What still feels wrong to me:
 - The place data has quirks (it files Kansas City under Kansas); the build needs a checked list.
 - I have still only seen the bold map in software-drawn frames, so "slow and smooth" is true of the timings, not yet of a real screen.
 
+### Fifth round: a route nearly always in progress (2026-11-11)
+
+The owner confirmed the direction (no clicking, the map's own routes to random places with their distances, the visitor's place first when known) and wants to see it moving to places.
+A tuning pass only; no single movement was made faster.
+
+- Timings now: 3.6 seconds to draw (unchanged), 2 seconds for the arrival light to come up (unchanged), held 3 seconds (was 4.5), faded over 2.2 seconds (was 2.5).
+  The next route starts to draw as the last one starts to fade, so there is a new route every 6.6 seconds, a line is being drawn for more than half of the time, and never more than two routes are on the card.
+  The 1.6 second pause with nothing happening is gone.
+- Each route names its place, state and distance as it arrives, and keeps the label until it is half faded, so someone just watching sees a run of places: in the live run, Miami, FL, then Minneapolis, MN, then Baltimore, MD, then New Orleans, LA.
+- Destinations come from a checked list of 52 metros (`window.ROUTE_PLACES` in `preview/feel/map-interact.js`): one entry per metro, hand-checked names and states, every part of the country represented.
+  The list is shuffled, the next place is never near the last one (at least a fifth of the card away), and it is never the visitor's own place.
+  Kansas City is the Missouri one; the Kansas-side entry is also removed from what hover can name.
+- The line to the visitor is still drawn first when the location is known and inside the United States, and stays; the first other route starts 1.2 seconds after it lands.
+- Clicks and taps still do nothing; hover still shows a place's name, state and distance, and no new route starts while the visitor is looking.
+
+Watched live for thirty seconds again at both sizes, same question: `preview/feel/live/bold-routes-desktop-sheet.png` and `bold-routes-phone-sheet.png` (19 frames each), cases in `bold-cases-desktop-sheet.png` and `bold-cases-phone-sheet.png`.
+Nothing in those frames reads to me as a launch or a strike, and nothing moves fast: the quickest change on the card is still the hover light, a quarter of a second.
+The same caveat holds: all lines start from Los Angeles, and I have only seen software-drawn frames.
+
 ## Bold option (map only, added on request)
 
 Board: `preview/concepts/map-bold.png`.

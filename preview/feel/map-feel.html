@@ -136,7 +136,8 @@ const nearestCell = (x, y) => { let best = null, bd = 1e9; for (const c of cells
 const places = G.places.map((p) => { const xy = proj([p.lon, p.lat]); return { ...p, n: p.n.replace(/\s+/g, ' '), x: xy[0], y: xy[1], mi: miles(LA_LL, [p.lon, p.lat]), cell: nearestCell(xy[0], xy[1]) } })
 for (const p of places) if (p.pop >= 300000) p.cell.city = Math.max(p.cell.city, Math.max(0.3, Math.min(1, (Math.log10(p.pop) - 4.6) / 2.4)))
 // Places are data. Too near to be a relocation: left out of the arcs.
-const targets = places.filter((p) => p.mi > 500 && p.pop >= 250000)
+// the map's own routes go only to the checked list (map-interact.js), and only where it is a real move
+const targets = places.filter((p) => p.mi > 300 && window.ROUTE_PLACES.has(p.n.replace(/,?\s+D\.C\./, '').replace(/\s+/g, ' ') + ' ' + p.s))
 const bag = (() => { let left = []; return () => { if (!left.length) { left = [...targets]; for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [left[i], left[j]] = [left[j], left[i]] } } return left.pop() } })()
 
 // ---- state: the 2D fallback for the bold map, with the same behaviour (map-interact.js)
@@ -157,7 +158,7 @@ const DRAW = 3.6
 const youTag = document.createElement('div'); youTag.className = 'tag you'; card.append(youTag)
 const youArc = you && you.kind === 'us' ? { p: you.place, t0: RM ? -99 : 0.8 } : null
 if (you) youTag.innerHTML = '<b>You</b> · near ' + named(you.place) + ' <em>· ' + (you.kind === 'here' ? 'you\'re here too' : fmt(you.place.mi) + ' mi') + '</em>'
-const pickable = places.filter((p) => p.mi > 150 && !(you && you.place === p))
+const pickable = places.filter((p) => p.mi > 150 && !(you && you.place === p) && !(p.n === 'Kansas City' && p.s === 'KS'))
 const REACH = Math.max(24, W * 0.065) // beyond a short reach, nothing answers
 for (const p of pickable) p.pull = 1 + 1.6 * Math.max(0, Math.min(1, (Math.log10(Math.max(p.pop, 1)) - 4) / 2.5))
 const nearestPlace = (x, y) => { let best = null, bs = 1e9; for (const p of pickable) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d > REACH * REACH) continue; const s = d / (p.pull * p.pull); if (s < bs) { bs = s; best = p } } return best }
@@ -166,8 +167,8 @@ const I = window.MapInteract({
   card, W, H, now: () => T, nearest: nearestPlace, screenOf: (p) => [p.x, p.y], bag,
   launch: (p, draw, hold, fade) => { const a = { p, t0: T, draw, hold, fade }; arcs.push(a); return a },
   avoid: () => [rectOf(pin), rectOf(chip)].concat(youTag.classList.contains('on') ? [rectOf(youTag)] : []),
-  frozen: RM || FREEZE !== null,
-  firstAt: youArc ? 0.8 + DRAW + 2.2 : 1.2,
+  frozen: RM || FREEZE !== null, skip: () => you && you.place,
+  firstAt: youArc ? 0.8 + DRAW + 1.2 : 0.8,
 })
 let hovAmt = 0, hovPlace = null, youPlaced = false
 
@@ -243,7 +244,7 @@ function render() {
   if (!RM) I.label()
 }
 
-window.__map = () => ({ T: +T.toFixed(2), you: you ? you.kind + ':' + you.place.n : 'none', routes: I.launches, drawing: !!I.current, visible: arcs.length, hover: I.hover ? named(I.hover) : null })
+window.__map = () => ({ T: +T.toFixed(2), you: you ? you.kind + ':' + you.place.n : 'none', routes: I.launches, visible: arcs.length, hover: I.hover ? named(I.hover) : null })
 if (RM) { render(); render() }
 else if (FREEZE !== null) { while (T < FREEZE) step(1 / 60); render(); render() }
 else { let last = 0; const loop = (now) => { requestAnimationFrame(loop); const dt = Math.min((now - last) / 1000 || 0, 0.25); last = now; if (document.hidden) return; step(dt); render() }; requestAnimationFrame(loop) }
