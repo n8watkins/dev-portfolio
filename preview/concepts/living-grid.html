@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Round 2 - The living grid</title>
+<link rel="stylesheet" href="kit.css" />
+<style>
+  .shot { border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); display: block; }
+  .row { margin-bottom: 20px; }
+  .cap { margin-top: 0; }
+</style>
+<body>
+  <div class="board">
+    <header>
+      <h1><small>Round 2 · every frame is the prototype running live, with a scripted pointer, touches and scrolling</small>The living grid</h1>
+      <p class="job">
+        <b>The next level, in one sentence:</b> the blocks are one crew of physical tiles that travels down the page with the visitor and builds each section's sign as they arrive
+        (his shipping record in the hero, then a wren, a play mark, ranked bars, a dino, an envelope, each in that component's colour) and takes it apart as they leave.
+        They never stop moving, they gather at the pointer or under a finger, and they lift off the page and land when they move.
+      </p>
+    </header>
+    <div class="row">
+      <div><div class="cap">Hero, 5s in, no pointer <span>the crew has stacked the record: 21 days, one block per 20 changes, today in cyan</span></div><img class="shot" src="../feel/frames/live-desktop-02.png" width="749" /></div>
+      <div><div class="cap">Pointer over the record <span>the nearest blocks peel off and nest around it; they go back when it leaves</span></div><img class="shot" src="../feel/frames/live-desktop-04.png" width="749" /></div>
+    </div>
+    <div class="row">
+      <div><div class="cap">Wren <span>3.5s after scrolling to it</span></div><img class="shot" src="../feel/frames/live-desktop-06.png" width="491" /></div>
+      <div><div class="cap">NetTrailers <span>3.5s after</span></div><img class="shot" src="../feel/frames/live-desktop-08.png" width="491" /></div>
+      <div><div class="cap">Portfolio Rank <span>3.5s after</span></div><img class="shot" src="../feel/frames/live-desktop-10.png" width="491" /></div>
+    </div>
+    <div class="row">
+      <div><div class="cap">About <span>the dino, in green</span></div><img class="shot" src="../feel/frames/live-desktop-11.png" width="491" /></div>
+      <div><div class="cap">Contact <span>an envelope</span></div><img class="shot" src="../feel/frames/live-desktop-12.png" width="491" /></div>
+      <div><div class="cap">Reduced motion <span>every block at rest, drawn once</span></div><img class="shot" src="../feel/frames/live-still-01.png" width="491" /></div>
+    </div>
+    <div class="cap">Phone 390 x 844, live <span>record · a held touch after a sideways drag · then one thumb scroll per sign. The portrait stays left of the name.</span></div>
+    <div class="row" style="gap:10px">
+      <img class="shot" src="../feel/frames/live-phone-02.png" width="208" /><img class="shot" src="../feel/frames/live-phone-03.png" width="208" /><img class="shot" src="../feel/frames/live-phone-06.png" width="208" /><img class="shot" src="../feel/frames/live-phone-07.png" width="208" /><img class="shot" src="../feel/frames/live-phone-08.png" width="208" /><img class="shot" src="../feel/frames/live-phone-09.png" width="208" /><img class="shot" src="../feel/frames/live-phone-10.png" width="208" />
+    </div>
+    <div class="row">
+      <div class="notes">
+        <h3>How it works, and what is rough</h3>
+        <ul>
+          <li><b>One crew.</b> 96 blocks on desktop, 14 to 46 on a phone (as many as the job needs). They live on the 52px lattice in page coordinates and step cell to cell on a shared beat, so the motion has a rhythm.</li>
+          <li><b>Each step is a choice:</b> my slot in a shape being built, the pointer, the component being read, my lane's direction. A block on its way to a slot hops over the others.</li>
+          <li><b>Physical:</b> each block is a slab with a bevel, a glow and a shadow, lit by the pointer. A moving block lifts, its shadow slides away, and it lands with a glint. WebGL2, one instanced quad per block.</li>
+          <li><b>Over words and cards</b> a block thins to an outline, and blocks walk off copy by themselves. Only the pointer can bring them over text.</li>
+          <li><b>Rough:</b> on desktop the spare blocks pile into the two side gutters as heavy stripes; followers line up just under a sign's text; the dino only reads as a dino if you are told; signs take 1.5 to 3.5 seconds to finish.</li>
+          <li><b>Rough:</b> each sign needs its own band, about 310px on desktop and 400px on a phone, so the page gets longer. That is lane B's layout to accept or refuse.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</body>

@@ -1,0 +1,602 @@
+<!doctype html>
+<!--
+  PROTOTYPE, round 2: the living grid.
+  A standalone stand-in for the whole home page. Never site code.
+
+  What to try:
+  - Watch the hero for five seconds: the blocks travel in and stack into the
+    shipping record (one column per day, one block per 20 changes shipped).
+  - Move the pointer over open grid: the nearest blocks leave what they were
+    doing and gather around it. Take it over the record and they peel off it.
+  - On a phone, touch and hold, or drag sideways: they gather under the finger
+    and follow it. While you scroll they keep to what you are reading.
+  - Scroll: the blocks travel with you and take the colour of the component
+    they are near.
+
+  - Keep scrolling: at each project the same blocks build its sign in its
+    colour (a wren, a play mark, ranked bars), then a dino, then an envelope,
+    and take each one apart as you leave.
+
+  How it works: about 96 blocks (14 to 46 on a phone, as many as the job needs) live on the 52px lattice in
+  page coordinates. They step from cell to cell on a shared beat, one block to
+  a cell. Each step a block scores its four neighbours (its slot in the record,
+  the pointer, the component being read, its lane's direction) and takes the
+  best. A block that is blocked by a settled one hands its place on, so shapes
+  fill from the outside in. Drawing is WebGL2: one instanced quad per block, a
+  slab with a bevel, a glow and a shadow, lit by the pointer; a moving block
+  lifts off the page and lands.
+
+  Query: ?still=1 (reduced motion), ?hud=1 (frame times), ?n=160 (block count).
+-->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The living grid</title>
+<style>
+  @font-face { font-family: 'Inter'; src: url('../concepts/assets/inter.woff2') format('woff2'); font-weight: 100 900; }
+  * { box-sizing: border-box; margin: 0; }
+  html { background: #0f172a; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { overflow-x: hidden; background-image: linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px); background-size: 52px 52px; background-position: var(--ox, 0px) 0; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2; pointer-events: none; }
+  main { position: relative; z-index: 1; max-width: 1152px; margin: 0 auto; padding: 0 16px; }
+  .mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+  nav { position: fixed; z-index: 3; top: 24px; left: 50%; transform: translateX(-50%); display: flex; gap: 48px; padding: 20px 32px; border-radius: 16px; border: 1px solid rgba(255,255,255,.2); background: linear-gradient(90deg, #111827, #172554); font-size: 16px; color: #fff; white-space: nowrap; }
+  .hero { height: 884px; padding-top: 150px; }
+  .cap { text-align: center; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #94a3b8; }
+  .cap b { color: #7dd3fc; font-weight: 600; }
+  .cap i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #34d399; margin-right: 8px; box-shadow: 0 0 10px #34d399; }
+  .cols { display: flex; align-items: center; justify-content: center; gap: 56px; margin-top: 26px; }
+  .left { display: flex; flex-direction: column; gap: 16px; }
+  h1 { font-size: 60px; line-height: 1; font-weight: 600; color: #fff; }
+  h1 em { font-style: normal; color: #00bcff; }
+  .role { font-size: 24px; letter-spacing: .05em; color: #fff; }
+  .who { width: 448px; max-width: 100%; border-radius: 16px; border: 1px solid rgba(255,255,255,.1); background: rgba(2,6,23,.72); font-size: 13.6px; line-height: 1.9; color: #cbd5e1; overflow: hidden; }
+  .who div:first-child { padding: 9px 16px; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 11.5px; color: #e2e8f0; }
+  .who div:first-child u { text-decoration: none; color: rgba(34,211,238,.8); }
+  .who div:last-child { padding: 16px 20px; white-space: nowrap; }
+  .links { display: flex; gap: 12px; align-items: center; font-size: 14px; font-weight: 600; color: #e0f2fe; }
+  .links span { height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(56,189,248,.4); background: rgba(8,47,73,.8); }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 448px; max-width: 100%; }
+  .chip { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 14px; background: #0b1324; border: 1px solid rgba(34,211,238,.4); min-width: 0; }
+  .chip.t { border-color: rgba(125,170,255,.45); }
+  .chip img { width: 30px; height: 30px; border-radius: 7px; }
+  .chip.t img { background: #fff; }
+  .chip small { display: block; font-size: 8.6px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #67e8f9; white-space: nowrap; }
+  .chip b { font-size: 13.5px; color: #f8fafc; }
+  .face { position: relative; z-index: 3; width: 320px; height: 320px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1.5px rgba(165,243,252,.75), 0 0 44px 2px rgba(34,211,238,.28), 0 0 110px 10px rgba(37,99,235,.25); }
+  .face img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  .legend { position: absolute; font-size: 10.5px; letter-spacing: .12em; color: #64748b; }
+  section { position: relative; padding: 56px 0 40px; }
+  .k { font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #00bcff; }
+  h2 { margin-top: 12px; font-size: clamp(28px, 4vw, 36px); letter-spacing: -.02em; color: #f1f5f9; }
+  .sign { position: relative; margin-top: 104px; height: 312px; padding-left: 416px; display: flex; flex-direction: column; justify-content: center; }
+  .sign.tall { height: 364px; }
+  .sign h3 { font-size: 44px; letter-spacing: -.02em; color: #f8fafc; }
+  .sign h3 small { display: block; font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: rgb(var(--a)); margin-bottom: 10px; }
+  .sign p { margin-top: 10px; max-width: 520px; font-size: 18px; line-height: 1.5; color: #94a3b8; }
+  .card { margin-top: 0; border-radius: 24px; border: 1px solid rgb(var(--a) / .22); background: #0b1324; padding: 18px; }
+  .card .clip { aspect-ratio: 21 / 9; border-radius: 14px; background: linear-gradient(135deg, rgb(var(--a) / .16), #111a2e 60%); border: 1px solid rgb(var(--a) / .3); display: grid; place-items: center; font-size: 12px; color: rgb(var(--a) / .9); }
+  .card h3 { margin-top: 18px; font-size: 24px; color: #f8fafc; }
+  .card p { margin-top: 8px; max-width: 640px; color: #94a3b8; line-height: 1.6; }
+  .bento { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 52px; margin-top: 52px; }
+  .bento div { min-height: 260px; border-radius: 24px; border: 1px solid rgb(var(--a) / .25); background: linear-gradient(135deg, rgb(var(--a) / .12), #0b1324 70%); padding: 18px; font-weight: 700; font-size: 20px; display: flex; align-items: flex-end; }
+  .contact { margin-top: 52px; border-radius: 24px; border: 1px solid rgba(56,189,248,.3); background: #0b1324; padding: 56px 16px; text-align: center; }
+  .mail { display: inline-block; padding: 12px 22px; border-radius: 99px; background: linear-gradient(90deg, #06b6d4, #2563eb); color: #fff; font-weight: 600; }
+  footer { padding: 120px 0 140px; color: #64748b; font-size: 14px; text-align: center; }
+  #hud { position: fixed; z-index: 4; left: 8px; bottom: 8px; font-size: 11px; color: #fbbf24; background: #020617; padding: 4px 8px; border-radius: 6px; display: none; }
+  @media (max-width: 700px) {
+    nav { top: 8px; gap: 16px; padding: 6px 12px; font-size: 13px; }
+    .hero { height: 812px; padding-top: 70px; }
+    .cap { font-size: 10.5px; text-align: left; margin-top: 12px; }
+    .cols { display: block; margin-top: 0; }
+    .id { display: flex; align-items: center; gap: 16px; }
+    .face { width: 108px; height: 108px; }
+    h1 { font-size: 35px; line-height: 1.05; } .role { font-size: 17px; margin-top: 6px; }
+    .left { gap: 14px; margin-top: 14px; } .who div:last-child { font-size: 11.3px; padding: 14px 16px; }
+    .links { justify-content: center; } .who, .chips { width: 100%; }
+    .card .clip { aspect-ratio: 16 / 10; }
+    .sign { padding-left: 0; height: 404px; justify-content: flex-end; padding-bottom: 14px; } .sign.tall { height: 456px; }
+    .sign h3 { font-size: 28px; } .sign p { font-size: 15px; margin-top: 6px; }
+    .bento { grid-template-columns: 1fr; gap: 104px; } .bento div { min-height: 190px; }
+    .desk { display: none; }
+  }
+  @media (min-width: 701px) { .phone { display: none; } }
+</style>
+<canvas id="gl"></canvas>
+<nav><span>About</span><span>Projects</span><span>Experience</span><span>Contact</span></nav>
+<main>
+  <section class="hero" id="hero">
+    <div class="cap mono desk" data-c><i></i>Los Angeles · <b>636 changes shipped</b> in the last 21 days · one block is 20</div>
+    <div class="cols">
+      <div class="id phone" data-c>
+        <div class="face" data-face><img alt="" /></div>
+        <div><h1>Hi, I'm<br /><em>Nathan</em></h1><div class="role">Full-Stack Developer</div></div>
+      </div>
+      <div class="cap mono phone" data-c><i></i>Los Angeles · <b>203 changes shipped</b> this week</div>
+      <div class="left" id="copy" data-c>
+        <h1 class="desk">Hi, I'm <em>Nathan</em></h1>
+        <div class="role desk">Full-Stack Developer</div>
+        <div class="who mono"><div><u>~/whoami</u> :: Nathan Watkins</div><div>I build AI products end to end.<br />Open to full-time, part-time or contract roles.</div></div>
+        <div class="links"><span>GitHub</span><span>LinkedIn</span><span>X</span><span>Resume</span></div>
+        <div class="chips">
+          <div class="chip"><img src="../concepts/assets/n8-icon.png" alt="" /><div><small>I build in public</small><b>n8builds.dev</b></div></div>
+          <div class="chip t"><img src="../concepts/assets/tfp.png" alt="" /><div><small>Where I work</small><b>techforpros.com</b></div></div>
+        </div>
+      </div>
+      <div class="face desk" data-face><img alt="" /></div>
+    </div>
+    <div class="legend mono" id="lg0"></div><div class="legend mono" id="lg1" style="color:#67e8f9">TODAY</div>
+  </section>
+  <section>
+    <div class="k" data-c>Selected projects</div>
+    <h2 data-c>Three AI products you can try now</h2>
+    <div class="sign" data-sign="wren" data-col="255 125 77" style="--a: 255 125 77"><div data-c><h3><small>01 · AI assistant</small>Wren</h3><p>Researches the web for you and remembers what you save.</p></div></div>
+    <div class="card" data-t="255 125 77" style="--a: 255 125 77"><div class="clip mono">Wren clip</div></div>
+    <div class="sign" data-sign="play" data-col="229 9 20" style="--a: 229 9 20"><div data-c><h3><small>02 · Streaming, with taste</small>NetTrailers</h3><p>A discovery engine that learns what you like to watch.</p></div></div>
+    <div class="card" data-t="229 9 20" style="--a: 229 9 20"><div class="clip mono">NetTrailers clip</div></div>
+    <div class="sign" data-sign="rank" data-col="251 191 36" style="--a: 251 191 36"><div data-c><h3><small>03 · Developer leaderboard</small>Portfolio Rank</h3><p>2,000+ portfolios, ranked by head-to-head votes that Gemini helps judge.</p></div></div>
+    <div class="card" data-t="251 191 36" style="--a: 251 191 36"><div class="clip mono">Portfolio Rank clip</div></div>
+  </section>
+  <section>
+    <div class="k" data-c>About</div>
+    <h2 data-c>In Los Angeles, all in on AI</h2>
+    <div class="sign tall" data-sign="dino" data-col="52 211 153" style="--a: 52 211 153; margin-top: 52px"><div data-c><h3><small>Yes, it is playable</small>The dino lives here</h3><p>It rides the tech stack tiles in the real page.</p></div></div>
+    <div class="bento" style="margin-top:0">
+      <div data-t="34 211 238" style="--a: 34 211 238">Los Angeles, CA</div>
+      <div data-t="52 211 153" style="--a: 52 211 153">My tech stack, and a dino</div>
+      <div data-t="129 140 248" style="--a: 129 140 248">Build log</div>
+    </div>
+  </section>
+  <section>
+    <div class="k" data-c>Contact</div>
+    <h2 data-c>Let's build something together</h2>
+    <div class="sign" data-sign="mail" data-col="56 189 248" style="--a: 56 189 248; margin-top: 52px"><div data-c><h3><small>Email is fastest</small>contact@n8builds.dev</h3><p>Hiring a full-stack developer, or have a project in mind?</p></div></div>
+    <div class="contact" data-t="56 189 248" style="margin-top:0"><span class="mail">contact@n8builds.dev</span></div>
+  </section>
+  <footer data-c>Copyright 2026 Nathan Watkins · Built in public at n8builds.dev</footer>
+</main>
+<div id="hud" class="mono"></div>
+<script src="assets/portraits.js"></script>
+<script>
+  document.querySelectorAll('.face img').forEach((i) => (i.src = PHOTO))
+  const q = new URLSearchParams(location.search)
+  const STILL = q.has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches
+  // Changes shipped per day, 2026-10-22 to 2026-11-11 (n8builds.dev/builds/months.json).
+  const DAYS = [33, 32, 11, 30, 3, 36, 54, 14, 0, 11, 48, 65, 56, 40, 0, 0, 0, 6, 80, 62, 55]
+  const CELL = 52, BEAT = 0.46, MOVE = 0.4
+  const CYAN = [0.13, 0.83, 0.93], BLUE = [0.16, 0.42, 0.98], NAVY = [0.13, 0.25, 0.62]
+  // The signs the blocks build, one character per cell. '#' is a bright block.
+  const SIGNS = {
+    wren: ['X...XX.', 'XX.XXX#', '.XXXXX.', '..XXX..', '..X.X..'],
+    play: ['XX.....', 'XXXX...', 'XXXXX#.', 'XXXX...', 'XX.....'],
+    rank: ['...#...', '...X...', '.X.X...', '.X.X.X.', '.X.X.X.'],
+    dino: ['....XXX', '....X#X', 'X..XXX.', 'XXXXXX.', '.XXXX..', '.X..X..'],
+    mail: ['XXXXXXX', 'X#...#X', 'X.#.#.X', 'X..#..X', 'XXXXXXX'],
+  }
+  const canvas = document.getElementById('gl'), hud = document.getElementById('hud')
+  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' })
+  const lerp = (a, b, t) => a + (b - a) * t
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
+  const hash = (a, b, k = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s) }
+  const key = (c, r) => c + ',' + r
+  const mixc = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
+
+  let W, H, dpr, ox, cols, phone
+  let comps = [], content = [], face = null, hero = null, slots = [], forms = []
+  let blocks = [], occ = new Map(), slotAt = new Map()
+  let ptr = { x: 0, y: 0, on: 0, last: -99, touch: false }
+  let lastScroll = 0, scrollDir = 1, scrolledAt = -9, focus = null
+
+  // ---- what is on the page ---------------------------------------------------
+  const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top + scrollY, w: r.width, h: r.height } }
+  function measure() {
+    W = innerWidth; H = innerHeight; phone = W < 700
+    dpr = Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.5)
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr)
+    gl.viewport(0, 0, canvas.width, canvas.height)
+    const n = phone ? 7 : 21
+    ox = (((W - n * CELL) / 2) % CELL) - CELL // the lattice is placed so the record is centred
+    document.body.style.setProperty('--ox', ox + 'px')
+    cols = Math.ceil((W - ox) / CELL)
+    hero = box(document.getElementById('hero'))
+    const f = [...document.querySelectorAll('[data-face]')].find((el) => el.offsetParent)
+    face = box(f); face.cx = face.x + face.w / 2; face.cy = face.y + face.h / 2; face.rad = face.w / 2
+    comps = [{ ...face, disc: true, col: CYAN, hero: true }]
+    for (const el of document.querySelectorAll('[data-t]')) comps.push({ ...box(el), col: el.dataset.t.split(' ').map((v) => v / 255) })
+    content = [...document.querySelectorAll('[data-t], [data-c]')].filter((el) => el.offsetParent).map(box)
+    // The record: slots in whole cells, standing on the hero's bottom line.
+    const days = phone ? DAYS.slice(-7) : DAYS
+    const c0 = Math.round(((W - n * CELL) / 2 - ox) / CELL)
+    const base = Math.floor((hero.y + hero.h - 36) / CELL)
+    slots = []
+    const record = { stack: true, live: false, box: [ox + c0 * CELL - 40, (base - 5) * CELL - 20, ox + (c0 + n) * CELL + 40, (base + 2) * CELL] }
+    forms = [record]
+    days.forEach((v, i) => {
+      const full = Math.floor(v / 20), rest = (v % 20) / 20, h = full + (rest ? 1 : 0)
+      for (let k = 0; k < h; k++) {
+        const top = k === h - 1, today = i === n - 1, rel = k / Math.max(1, h - 1)
+        let heat = top ? 0.7 : 0.25 + 0.3 * rel
+        if (today) heat = top ? 1 : 0.5 + 0.35 * rel
+        if (top && rest) heat *= 0.55 + 0.45 * rest
+        slots.push({ form: record, c: c0 + i, r: base - 1 - k, i, k, heat, col: today ? CYAN : mixc(BLUE, CYAN, clamp(heat - 0.45)), blk: null, cool: 0 })
+      }
+    })
+    // The signs: each stands in its band, on the lattice, at the content's left edge.
+    for (const el of document.querySelectorAll('[data-sign]')) {
+      const m = box(el), rows = SIGNS[el.dataset.sign], col = el.dataset.col.split(' ').map((v) => v / 255)
+      const sc = phone ? c0 : Math.round((m.x - ox) / CELL), sr = Math.ceil((m.y + 4) / CELL)
+      const form = { live: false, y0: m.y, y1: m.y + m.h, box: [cx(sc) - 78, cy(sr) - 78, cx(sc + 6) + 78, cy(sr + rows.length - 1) + 78] }
+      rows.forEach((line, j) => [...line].forEach((ch, i) => {
+        if (ch !== '.') slots.push({ form, c: sc + i, r: sr + j, i, k: 0, heat: ch === '#' ? 1 : 0.62, col: ch === '#' ? mixc(col, [1, 1, 1], 0.35) : col, blk: null, cool: 0 })
+      }))
+      forms.push(form)
+    }
+    for (const b of blocks) b.slot = null
+    slotAt = new Map(slots.map((s) => [key(s.c, s.r), s]))
+    const x0 = ox + c0 * CELL
+    const l0 = document.getElementById('lg0'), l1 = document.getElementById('lg1')
+    l0.textContent = phone ? 'NOV 5' : 'OCT 22'
+    l0.style.cssText = `left:${x0 - (phone ? 16 : (W - 1152) / 2 + 16) + 2}px;top:${base * CELL + 6}px`
+    l1.style.cssText = `color:#67e8f9;left:${x0 + n * CELL - 40 - (phone ? 16 : (W - 1152) / 2 + 16)}px;top:${base * CELL + 6}px`
+  }
+  const cx = (c) => ox + c * CELL + CELL / 2, cy = (r) => r * CELL + CELL / 2
+  const distRect = (x, y, m) => m.disc ? Math.max(0, Math.hypot(x - m.cx, y - m.cy) - m.rad) : Math.hypot(Math.max(m.x - x, 0, x - m.x - m.w), Math.max(m.y - y, 0, y - m.y - m.h))
+  const inFace = (c, r) => Math.hypot(cx(c) - face.cx, cy(r) - face.cy) < face.rad + 22
+  // How deep a point is inside copy or a card (0 outside): blocks walk down this to get off the words.
+  const depth = (x, y) => {
+    let d = 0
+    for (const m of content) if (x > m.x - 30 && x < m.x + m.w + 30 && y > m.y - 30 && y < m.y + m.h + 30) d = Math.max(d, Math.min(x - m.x + 30, m.x + m.w + 30 - x, y - m.y + 30, m.y + m.h + 30 - y))
+    for (const f of forms) if (f.live && f.box && x > f.box[0] && x < f.box[2] && y > f.box[1] && y < f.box[3]) d = Math.max(d, 40 + Math.min(x - f.box[0], f.box[2] - x, y - f.box[1], f.box[3] - y))
+    return d
+  }
+  const overContent = (x, y) => content.some((m) => x > m.x - 30 && x < m.x + m.w + 30 && y > m.y - 30 && y < m.y + m.h + 30)
+
+  // ---- the blocks ------------------------------------------------------------
+  function spawn(b, rows, now) {
+    for (let tries = 0; tries < 40; tries++) {
+      const c = Math.floor(Math.random() * cols), r = rows[0] + Math.floor(Math.random() * (rows[1] - rows[0] + 1))
+      if (occ.has(key(c, r)) || inFace(c, r) || (tries < 30 && depth(cx(c), cy(r)) > 0)) continue
+      if (occ.get(key(b.c, b.r)) === b) occ.delete(key(b.c, b.r))
+      b.c = b.fc = c; b.r = b.fr = r; b.t0 = -9; b.alpha = 0; b.slot = null
+      occ.set(key(c, r), b)
+      return
+    }
+  }
+  function populate() {
+    const count = +q.get('n') || (phone ? 46 : 96)
+    blocks = []; occ = new Map()
+    const zone = [Math.floor(scrollY / CELL), Math.floor((scrollY + H) / CELL) - 1]
+    for (let i = 0; i < count; i++) {
+      const b = { id: i, c: -1, r: -1, fc: 0, fr: 0, t0: -9, next: (i % 3) * BEAT / 3 + Math.random() * 0.05, slot: null, follower: i % 3 === 0, ring: 0.75, dur: MOVE, col: [...NAVY], heat: 0.2, alpha: 0, wire: 0, dir: [1, 0], called: false, x: 0, y: 0, z: 0 }
+      spawn(b, zone, 0)
+      blocks.push(b)
+    }
+  }
+    const colIsTop = (s) => !s.form.stack || !slots.some((o) => o.form === s.form && o.i === s.i && o.k > s.k && o.blk && o.blk.rest)
+
+  function assign(now) {
+    const sy = scrollY
+    // A shape is built while its place is on screen, and taken apart when it leaves.
+    forms[0].live = hero.y + hero.h > sy + 160
+    for (const f of forms.slice(1)) { const mid = (f.y0 + f.y1) / 2; f.live = mid > sy + H * 0.08 && mid < sy + H * 1.08 }
+    const px = ptr.x, py = ptr.y + sy
+    for (const s of slots) {
+      const near = ptr.on > 0.5 && Math.hypot(cx(s.c) - px, cy(s.r) - py) < CELL * 3.6
+      const live = s.form.live
+      if (s.blk && (!live || (near && colIsTop(s)))) { s.blk.slot = null; s.blk.rest = false; s.blk.kick = now + 1.2; s.blk = null; s.cool = now + (near ? 0.6 : 0) }
+      if (!live || near || s.blk || now < s.cool) continue
+      let best = null, bd = 1e9
+      for (const b of blocks) {
+        if (b.slot || b.called || b.away || b.leaving) continue
+        const d = Math.abs(b.c - s.c) + Math.abs(b.r - s.r)
+        if (d < bd) { bd = d; best = b }
+      }
+      if (best) { best.slot = s; s.blk = best }
+    }
+    // Life in the record: now and then a column's top block leaves and another takes its place.
+    if (now > assign.swap && ptr.on < 0.5) {
+      assign.swap = now + 1.1 + Math.random() * 0.9
+      const tops = slots.filter((s) => s.form.stack && s.form.live && s.blk && s.blk.rest && colIsTop(s))
+      const s = tops[Math.floor(Math.random() * tops.length)]
+      if (s) { s.blk.slot = null; s.blk.rest = false; s.blk.kick = now + 1.6; s.blk = null; s.cool = now + 0.5 }
+    }
+    // The crew is as big as the job: spare blocks leave when nothing is being built, and come back when it is.
+    const want = phone ? Math.min(blocks.length, 14 + slots.filter((s) => s.form.live).length) : blocks.length
+    const awake = blocks.filter((b) => !b.away)
+    if (awake.length < want) {
+      const vt = Math.floor(sy / CELL), vb = Math.floor((sy + H) / CELL) - 1
+      blocks.filter((b) => b.away).slice(0, want - awake.length).forEach((b) => { b.away = false; b.leaving = false; b.c = -9; spawn(b, [vt, vb], now) })
+    } else if (awake.length > want + 3) {
+      awake.filter((b) => !b.slot && !b.called && !b.leaving).slice(0, awake.length - want).forEach((b) => (b.leaving = true))
+    }
+    // The blocks nearest the pointer answer it.
+    for (const b of blocks) b.called = false
+    if (ptr.on > 0.5) {
+      const near = blocks.filter((b) => !b.rest && !b.away).map((b) => [Math.hypot(b.x - px, b.y - py), b]).filter((e) => e[0] < CELL * 12).sort((a, b) => a[0] - b[0])
+      near.slice(0, phone ? 14 : 26).forEach((e) => { e[1].called = true; if (e[1].slot) { e[1].slot.blk = null; e[1].slot = null } })
+    }
+  }
+  assign.swap = 4
+
+  // Lanes: bands of three rows flow one way, the next three the other; the bands drift.
+  const lane = (r, t) => (Math.floor((r + t * 0.12) / 3) % 2 === 0 ? 1 : -1)
+
+  function decide(b, now) {
+    const sy = scrollY, px = ptr.x, py = ptr.y + sy
+    const zone = [Math.floor((sy - CELL) / CELL), Math.floor((sy + H + CELL) / CELL)]
+    b.rest = false
+    const mine = occ.get(key(b.c, b.r)) === b
+    if (b.slot && b.c === b.slot.c && b.r === b.slot.r && mine) { b.rest = true; return }
+    const target = b.slot ? [b.slot.c, b.slot.r] : null
+    const opts = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]
+    let best = opts[0], bs = -1e9
+    const flow = lane(b.r, now)
+    for (const o of opts) {
+      const c = b.c + o[0], r = b.r + o[1]
+      const stay = !o[0] && !o[1]
+      const there = stay ? null : occ.get(key(c, r))
+      // A block on its way to a slot hops over whatever is in its way; only its own slot must be empty.
+      const hop = there && target && !(c === target[0] && r === target[1])
+      if (!stay && (c < 0 || c >= cols || r < zone[0] || r > zone[1] || (there && !hop) || inFace(c, r))) continue
+      const x = cx(c), y = cy(r)
+      let s = Math.random() * 0.3
+      if (stay && !mine) s -= 6 // it is standing on another block: move on
+      if (target) s -= (Math.abs(c - target[0]) + Math.abs(r - target[1])) * 3
+      else if (b.called) {
+        const d = Math.hypot(x - px, y - py) / CELL
+        s -= d * 2.4
+        if (d < 0.75) s -= 4 // the pointer keeps one cell clear, so the gathering reads as a nest
+      } else {
+        if (b.follower && focus && now > (b.kick || 0)) {
+          const d = distRect(x, y, focus) / CELL
+          s -= Math.abs(d - b.ring) * (d < 9 ? 0.8 : 0.3)
+        }
+        if (o[0] === flow) s += 0.5
+        if (o[0] === b.dir[0] && o[1] === b.dir[1] && !stay) s += 0.22
+        const dp = depth(x, y)
+        if (dp > 0) s -= 2.2 + dp * 0.035 // off the words, off the cards, off a shape being built
+        if (stay) s -= 0.12
+      }
+      if (s > bs) { bs = s; best = o }
+    }
+    if (best[0] || best[1]) {
+      if (mine) occ.delete(key(b.c, b.r))
+      b.fc = b.c; b.fr = b.r; b.c += best[0]; b.r += best[1]; b.t0 = now; b.dir = best
+      b.dur = target || b.called ? 0.14 : MOVE
+      if (!occ.has(key(b.c, b.r))) occ.set(key(b.c, b.r), b)
+    }
+  }
+
+  function step(now, dt) {
+    const sy = scrollY
+    if (sy !== lastScroll) { scrollDir = sy > lastScroll ? 1 : -1; lastScroll = sy; scrolledAt = now }
+    // What is being read: the component nearest a line 45% down the screen.
+    const read = sy + H * 0.45
+    let fd = 1e9
+    focus = null
+    for (const m of comps) {
+      if (m.hero) continue
+      const d = Math.abs(clamp(read, m.y, m.y + m.h) - read)
+      if (d < fd) { fd = d; focus = m }
+    }
+    if (fd > H * 0.5) focus = null
+    // A touch calls the blocks only while the page is not scrolling under it: a scrolling thumb is reading, not pointing.
+    ptr.on = (ptr.touch ? now - ptr.last < 1.4 && now - scrolledAt > 0.3 : now - ptr.last < 5) ? 1 : 0
+    if (now > assign.next) { assign.next = now + 0.2; assign(now) }
+    const top = Math.floor((sy - CELL * 2) / CELL), bot = Math.floor((sy + H + CELL * 2) / CELL)
+    const px = ptr.x, py = ptr.y + sy
+    for (const b of blocks) {
+      if (b.away) continue
+      if (b.leaving && b.alpha < 0.03) { b.away = true; b.leaving = false; if (occ.get(key(b.c, b.r)) === b) occ.delete(key(b.c, b.r)); continue }
+      // Left behind by a scroll: come back in at the edge the visitor is heading for.
+      if (b.r < top || b.r > bot) {
+        const vt = Math.floor(sy / CELL), vb = Math.floor((sy + H) / CELL) - 1
+        if (b.slot) { b.slot.blk = null; b.slot = null }
+        spawn(b, scrollDir > 0 ? [vb - 4, vb] : [vt, vt + 4], now)
+      }
+      if (now >= b.next) {
+        const rush = (b.slot && !b.rest) || b.called
+        // Wanderers step on the beat and often rest a beat or two; a block with somewhere to be hurries.
+        b.next = rush ? now + 0.15 : b.next + BEAT * (1 + (Math.random() < 0.55 ? 1 + Math.floor(Math.random() * 2) : 0))
+        if (b.next < now) b.next = now + BEAT
+        if (now - b.t0 >= b.dur) decide(b, now)
+      }
+      // Where it is drawn: eased between the cell it left and the cell it took.
+      let t = clamp((now - b.t0) / b.dur); t = t * t * (3 - 2 * t)
+      b.x = lerp(cx(b.fc), cx(b.c), t); b.y = lerp(cy(b.fr), cy(b.r), t)
+      // Colour: the record's ramp in the hero, else the nearest component's own colour.
+      let col = NAVY, heat = 0.24
+      let near = null, nd = CELL * 3.2
+      for (const m of comps) { const d = distRect(b.x, b.y, m); if (d < nd) { nd = d; near = m } }
+      if (b.slot && b.rest) { heat = b.slot.heat; col = b.slot.col }
+      else {
+        if (near) { const k = 1 - nd / (CELL * 3.2); col = near.col; heat = 0.4 + 0.3 * k }
+        else if (b.y < hero.y + hero.h) col = mixc(NAVY, BLUE, 0.6)
+        if (b.slot) { heat = 0.6; col = mixc(col, b.slot.col, 0.6) }
+        if (b.called) { const k = clamp(1 - Math.hypot(b.x - px, b.y - py) / (CELL * 6)); heat = Math.max(heat, 0.5 + 0.5 * k); col = mixc(col, near ? near.col : CYAN, 0.35 + 0.4 * k) }
+        if (now - b.t0 < b.dur) heat += 0.12
+      }
+      const kk = clamp(dt * 3.5)
+      b.col = mixc(b.col, col, kk); b.heat = lerp(b.heat, heat, kk)
+      b.alpha = lerp(b.alpha, b.leaving ? 0 : 1, clamp(dt * (b.leaving ? 4 : 2.5)))
+      b.wire = lerp(b.wire, overContent(b.x, b.y) ? 1 : 0, clamp(dt * 8))
+      // Lift: a moving block leaves the page and lands; a called one hovers and bobs.
+      const tm = clamp((now - b.t0) / b.dur)
+      let z = Math.sin(Math.PI * tm) * 0.9
+      if (b.called) z = Math.max(z, 0.35 + 0.15 * Math.sin(now * 3 + b.id))
+      if (now - b.t0 > b.dur && now - b.t0 < b.dur + 0.18) b.heat += 0.25 * dt * 20 // a glint as it lands
+      b.z = lerp(b.z || 0, z, clamp(dt * 14))
+    }
+  }
+  assign.next = 0
+
+  // ---- drawing ---------------------------------------------------------------
+  const VS = `#version 300 es
+  layout(location = 0) in vec2 corner;
+  layout(location = 1) in vec2 iPos;   // centre, screen css px
+  layout(location = 2) in vec3 iCol;
+  layout(location = 3) in vec4 iP;     // heat, alpha, wire, lift
+  uniform vec2 uRes; uniform float uShadow;
+  out vec2 q; out vec3 col; out vec4 prm; out vec2 scr;
+  const float HALF = 60.0;             // the quad: the tile (26) plus room for its glow
+  void main() {
+    q = corner * HALF; col = iCol; prm = iP;
+    // Lifted blocks are drawn higher and a touch larger; their shadows stay on the page and slide away.
+    vec2 off = uShadow > 0.5 ? vec2(5.0 + iP.w * 13.0, 7.0 + iP.w * 17.0) : vec2(0.0, -iP.w * 13.0);
+    float grow = uShadow > 0.5 ? 1.0 : 1.0 + iP.w * 0.07;
+    scr = iPos + off + q * grow;
+    vec2 p = scr / uRes * 2.0 - 1.0;
+    gl_Position = vec4(p.x, -p.y, 0.0, 1.0);
+  }`
+  const FS = `#version 300 es
+  precision highp float;
+  in vec2 q; in vec3 col; in vec4 prm; in vec2 scr;
+  uniform vec3 uLight; // the pointer, screen css px, and its strength
+  uniform float uShadow;
+  out vec4 o;
+  float sdBox(vec2 p, vec2 b, float r) { vec2 d = abs(p) - b + r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
+  void main() {
+    float heat = prm.x, alpha = prm.y, wire = prm.z, lift = prm.w;
+    float sd = sdBox(q, vec2(25.0), 4.0);
+    if (uShadow > 0.5) {
+      // The shadow: soft, and softer and fainter the higher the block is.
+      float soft = 5.0 + lift * 12.0;
+      float sh = (1.0 - smoothstep(-soft, soft, sd)) * (0.5 - 0.2 * lift) * (1.0 - wire) * alpha;
+      o = vec4(0.0, 0.0, 0.02 * sh, sh);
+      return;
+    }
+    // The slab's side: a dark copy just below and right of the face gives it thickness.
+    float side = (1.0 - smoothstep(-0.7, 0.7, sdBox(q - vec2(2.5, 4.5), vec2(25.0), 4.0))) * (1.0 - wire);
+    float inside = 1.0 - smoothstep(-0.7, 0.7, sd);
+    // The tile: a glass face, a bevel 7px wide, a bright rim.
+    float bev = smoothstep(-8.0, -0.5, sd) * inside;
+    vec2 dir = abs(q.x) > abs(q.y) ? vec2(sign(q.x), 0.0) : vec2(0.0, sign(q.y));
+    vec3 n = normalize(vec3(dir * bev * 1.2, 1.0));
+    vec3 key = normalize(vec3(-0.45, -0.6, 0.66));            // a fixed light, up and to the left
+    vec3 L = normalize(vec3(uLight.xy - scr, 70.0));           // and the pointer
+    float lit = 1.0 / (1.0 + dot(uLight.xy - scr, uLight.xy - scr) / (170.0 * 170.0)) * uLight.z;
+    float specK = pow(max(dot(n, normalize(key + vec3(0.0, 0.0, 1.0))), 0.0), 14.0) * bev;
+    float specP = pow(max(dot(n, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), 14.0) * bev * lit;
+    float rim = smoothstep(-3.2, -0.6, sd) * inside;
+    vec3 face = col * (0.10 + 0.42 * heat) * (0.85 + 0.3 * (0.5 - q.y / 50.0));
+    vec3 c = face * (1.0 - wire * 0.9);
+    c += col * rim * (0.35 + 0.75 * heat) * (1.0 - wire * 0.55);
+    c += (col * 0.6 + 0.4) * (specK * 0.5 + specP * 1.3) * (0.4 + heat) * (1.0 - wire * 0.6);
+    c += col * lit * 0.18 * inside * (1.0 - wire);
+    c *= inside;
+    c += col * 0.07 * side * (1.0 - inside);
+    float a = max(inside * mix(0.78, 0.0, wire) * (0.6 + 0.4 * heat), side * 0.85);
+    // The glow around it.
+    float glow = exp(-max(sd, 0.0) * max(sd, 0.0) / (2.0 * 12.0 * 12.0)) * (1.0 - inside);
+    c += col * glow * heat * heat * 0.42 * (1.0 - wire * 0.85);
+    a += glow * heat * 0.08 * (1.0 - wire);
+    o = vec4(c, a) * alpha;
+  }`
+  let inst, U = {}, data
+  function setup() {
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s }
+    const prog = gl.createProgram()
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog)
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog))
+    gl.useProgram(prog)
+    U.res = gl.getUniformLocation(prog, 'uRes'); U.light = gl.getUniformLocation(prog, 'uLight'); U.shadow = gl.getUniformLocation(prog, 'uShadow')
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+    inst = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, inst)
+    const stride = 9 * 4
+    ;[[1, 2, 0], [2, 3, 8], [3, 4, 20]].forEach(([loc, size, off]) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, off); gl.vertexAttribDivisor(loc, 1) })
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    gl.clearColor(0, 0, 0, 0)
+  }
+  function draw(list) {
+    if (!data || data.length < list.length * 9) data = new Float32Array(list.length * 9)
+    const sy = scrollY
+    let n = 0
+    for (const b of list) {
+      if (b.away) continue
+      const y = b.y - sy
+      if (y < -60 || y > H + 60) continue
+      data.set([b.x, y, b.col[0], b.col[1], b.col[2], Math.min(1.2, b.heat), b.alpha, b.wire, b.z || 0], n * 9); n++
+    }
+    gl.uniform2f(U.res, W, H)
+    gl.uniform3f(U.light, ptr.x, ptr.y, ptr.on)
+    gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.bindBuffer(gl.ARRAY_BUFFER, inst)
+    gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, n * 9), gl.DYNAMIC_DRAW)
+    gl.uniform1f(U.shadow, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n) // all the shadows first
+    gl.uniform1f(U.shadow, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n)
+  }
+
+  // ---- reduced motion: every block where it would come to rest, drawn once ----
+  function still() {
+    const list = []
+    const add = (c, r, col, heat) => list.push({ x: cx(c), y: cy(r), col, heat, alpha: 1, wire: overContent(cx(c), cy(r)) ? 1 : 0 })
+    for (const s of slots) add(s.c, s.r, s.col, s.heat)
+    const rows = Math.ceil(document.documentElement.scrollHeight / CELL)
+    const taken = new Set(slots.map((s) => key(s.c, s.r)))
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      if (taken.has(key(c, r)) || inFace(c, r)) continue
+      const x = cx(c), y = cy(r)
+      if (overContent(x, y)) continue
+      let near = null, nd = CELL * 2.2
+      for (const m of comps) { const d = distRect(x, y, m); if (d < nd) { nd = d; near = m } }
+      const h = hash(c, r, 5)
+      if (near && h < 0.42 - nd / (CELL * 6)) add(c, r, mixc(NAVY, near.col, 0.85), 0.62 - nd / (CELL * 6))
+      else if (h < 0.035) add(c, r, mixc(NAVY, BLUE, 0.5), 0.3)
+    }
+    const paint = () => { ptr.on = 0; draw(list) }
+    paint()
+    addEventListener('scroll', paint, { passive: true })
+    addEventListener('resize', () => location.reload())
+  }
+
+  // ---- run ---------------------------------------------------------------
+  const stats = { frames: 0, gaps: [], cost: [] }
+  window.__stats = () => {
+    const g = [...stats.gaps].sort((a, b) => a - b), c = [...stats.cost].sort((a, b) => a - b)
+    const mid = (a) => +(a[Math.floor(a.length / 2)] || 0).toFixed(1), p95 = (a) => +(a[Math.floor(a.length * 0.95)] || 0).toFixed(1)
+    return { frames: stats.frames, gapMedian: mid(g), gapP95: p95(g), workMedian: mid(c), workP95: p95(c), blocks: blocks.length, dpr, w: W, h: H }
+  }
+  window.__forms = () => forms.map((f) => { const mine = slots.filter((x) => x.form === f); return (f.live ? 'live ' : 'off ') + mine.filter((x) => x.blk && x.blk.rest).length + '/' + mine.length }).join(' | ')
+  function start() {
+    if (!gl) { canvas.remove(); return }
+    try { setup() } catch (e) { hud.style.display = 'block'; hud.textContent = String(e.message); return }
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); canvas.style.display = 'none' })
+    measure()
+    if (STILL) return still()
+    populate()
+    addEventListener('resize', () => { measure(); populate() })
+    const seen = (x, y, touch) => { ptr.x = x; ptr.y = y; ptr.touch = touch; ptr.last = performance.now() / 1000 }
+    // The first mouse event only says where the pointer is; it has to move before the blocks answer.
+    let m0 = null
+    addEventListener('mousemove', (e) => { if (!m0) { m0 = [e.clientX, e.clientY]; return } if (m0 !== true && Math.hypot(e.clientX - m0[0], e.clientY - m0[1]) < 3) return; m0 = true; seen(e.clientX, e.clientY, false) })
+    document.addEventListener('mouseleave', () => (ptr.last = -99))
+    // A touch that turns into a scroll is reading, not pointing: it stops calling the blocks.
+    let touchY = 0, scrolling = false
+    addEventListener('touchstart', (e) => { touchY = scrollY; scrolling = false; const t = e.touches[0]; if (t) seen(t.clientX, t.clientY, true) }, { passive: true })
+    addEventListener('touchmove', (e) => {
+      if (Math.abs(scrollY - touchY) > 8) scrolling = true
+      const t = e.touches[0]
+      if (scrolling) ptr.last = -99
+      else if (t) seen(t.clientX, t.clientY, true)
+    }, { passive: true })
+    let last = performance.now()
+    const px = new Uint8Array(4)
+    const loop = (ms) => {
+      if (document.hidden) { last = ms; return requestAnimationFrame(loop) }
+      const a = performance.now()
+      const dt = Math.min(0.1, (ms - last) / 1000)
+      stats.gaps.push(ms - last); last = ms
+      step(ms / 1000, dt)
+      draw(blocks)
+      if (q.has('hud') || q.has('sync')) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px) // makes the cost real
+      stats.cost.push(performance.now() - a); stats.frames++
+      if (stats.gaps.length > 4000) { stats.gaps.shift(); stats.cost.shift() }
+      if (q.has('hud') && stats.frames % 20 === 0) { const s = window.__stats(); hud.style.display = 'block'; hud.textContent = `frame gap ${s.gapMedian}ms (p95 ${s.gapP95}) · work ${s.workMedian}ms · ${s.blocks} blocks · dpr ${dpr}` }
+      requestAnimationFrame(loop)
+    }
+    requestAnimationFrame(loop)
+  }
+  start()
+</script>

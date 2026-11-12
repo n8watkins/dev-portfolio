@@ -29,6 +29,8 @@ Nothing under `app/`, `components/`, `lib/` or `public/` was touched.
 | Its strip | `preview/feel/portrait-pass-strip.png` |
 | Feel test: the lit grid, bold (WebGL2) | `preview/feel/lit-grid.html` |
 | Its strips and stills | `preview/feel/lit-grid-strip-desktop.png`, `lit-grid-strip-phone.png`, `lit-grid-still.png`, `lit-grid-still-phone.png` |
+| ROUND 2: the living grid, board from live frames | `preview/concepts/living-grid.png` |
+| ROUND 2: the living grid, running prototype | `preview/feel/living-grid.html` |
 | Board sources | `preview/concepts/*.html`, `kit.css`, `kit.js` |
 | Tools I wrote to look and to capture | `preview/tools/` |
 
@@ -390,3 +392,85 @@ Concept A with the skyline is concept B, so the fallback is my current pick.
 For the hero, yes: it beats my current pick, and it is the same layout, data and fallback as B, so choosing it risks little.
 For the whole page, no: it would take the one WebGL context from lanes B and C for the length of the page, so I would run it in the hero only, release it when the hero leaves the screen, and use the 2D "One light" below.
 That depends on one thing I could not do: a real phone holding 20ms.
+
+## 10. Round 2: the living grid
+
+After the owner's feedback on the boards.
+What he kept: the hero's top line with the real numbers, the blocks as his shipping record, the phone hero with the portrait left of the name.
+What he killed: hero C. No portrait is blended or repainted anywhere in this round.
+What he overturned: my rules that only brightness moves and that nothing follows the cursor.
+Then he asked for the level above moving, gathering, colour-changing blocks.
+
+Prototype: `preview/feel/living-grid.html`, also at `http://localhost:3300/pf-flow/preview/feel/living-grid.html`.
+Board: `preview/concepts/living-grid.png`.
+Every frame on the board was captured from the prototype running live in headless Chromium, with a scripted pointer, real touch events and real scrolling.
+Nothing was frozen or stepped.
+
+### The next level, in one sentence
+
+The blocks are one crew of physical tiles that travels down the page with the visitor and builds each section's sign as they arrive, then takes it apart as they leave.
+
+### What I built
+
+- **One crew.** 96 blocks on desktop. On a phone, 14 to 46: spare blocks leave when nothing is being built and come back when something is.
+- **Always moving, on a beat.** Blocks step from cell to cell on a shared 0.46s beat, in lanes: three rows flow one way, the next three the other, and the bands drift. Wanderers often rest a beat or two, so about a third are moving at any moment. A block with somewhere to be steps three times as fast.
+- **They build things.** In the hero they stack into the shipping record: 21 days, one block per 20 changes, today in cyan, with the top line "Los Angeles · 636 changes shipped in the last 21 days · one block is 20". Now and then a column's top block leaves and another takes its place, so the record holds its shape while the blocks in it keep changing.
+- **Then a sign per section,** from the same crew, in that component's colour: a wren in orange, a play mark in red, ranked bars in yellow, a dino in green, an envelope in sky blue. A sign starts building when its band enters the screen and is taken apart when it leaves.
+- **They gather at the pointer.** The nearest 26 blocks leave what they were doing, rush to it and nest around it, keeping the pointer's own cell clear. Over the record they peel off the tops of the columns, and go back when the pointer leaves.
+- **Phone.** Touch and hold, or drag sideways, and they gather under the finger and follow it. A touch that turns into a scroll stops calling them, because a scrolling thumb is reading, not pointing. With no touch, a third of the spare blocks ring whatever component is at the reading line.
+- **Colour by territory.** A block takes the colour of the component it is within three cells of, and fades to the next as it crosses over.
+- **Physical.** Each block is a slab with a bevelled edge, a glow and a shadow, lit by the pointer. A moving block lifts off the page, its shadow slides away and softens, and it lands with a glint. A block on its way to a slot hops over the ones in its way.
+- **Words stay readable.** Blocks walk off copy and cards by themselves. Over them a block thins to a faint outline. Only the pointer can bring blocks over text.
+- **Reduced motion.** Every block where it would come to rest, drawn once: the record built, each sign built, a few blocks around each component.
+- **Size.** The whole file, stand-in page included, is 39 KB, 13.5 KB gzipped. No assets. Far under the 100 KB allowed.
+
+### What I got wrong on the way, and fixed after watching it live
+
+- The signs did not form. Followers ringing the card buried them, and blocks heading for inner cells were blocked by settled ones. Fixed with a keep-out box around a shape being built and by letting a block on its way to a slot hop over others.
+- The record was a muddle on desktop and a wall of blocks on the phone. Fixed by keeping wanderers out of its box and by sizing the phone crew to the job.
+- Wire outlines wandered all over the project cards. Blocks now walk down a depth gradient to get off cards and copy.
+- A cluster sat in the top left corner on load: headless Chromium sends one mouse event at 0,0. The first mouse event is now only a position.
+- On the phone, every scroll called the crew to the thumb and stripped the sign being built. A touch that scrolls no longer counts.
+- The phone capture did not scroll at all at first. The synthetic scroll gesture did nothing; the script now drags with real touch events.
+- Orange near a card came out mauve again, because I blended from navy. A block in a territory now takes that colour outright.
+
+### What is rough
+
+- On desktop, with a card as wide as the content, the only free space is the two side gutters, and the spare blocks pile into them as heavy stripes.
+- Followers line up in the row just under a sign's text, close enough to crowd its last line.
+- The dino reads as a dino only if you are told. The wren, play mark, bars and envelope read on their own.
+- A sign takes 1.5 to 3.5 seconds to finish. A fast scroller sees them half built.
+- Each sign needs its own band: about 310px on desktop and 400px on a phone. Five signs add about 1,600px to the page. That is lane B's layout to accept or refuse.
+- The pointer over text gathers outlines, not blocks, which is correct for reading and a little flat to look at.
+- The grid lines are plain CSS here. The lit, bevelled floor from the bold board is not in this prototype; only the blocks are lit.
+- A fixed canvas redrawn from script can trail a fast fling by a frame. I did not see it in the captures, which proves little: headless scrolling is not a thumb.
+- The first sign is where the stand-in page puts it. On the real page the sections are lazy, so the crew would need to learn positions as sections mount.
+
+### Frame times
+
+All in headless Chromium, which draws WebGL in software.
+I have no number from a real GPU.
+
+| Run | Frame gap, median | Frame gap, p95 |
+| --- | --- | --- |
+| Desktop 1440x900, quiet machine | 16.7ms | 33.4ms |
+| Phone 390x844, quiet machine | 16.7ms | 16.8ms to 33.4ms |
+| Desktop, machine busy with other work | 33ms to 50ms | 83ms to 150ms |
+
+The simulation itself takes 0.1 to 0.3ms a frame.
+With one pixel read back after every frame, so the draw is really finished, a frame cost 38.9ms on desktop and 16.5ms on the phone, measured while the machine was busy.
+That is software rasterising about 96 glowing quads plus compositing a full-screen transparent canvas.
+The cost follows the number of blocks, not the size of the screen, which is why this runs live in software where the bold board's full-screen shader took a second a frame.
+
+### The strongest objection he would raise
+
+"It is a lot. The blocks are now louder than my projects, and you made my page 1,600px longer to give them somewhere to perform."
+
+I think that is right about the length and half right about the volume.
+The signs are the part I would defend: they are the blocks doing a job, and they are what makes this more than a screensaver.
+The gutter stripes and the follower rings are the part I would cut first, and cutting them would also quiet the page.
+If the bands are refused, the signs could build inside each project card's own header row, at half the cell size, which I have not tried.
+
+### Still unanswered from stage 1
+
+The order question, the copy table and the nav scrim are unchanged by this round.
