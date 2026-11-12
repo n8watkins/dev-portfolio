@@ -7,7 +7,7 @@ This stage is design only: no site code was written, nothing was baked, Blender 
 
 ## Recommendation in three lines
 
-1. Map: build board B (one place at a time, never the same place) on the lit-grid country, with board A's range rings kept as the fallback if B's labels crowd the card.
+1. Map: build board B (one place at a time, never the same place) on the lit-grid country, with the tap as the open invitation; the bold relief version is the stretch on top of it. Board A is dropped (owner, 2026-11-11).
 2. Dino: build board 1 (weight) first, then lay board 2 (the round changes the room) on top without the tile dimming unless Nathan wants it.
 3. About: build the Los Angeles sky only if a clean matte of the portrait can be baked; otherwise leave About alone, because a bad matte is worse than no effect.
 
@@ -96,7 +96,7 @@ I read the code first, then watched the page in the dev server at 1440x900 and 3
 - Places are a plain data list.
   The sketch uses 60 from Natural Earth; any list works.
 
-### Board A: range rings (safe)
+### Board A: range rings (dropped by the owner, 2026-11-11)
 
 Board: `preview/concepts/map-a.png`.
 Strip: `preview/feel/strip-map-a.png`.
@@ -136,8 +136,25 @@ It cannot be previewed in local dev (no Cloudflare data there), so stage 2 could
 ### Map pick
 
 Recommended: B.
-Safe: A.
+Safe: B itself (A was dropped by the owner; if B's labels crowd the card they fall back to distance only).
 Stretch: C on top of B, only with a yes from Nathan.
+
+## Fixes after the owner's first look (2026-11-11)
+
+- The bold map was broken when it ran live: a nearly black card with a few lit specks.
+  Cause: the frame's clear ran while depth writes were still switched off by the previous frame's glow pass, and a WebGL clear obeys that switch, so the depth buffer was never cleared after the first frame and almost every column failed the depth test against stale depth.
+  A frozen frame is a first frame, so every board and strip looked right, and I had only checked frozen frames.
+  That was my miss: one early live capture did look dark and I put it down to slow software drawing.
+  Fix: depth writes are switched on before the clear (one line in `preview/feel/map-bold.html`).
+- Both map sketches are now checked running live, not frozen: six frames over 20 seconds at each card size, with a real click at 13 seconds.
+  Contact sheets: `preview/feel/live/bold-desktop-sheet.png`, `bold-phone-sheet.png`, `mapb-desktop-sheet.png`, `mapb-phone-sheet.png` (single frames beside them).
+  The country reads as the United States in all 24 frames.
+  Map B had no live bug.
+- Map A (range rings) is dropped; the owner found it less interesting.
+  Its board and strip stay in the folder as history only.
+- The tap is now the open invitation in map B and in the bold map: a small pill, "Click the map" or "Tap the map" by device, with a pulsing dot, that goes away for good after the first tap.
+- Auto arcs now only go to places more than 500 miles away, which ends the label sitting on the pin.
+- Still rough: a label can touch the pin on the phone card when the place is in the Midwest, and in the bold sketch an older label can sit near a tapped one for a moment.
 
 ## Bold option (map only, added on request)
 
@@ -303,7 +320,7 @@ All numbers are estimates until built.
 
 | Pick | Code (gzipped) | Assets | WebGL | Removes | Risk |
 | --- | --- | --- | --- | --- | --- |
-| Map A | about 3 KB | 1 KB mask | none (2D canvas) | 238 KB picture, gsap on the home page | Low |
+| Map A (dropped) | about 3 KB | 1 KB mask | none (2D canvas) | 238 KB picture, gsap on the home page | Low |
 | Map B | about 4 KB | 1 KB mask, 1 KB places | none | same | Low to medium (label placement) |
 | Map C | B plus a tiny route | same | none | same | Medium (privacy, wrong city, not visible in dev) |
 | Dino 1 | about 2.5 KB in the game's lazy chunk | none | none | nothing | Low |
