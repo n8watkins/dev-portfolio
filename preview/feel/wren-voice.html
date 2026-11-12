@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Feel test: Wren, in its own voice</title>
+<!-- A throwaway sketch for stage 1. Never site code. Open this file in a browser. -->
+<style>
+@font-face { font-family: 'Inter'; src: url('../../app/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #0f172a; color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; padding: 28px 16px 60px; }
+.note { max-width: 1120px; margin: 0 auto 56px; font: 500 12.5px/1.6 ui-monospace, Menlo, monospace; color: #7f8ea8; }
+.note b { color: #38bdf8; font-weight: 600; }
+.card { --a: 255 125 77; position: relative; max-width: 1120px; margin: 0 auto; border-radius: 24px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); padding: 16px; display: grid; grid-template-columns: 548px minmax(0, 1fr); gap: 36px; box-shadow: 0 20px 25px -5px rgba(0,0,0,.3); }
+.card::before { content: ''; position: absolute; inset: 0; border-radius: 24px; pointer-events: none; background: radial-gradient(60% 50% at 0% 50%, rgb(var(--a) / .2), transparent 100%); }
+.card > * { position: relative; min-width: 0; }
+.clip { position: relative; aspect-ratio: 3 / 2; border-radius: 16px; overflow: hidden; border: 1px solid rgb(var(--a) / .28); background: #07101d; box-shadow: 0 24px 70px -28px rgb(255 190 140 / calc(.25 + .4 * var(--wake, 0))); }
+.clip video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 30% 0; filter: brightness(calc(.84 + .16 * var(--wake, 0))) sepia(calc(.14 - .14 * var(--wake, 0))); }
+.clip::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 100% at 50% 30%, transparent 55%, rgba(15,23,42,.42) 100%); }
+.bird { position: absolute; left: 36px; top: -44px; width: 56px; height: 56px; color: #fff7f0; z-index: 3; filter: drop-shadow(0 4px 6px rgba(0,0,0,.4)); overflow: visible; }
+.readout { margin-top: 10px; padding: 9px 12px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(7,16,29,.55); font: 12.5px/1.5 ui-monospace, Menlo, monospace; color: #e2e8f0; cursor: pointer; width: 100%; text-align: left; display: block; }
+.readout:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+.readout div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 19px; }
+.k { color: rgb(var(--a)); text-transform: uppercase; letter-spacing: .12em; font-size: 10.5px; font-weight: 700; margin-right: 8px; }
+.caret { display: inline-block; width: 7px; height: 14px; background: rgb(var(--a)); vertical-align: -2px; margin-left: 2px; }
+.ghost { opacity: .3; }
+.side { display: flex; flex-direction: column; padding: 14px 12px 6px 0; }
+.id { display: flex; align-items: center; gap: 12px; }
+.id img { width: 56px; height: 56px; border-radius: 14px; }
+h3 { font-size: 30px; font-weight: 700; letter-spacing: -.025em; color: #f8fafc; }
+.sub { font-size: 14px; font-weight: 600; color: #fdba74; }
+.sum { margin-top: 12px; font-size: 17px; line-height: 1.625; color: #9cadc5; }
+.sum span { opacity: 0; transition: opacity .28s ease; }
+.sum span.on { opacity: 1; }
+.hl { margin-top: 12px; font-size: 15px; line-height: 1.625; color: #cbd5e1; }
+.hl b { color: #fdba74; font-weight: 600; }
+.btns { display: flex; gap: 8px; margin-top: auto; padding-top: 18px; }
+.btn { border-radius: 12px; padding: 10px 16px; font-size: 14px; font-weight: 600; }
+.go { background: #ff7d4d; color: #0f172a; }
+.quiet { border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); }
+@media (max-width: 700px) {
+  .card { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 12px; }
+  .side { padding: 18px 6px 6px; } .sum { font-size: 15px; } .btns { display: grid; grid-template-columns: 1fr 1fr; text-align: center; }
+  .bird { left: 22px; top: -37px; width: 46px; height: 46px; }
+}
+</style>
+</head>
+<body>
+<p class="note"><b>Feel test 1: Wren.</b> The real clip (public/projects/clips/wren.mp4) in a 3:2 pane. Watch three things: the readout under the clip names who is speaking, in step with the clip; the card's own summary arrives word by word in the first 1.6 seconds, the way Wren writes (once); the bird tilts its head when the question is sent. Tap the readout to replay. With reduced motion on, nothing plays and everything is already there.</p>
+<article class="card" id="stage">
+  <div class="pane">
+    <svg class="bird" viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><path id="tail" d="M7.4 17.2L4.7 6.2Q4.5 4.7 5.9 4.8Q7 4.9 7.4 6L11 14.8Z"/><ellipse cx="15.2" cy="19.2" rx="9.4" ry="6.9" transform="rotate(-18 15.2 19.2)"/><path d="M13.8 25.2v6.8M17 25v7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><g id="head"><circle cx="22" cy="13.4" r="4.3"/><path d="M25.8 12.3L29.9 13.6L25.9 14.7Z" fill="#ff7d4d"/><circle cx="23.2" cy="12.5" r=".85" fill="#0f172a"/></g></g></svg>
+    <div class="clip"><video id="v" muted playsinline loop preload="auto" src="../../public/projects/clips/wren.mp4" poster="../../public/projects/clips/wren-poster.webp"></video></div>
+    <button class="readout" id="ro" aria-label="Replay the Wren clip from the start"><div><span class="k">you</span><span id="in"></span></div><div><span class="k">wren</span><span id="out"></span></div></button>
+  </div>
+  <div class="side">
+    <div class="id"><img src="../../public/projects/icons/wren.svg" alt="" /><div><h3>Wren</h3><p class="sub">An AI assistant that researches and remembers</p></div></div>
+    <p class="sum" id="sum"></p>
+    <p class="hl"><b>What's interesting: </b>Each person gets their own Durable Object on Cloudflare, with their chats, memory and daily meter in its own SQLite database, so one person's data can't be reached through another's id.</p>
+    <div class="btns"><span class="btn go">Live demo</span><span class="btn quiet">Full story</span></div>
+  </div>
+</article>
+<script>
+// Cue times read off the clip by eye (stage 2 would take them from demo-kit's take.json).
+const CUE = { press: 3.1, stream: 3.6, done: 5.5, pull: 14 }
+const Q = 'What should I look for in an e-bike under $1,500?'
+const SUM = 'An AI assistant you can type or talk to, that researches the web for you and remembers what you save. Try it as a guest, no sign-up: it answers as it writes.'
+const v = document.getElementById('v')
+const sum = document.getElementById('sum')
+const words = SUM.split(' ').map((w) => { const s = document.createElement('span'); s.textContent = w + ' '; sum.append(s); return s })
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+const shot = new URLSearchParams(location.search).has('shot')
+const clamp = (x) => Math.max(0, Math.min(1, x))
+let said = 0 // the summary streams once: it never un-says itself while playing
+function render(t, pure) {
+  const stage = document.getElementById('stage')
+  stage.style.setProperty('--wake', reduce ? 0 : 1)
+  // The readout
+  const typed = clamp((t - CUE.press) / 0.35)
+  document.getElementById('in').innerHTML = t < CUE.press ? '<span class="ghost">...</span>' : Q.slice(0, Math.ceil(typed * Q.length))
+  const out = document.getElementById('out')
+  if (t < CUE.stream) out.innerHTML = '<span class="ghost">...</span>'
+  else if (t < CUE.done) out.innerHTML = `writing, ${Math.round(clamp((t - CUE.stream) / (CUE.done - CUE.stream)) * 212)} words<span class="caret"></span>`
+  else out.textContent = 'answered as it wrote: motor, battery, brakes'
+  // The summary arrives as soon as the card is reached, in 1.6 s. (First try: in step with the
+  // answer in the clip. That left the copy blank for 3.6 s, so it was dropped.)
+  const f = clamp((t - 0.2) / 1.6)
+  said = pure ? f : Math.max(said, f)
+  const n = Math.round(said * words.length)
+  words.forEach((w, i) => w.classList.toggle('on', i < n))
+  // The bird: a head tilt when the question is sent, a tail flick when the answer is done
+  const bump = (at, len) => { const x = (t - at) / len; return x < 0 || x > 1 ? 0 : Math.sin(Math.PI * x) * (1 - x * 0.3) }
+  document.getElementById('head').setAttribute('transform', `rotate(${-16 * bump(CUE.press - 0.1, 1.3)} 20 15)`)
+  document.getElementById('tail').setAttribute('transform', `rotate(${-12 * bump(CUE.done, 0.7)} 9 16)`)
+}
+if (reduce) { render(99, true) } else if (!shot) {
+  v.play().catch(() => {})
+  const loop = () => { render(v.currentTime); requestAnimationFrame(loop) }
+  loop()
+}
+document.getElementById('ro').addEventListener('click', () => { v.currentTime = 0; v.play().catch(() => {}) })
+// For the five-frame strip: show the state at a time, with nothing running.
+window.feel = { times: [0.9, 3.3, 4.5, 5.8, 10], seek: (t) => new Promise((res) => { v.pause(); v.addEventListener('seeked', () => { render(t, true); setTimeout(res, 450) }, { once: true }); v.currentTime = t }) }
+</script>
+</body>
+</html>

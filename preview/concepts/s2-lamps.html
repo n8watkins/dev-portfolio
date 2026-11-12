@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Lamps on the grid</title>
+<style>
+@font-face { font-family: 'Inter'; src: url('../../app/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1600px; background: #0a101f; color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif; padding: 36px 36px 40px; -webkit-font-smoothing: antialiased; }
+header { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: end; padding-bottom: 22px; border-bottom: 1px solid rgba(255,255,255,.1); margin-bottom: 24px; }
+.no { font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; text-transform: uppercase; color: #38bdf8; }
+h1 { font-size: 38px; line-height: 1.1; letter-spacing: -.025em; margin-top: 12px; color: #f8fafc; }
+.pick { display: inline-block; margin-top: 12px; font: 600 12px/1.4 ui-monospace, Menlo, monospace; letter-spacing: .08em; color: #0f172a; background: #7dd3fc; padding: 4px 9px; border-radius: 6px; }
+.job { font-size: 17px; line-height: 1.55; color: #cbd5e1; }
+.job b { color: #38bdf8; font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; text-transform: uppercase; display: block; margin-bottom: 8px; }
+figure { min-width: 0; }
+figcaption { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; color: #e2e8f0; }
+figcaption b { width: 22px; height: 22px; border-radius: 6px; background: #38bdf8; color: #0f172a; display: grid; place-items: center; letter-spacing: 0; }
+.shot { border: 1px solid rgba(255,255,255,.14); border-radius: 10px; overflow: hidden; background: #0f172a; }
+.shot img { display: block; width: 100%; }
+figure p { margin-top: 8px; font-size: 13.5px; line-height: 1.5; color: #9cadc5; }
+.lay.section { display: grid; grid-template-columns: 690px 1fr; gap: 26px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.pair { display: grid; grid-template-columns: 250px 1fr; gap: 26px; align-items: start; }
+.lay.project { display: flex; flex-direction: column; gap: 24px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
+.three { display: grid; grid-template-columns: 300px 751px 1fr; gap: 26px; align-items: start; }
+.notes { border: 1px solid rgba(56,189,248,.25); background: rgba(56,189,248,.05); border-radius: 12px; padding: 16px 18px; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
+.notes h4 { font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .16em; text-transform: uppercase; color: #38bdf8; margin: 14px 0 8px; }
+.notes h4:first-child { margin-top: 0; }
+.notes dl { display: grid; grid-template-columns: 52px 1fr; gap: 5px 10px; }
+.notes dt { font-weight: 700; color: #f1f5f9; }
+.notes .obj { color: #f8fafc; font-weight: 600; margin-bottom: 6px; }
+footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); font: 500 11.5px/1.5 ui-monospace, Menlo, monospace; color: #64748b; display: flex; justify-content: space-between; }
+</style></head><body>
+<header><div><p class="no">Section board 2 of 3 &middot; lane B, projects showcase</p><h1>Lamps on the grid</h1><span class="pick">STRETCH LAYER (add to board 1, not instead of it)</span></div><p class="job"><b>What the visitor gets</b>The cards keep today's one shape. The difference is light: the clip you have reached wakes and throws its own colours onto the page grid around it, and the other two sleep. Wren's cream stops being a glare and becomes a lamp.</p></header>
+<div class="lay section"><div class="col"><figure class="f f-rest"><figcaption><b>1</b><span>At rest, desktop</span></figcaption><div class="shot"><img src="frames/s2-lamps-rest.png" alt=""></div><p>Wren in focus: awake, its cream and ember on the grid cells. NetTrailers and PortfolioRank dimmed to 42% until you reach them.</p></figure></div><div class="col"><figure class="f f-mid"><figcaption><b>2</b><span>Mid-interaction</span></figcaption><div class="shot"><img src="frames/s2-lamps-mid.png" alt=""></div><p>Scrolled on: NetTrailers wakes and its posters colour the cells. Sampled from the playing clip, 32x18 pixels, ten times a second. (Board mock: brighter than the running sketch, see feel test 4.)</p></figure><div class="pair"><figure class="f f-phone"><figcaption><b>3</b><span>Phone, 390 wide</span></figcaption><div class="shot"><img src="frames/s2-lamps-phone.png" alt=""></div><p>The honest weak spot: a phone has an 11px gutter, so the spill only shows in the gaps above and below a card.</p></figure><div class="col"><figure class="f f-reduced"><figcaption><b>4</b><span>Reduced motion</span></figcaption><div class="shot"><img src="frames/s2-lamps-reduced.png" alt=""></div><p>No motion: every card awake at rest, cells tinted once in the project's accent. No sampling.</p></figure><aside class="notes">
+      <h4>The five tests</h4>
+      <dl><dt>Swap</dt><dd>Pass. It is his lit grid, lit by his products.</dd><dt>Job</dt><dd>You feel which product is "on", and the page reads as one lit surface, not three boxes.</dd><dt>Still</dt><dd>Pass. A fixed tint per card.</dd><dt>Thumb</dt><dd>Half. It works by scroll, but a phone barely shows it.</dd><dt>Quiet</dt><dd>Risk. Coloured cells beside body copy must stay under about 20% strength.</dd></dl>
+      <h4>The strongest objection</h4><p class="obj">"It is still one template in three colours. That was my complaint."</p><p>Correct, so on its own it fails the brief. It is here as a light layer for board 1. The feel test also showed its limit: only Wren's bright clip throws real light. The two dark products needed a floor of their accent colour to read as on.</p>
+      <h4>Cost</h4><p>About 3 KB gzipped, canvas 2D, no WebGL. Needs lane A's grid (cell size and origin) to exist in this section. Risk: medium. Drawing video to a canvas costs a frame decode each sample.</p>
+    </aside></div></div></div></div>
+<footer><span>portfolio.n8builds.dev level-up &middot; stage 1 concept board &middot; a mock, not site code &middot; stills are real frames of the clips unless tagged</span><span>preview/concepts/s2-lamps.png</span></footer>
+</body></html>

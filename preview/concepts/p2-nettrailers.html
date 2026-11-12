@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>NetTrailers: a cinema strip, and one line that turns a mood into a row</title>
+<style>
+@font-face { font-family: 'Inter'; src: url('../../app/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1600px; background: #0a101f; color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif; padding: 36px 36px 40px; -webkit-font-smoothing: antialiased; }
+header { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: end; padding-bottom: 22px; border-bottom: 1px solid rgba(255,255,255,.1); margin-bottom: 24px; }
+.no { font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; text-transform: uppercase; color: #38bdf8; }
+h1 { font-size: 38px; line-height: 1.1; letter-spacing: -.025em; margin-top: 12px; color: #f8fafc; }
+.pick { display: inline-block; margin-top: 12px; font: 600 12px/1.4 ui-monospace, Menlo, monospace; letter-spacing: .08em; color: #0f172a; background: #7dd3fc; padding: 4px 9px; border-radius: 6px; }
+.job { font-size: 17px; line-height: 1.55; color: #cbd5e1; }
+.job b { color: #38bdf8; font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; text-transform: uppercase; display: block; margin-bottom: 8px; }
+figure { min-width: 0; }
+figcaption { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; color: #e2e8f0; }
+figcaption b { width: 22px; height: 22px; border-radius: 6px; background: #38bdf8; color: #0f172a; display: grid; place-items: center; letter-spacing: 0; }
+.shot { border: 1px solid rgba(255,255,255,.14); border-radius: 10px; overflow: hidden; background: #0f172a; }
+.shot img { display: block; width: 100%; }
+figure p { margin-top: 8px; font-size: 13.5px; line-height: 1.5; color: #9cadc5; }
+.lay.section { display: grid; grid-template-columns: 690px 1fr; gap: 26px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.pair { display: grid; grid-template-columns: 250px 1fr; gap: 26px; align-items: start; }
+.lay.project { display: flex; flex-direction: column; gap: 24px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
+.three { display: grid; grid-template-columns: 300px 751px 1fr; gap: 26px; align-items: start; }
+.notes { border: 1px solid rgba(56,189,248,.25); background: rgba(56,189,248,.05); border-radius: 12px; padding: 16px 18px; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
+.notes h4 { font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .16em; text-transform: uppercase; color: #38bdf8; margin: 14px 0 8px; }
+.notes h4:first-child { margin-top: 0; }
+.notes dl { display: grid; grid-template-columns: 52px 1fr; gap: 5px 10px; }
+.notes dt { font-weight: 700; color: #f1f5f9; }
+.notes .obj { color: #f8fafc; font-weight: 600; margin-bottom: 6px; }
+footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); font: 500 11.5px/1.5 ui-monospace, Menlo, monospace; color: #64748b; display: flex; justify-content: space-between; }
+</style></head><body>
+<header><div><p class="no">Project board 2 of 3 (for section board 1) &middot; lane B, projects showcase</p><h1>NetTrailers: a cinema strip, and one line that turns a mood into a row</h1><span class="pick">Shape: edge to edge, letterboxed. Gesture: the mood types, the row is named.</span></div><p class="job"><b>What the visitor gets</b>You read the product's whole trick in one line: a sentence goes in, a named row of films comes out. The clip shows it happening.</p></header>
+<div class="lay project"><div class="two"><figure class="f f-rest"><figcaption><b>1</b><span>At rest, desktop</span></figcaption><div class="shot"><img src="frames/p2-nettrailers-rest.png" alt=""></div><p>Rest frame is the payoff: the row Gemini named and its posters. Never a black frame. The clip runs to the card's edges, with letterbox bars.</p></figure><figure class="f f-mid"><figcaption><b>2</b><span>Mid-interaction</span></figcaption><div class="shot"><img src="frames/p2-nettrailers-mid.png" alt=""></div><p>Playing: the mood is typed in the clip and in the readout in step; the row side waits, dimmed, until the picks land.</p></figure></div><div class="three"><figure class="f f-phone"><figcaption><b>3</b><span>Phone, 390 wide</span></figcaption><div class="shot"><img src="frames/p2-nettrailers-phone.png" alt=""></div><p>16:9 on a phone, thinner bars. The readout wraps: mood on one line, row on the next.</p></figure><figure class="f f-reduced"><figcaption><b>4</b><span>Reduced motion</span></figcaption><div class="shot"><img src="frames/p2-nettrailers-reduced.png" alt=""></div><p>No motion: the payoff frame and the finished line. The story is readable with nothing moving.</p></figure><aside class="notes">
+      <h4>The five tests</h4>
+      <dl><dt>Swap</dt><dd>Pass. The line is this product's own input and Gemini's own answer to it ("Plot Twists &amp; Bad Boys", captured 2026-11-11).</dd><dt>Job</dt><dd>Describe a mood, get picks.</dd><dt>Still</dt><dd>Pass.</dd><dt>Thumb</dt><dd>Pass. Tap the readout to replay.</dd><dt>Quiet</dt><dd>The letterbox keeps the busy posters inside a calm band; the copy sits below, never over the clip.</dd></dl>
+      <h4>The strongest objection</h4><p class="obj">"The live app is amber now and the card is red. And the row does not say why each film was picked."</p><p>Both true, both his call. Board shows the live amber UI inside today's red card so the clash is visible. On the live site Smart Search names the row but shows no reasons; reasons belong to "For you". The storyboard has a version for each.</p>
+      <h4>Cost</h4><p>About 1.5 KB gzipped. Risk: low for the card. The clip is the real work: it has to be re-shot before this card is true.</p>
+    </aside></div></div>
+<footer><span>portfolio.n8builds.dev level-up &middot; stage 1 concept board &middot; a mock, not site code &middot; stills are real frames of the clips unless tagged</span><span>preview/concepts/p2-nettrailers.png</span></footer>
+</body></html>

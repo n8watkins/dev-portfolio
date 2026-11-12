@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Wren: a conversation pane, and copy that arrives the way Wren writes</title>
+<style>
+@font-face { font-family: 'Inter'; src: url('../../app/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1600px; background: #0a101f; color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif; padding: 36px 36px 40px; -webkit-font-smoothing: antialiased; }
+header { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: end; padding-bottom: 22px; border-bottom: 1px solid rgba(255,255,255,.1); margin-bottom: 24px; }
+.no { font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; text-transform: uppercase; color: #38bdf8; }
+h1 { font-size: 38px; line-height: 1.1; letter-spacing: -.025em; margin-top: 12px; color: #f8fafc; }
+.pick { display: inline-block; margin-top: 12px; font: 600 12px/1.4 ui-monospace, Menlo, monospace; letter-spacing: .08em; color: #0f172a; background: #7dd3fc; padding: 4px 9px; border-radius: 6px; }
+.job { font-size: 17px; line-height: 1.55; color: #cbd5e1; }
+.job b { color: #38bdf8; font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; text-transform: uppercase; display: block; margin-bottom: 8px; }
+figure { min-width: 0; }
+figcaption { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; color: #e2e8f0; }
+figcaption b { width: 22px; height: 22px; border-radius: 6px; background: #38bdf8; color: #0f172a; display: grid; place-items: center; letter-spacing: 0; }
+.shot { border: 1px solid rgba(255,255,255,.14); border-radius: 10px; overflow: hidden; background: #0f172a; }
+.shot img { display: block; width: 100%; }
+figure p { margin-top: 8px; font-size: 13.5px; line-height: 1.5; color: #9cadc5; }
+.lay.section { display: grid; grid-template-columns: 690px 1fr; gap: 26px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.pair { display: grid; grid-template-columns: 250px 1fr; gap: 26px; align-items: start; }
+.lay.project { display: flex; flex-direction: column; gap: 24px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
+.three { display: grid; grid-template-columns: 300px 751px 1fr; gap: 26px; align-items: start; }
+.notes { border: 1px solid rgba(56,189,248,.25); background: rgba(56,189,248,.05); border-radius: 12px; padding: 16px 18px; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
+.notes h4 { font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .16em; text-transform: uppercase; color: #38bdf8; margin: 14px 0 8px; }
+.notes h4:first-child { margin-top: 0; }
+.notes dl { display: grid; grid-template-columns: 52px 1fr; gap: 5px 10px; }
+.notes dt { font-weight: 700; color: #f1f5f9; }
+.notes .obj { color: #f8fafc; font-weight: 600; margin-bottom: 6px; }
+footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); font: 500 11.5px/1.5 ui-monospace, Menlo, monospace; color: #64748b; display: flex; justify-content: space-between; }
+</style></head><body>
+<header><div><p class="no">Project board 1 of 3 (for section board 1) &middot; lane B, projects showcase</p><h1>Wren: a conversation pane, and copy that arrives the way Wren writes</h1><span class="pick">Shape: column. Gesture: the summary streams in once. Its mark perches on the frame.</span></div><p class="job"><b>What the visitor gets</b>You feel "it answers as it writes" twice: in the clip, and in the card's own summary, which arrives word by word the first time you reach it.</p></header>
+<div class="lay project"><div class="two"><figure class="f f-rest"><figcaption><b>1</b><span>At rest, desktop</span></figcaption><div class="shot"><img src="frames/p1-wren-rest.png" alt=""></div><p>The clip in a 3:2 pane: 40% of today's cream area, edges falling to navy, resting a touch dimmer and warmer, a warm glow under it. The bird stands on the frame.</p></figure><figure class="f f-mid"><figcaption><b>2</b><span>Mid-interaction</span></figcaption><div class="shot"><img src="frames/p1-wren-mid.png" alt=""></div><p>Awake: full brightness. The readout says who is speaking. The summary is mid-stream with Wren's ember caret; the bird tilts its head when the question is sent.</p></figure></div><div class="three"><figure class="f f-phone"><figcaption><b>3</b><span>Phone, 390 wide</span></figcaption><div class="shot"><img src="frames/p1-wren-phone.png" alt=""></div><p>Pane on top, readout on two lines, then the copy. The text is in the page from the start, so nothing shifts as it streams.</p></figure><figure class="f f-reduced"><figcaption><b>4</b><span>Reduced motion</span></figcaption><div class="shot"><img src="frames/p1-wren-reduced.png" alt=""></div><p>No motion: the answer frame, all the copy, a still bird, a play button.</p></figure><aside class="notes">
+      <h4>The five tests</h4>
+      <dl><dt>Swap</dt><dd>Pass. Wren's own mark (components/Projects/WrenMark.tsx, already animated) and Wren's own way of writing.</dd><dt>Job</dt><dd>An assistant that writes to you as you watch.</dd><dt>Still</dt><dd>Pass.</dd><dt>Thumb</dt><dd>Pass. Nothing needs a pointer.</dd><dt>Quiet</dt><dd>The stream runs once, about 1.6 s, then never again. The words keep their place from the start.</dd></dl>
+      <h4>The strongest objection</h4><p class="obj">"Text that types itself is the oldest trick there is, and it makes me wait to read."</p><p>It is whole words fading in at Wren's real chunk rhythm, not a typewriter, and it is done in 1.6 s. Kept only here because this product is the one that does it. If he dislikes it, the card stands without it.</p>
+      <h4>Cost</h4><p>About 1.5 KB gzipped (CSS and a word-reveal). Risk: low. Needs the clip re-rendered for a 548px pane (a demo-kit re-render, not a re-take).</p>
+    </aside></div></div>
+<footer><span>portfolio.n8builds.dev level-up &middot; stage 1 concept board &middot; a mock, not site code &middot; stills are real frames of the clips unless tagged</span><span>preview/concepts/p1-wren.png</span></footer>
+</body></html>

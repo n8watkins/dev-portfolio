@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Feel test: PortfolioRank, the ladder it moves</title>
+<!-- A throwaway sketch for stage 1. Never site code. Open this file in a browser. -->
+<style>
+@font-face { font-family: 'Inter'; src: url('../../app/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #0f172a; color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; padding: 28px 16px 60px; }
+.note { max-width: 1120px; margin: 0 auto 28px; font: 500 12.5px/1.6 ui-monospace, Menlo, monospace; color: #7f8ea8; }
+.note b { color: #38bdf8; font-weight: 600; }
+.card { --a: 251 191 36; position: relative; max-width: 1120px; margin: 0 auto; border-radius: 24px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) 668px; gap: 32px; box-shadow: 0 20px 25px -5px rgba(0,0,0,.3); overflow: hidden; }
+.card::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 50% at 100% 50%, rgb(var(--a) / .2), transparent 100%); }
+.card > * { position: relative; min-width: 0; }
+.side { display: flex; flex-direction: column; padding: 14px 0 6px 12px; }
+.id { display: flex; align-items: center; gap: 12px; }
+.id img { width: 56px; height: 56px; border-radius: 14px; }
+h3 { font-size: 30px; font-weight: 700; letter-spacing: -.025em; color: #f8fafc; } h3 b { color: #fbbf24; }
+.sub { font-size: 14px; font-weight: 600; color: #fcd34d; }
+.sum { margin-top: 12px; font-size: 16px; line-height: 1.625; color: #9cadc5; }
+.hl { margin-top: 12px; font-size: 15px; line-height: 1.625; color: #cbd5e1; } .hl b { color: #fcd34d; font-weight: 600; }
+.credit { margin-top: 8px; font-size: 14px; color: #94a3b8; } .credit u { color: #fcd34d; font-weight: 600; text-underline-offset: 4px; }
+.btns { display: flex; gap: 8px; margin-top: auto; padding-top: 18px; }
+.btn { border-radius: 12px; padding: 10px 16px; font-size: 14px; font-weight: 600; }
+.go { background: #fbbf24; color: #0f172a; } .quiet { border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); }
+.duel { display: grid; grid-template-columns: minmax(0, 1fr) 196px; gap: 12px; }
+.clip { position: relative; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; border: 1px solid rgb(var(--a) / .28); background: #07101d; }
+.clip video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.ladder { position: relative; font: 11.5px/1 ui-monospace, Menlo, monospace; }
+.cap { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #94a3b8; padding: 2px 4px 8px; }
+.rows { position: relative; height: calc(8 * var(--rh)); --rh: 41px; }
+.r { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--rh) - 6px); display: grid; grid-template-columns: 14px 1fr auto; gap: 6px; align-items: center; padding: 0 9px; border-radius: 10px; border: 1px solid rgba(255,255,255,.08); background: #0b1424; color: #cbd5e1; will-change: transform; }
+.r .n { color: #64748b; } .r .who { font: 600 12.5px/1 'Inter'; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r.win { border-color: rgb(var(--a) / .75); background: #2a2413; box-shadow: 0 0 22px -6px rgb(var(--a) / .6); z-index: 2; } .r.win .e { color: #fcd34d; }
+.r.lose { opacity: .72; }
+.r .d { position: absolute; right: 8px; top: -8px; font-size: 10px; padding: 1px 5px; border-radius: 6px; background: #064e3b; color: #6ee7b7; opacity: 0; }
+.r.win .d { opacity: 1; }
+.readout { margin-top: 10px; min-height: 40px; padding: 0 12px; display: flex; align-items: center; gap: 10px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(7,16,29,.55); font: 12.5px/1.5 ui-monospace, Menlo, monospace; color: #e2e8f0; width: 100%; cursor: pointer; text-align: left; }
+.k { color: rgb(var(--a)); text-transform: uppercase; letter-spacing: .12em; font-size: 10.5px; font-weight: 700; }
+.up { color: #6ee7b7; } .down { color: #fda4af; } .ghost { opacity: .3; }
+.seg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 700px) {
+  .card { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 12px; }
+  .right { order: -1; } .side { padding: 18px 6px 6px; }
+  .duel { display: block; } .ladder { margin-top: 10px; } .cap { display: none; }
+  .rows { --rh: 36px; height: calc(3 * var(--rh)); overflow: hidden; }
+  .readout { flex-wrap: wrap; padding: 8px 10px; gap: 2px 8px; font-size: 11.5px; } .arrow { display: none; }
+}
+</style>
+</head>
+<body>
+<p class="note"><b>Feel test 3: PortfolioRank.</b> The real clip (public/projects/clips/portfolio-rank.mp4) has four votes in 7.5 seconds. Each time a pick lands in the clip, that portfolio's row gains 16 and climbs on a spring (it overshoots, then settles); the loser drops. The names and the 1200 starting score are the clip's own. The row order among equal scores is mine. On a phone the ladder shows its top three rows. Tap the readout to replay.</p>
+<article class="card" id="stage">
+  <div class="side">
+    <div class="id"><img src="../../public/projects/icons/portfolio-rank.png" alt="" /><div><h3>Portfolio <b>Rank</b></h3><p class="sub">The Developer Portfolio Leaderboard</p></div></div>
+    <p class="sum">2,000+ developer portfolios from Emma Bostian's open list, ranked by head-to-head votes instead of A to Z. Vote on a matchup, or add your own portfolio and see how it compares.</p>
+    <p class="hl"><b>What's interesting: </b>Gemini judges portfolios head to head, so the leaderboard means something before anyone votes; then ELO takes over, with one vote per person per matchup enforced in the database.</p>
+    <p class="credit">Built on <u>Emma Bostian's developer-portfolios</u> list.</p>
+    <div class="btns"><span class="btn go">Live demo</span><span class="btn quiet">Full story</span></div>
+  </div>
+  <div class="right">
+    <div class="duel">
+      <div class="clip"><video id="v" muted playsinline loop preload="auto" src="../../public/projects/clips/portfolio-rank.mp4" poster="../../public/projects/clips/portfolio-rank-poster.webp"></video></div>
+      <div class="ladder"><div class="cap"><span>This session</span><span>ELO</span></div><div class="rows" id="rows"></div></div>
+    </div>
+    <button class="readout" id="ro" aria-label="Replay the PortfolioRank clip from the start"><span class="k">vote</span><span class="seg" id="in"></span><span class="arrow" style="color:#fbbf24">&rarr;</span><span class="k">elo</span><span class="seg" id="out"></span></button>
+  </div>
+</article>
+<script>
+// Vote times read off the clip by eye (stage 2 would take them from demo-kit's take.json).
+const VOTES = [
+  { t: 1.4, win: 'Kunal Passan', lose: 'Hamish Williams' },
+  { t: 3.0, win: 'Jack Phat', lose: 'Bhagawat Adhikari' },
+  { t: 4.4, win: 'Azaan Suhail', lose: 'Yeshwanth Krishna' },
+  { t: 6.0, win: 'Mohammad Huzaifa', lose: 'Zeyad' },
+]
+const START = ['Hamish Williams', 'Bhagawat Adhikari', 'Yeshwanth Krishna', 'Zeyad', 'Kunal Passan', 'Jack Phat', 'Azaan Suhail', 'Mohammad Huzaifa']
+// The ladder after each vote: scores, then the order (a stable sort, highest first).
+const states = [{ elo: Object.fromEntries(START.map((n) => [n, 1200])), order: START }]
+for (const vote of VOTES) {
+  const prev = states.at(-1)
+  const elo = { ...prev.elo, [vote.win]: prev.elo[vote.win] + 16, [vote.lose]: prev.elo[vote.lose] - 16 }
+  const order = [...prev.order].sort((a, b) => elo[b] - elo[a])
+  states.push({ elo, order })
+}
+const rowsEl = document.getElementById('rows')
+const rows = Object.fromEntries(START.map((name) => {
+  const el = document.createElement('div')
+  el.className = 'r'
+  el.innerHTML = `<span class="n"></span><span class="who">${name}</span><span class="e"></span><span class="d">+16</span>`
+  rowsEl.append(el)
+  return [name, el]
+}))
+// An underdamped spring, in closed form: 0 at the vote, overshoots 1, settles on 1.
+const W = 15, Z = 0.42, WD = W * Math.sqrt(1 - Z * Z)
+const spring = (s) => (s <= 0 ? 0 : 1 - Math.exp(-Z * W * s) * (Math.cos(WD * s) + ((Z * W) / WD) * Math.sin(WD * s)))
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+const shot = new URLSearchParams(location.search).has('shot')
+const v = document.getElementById('v')
+function render(t) {
+  let k = 0
+  while (k < VOTES.length && VOTES[k].t <= t) k++
+  const now = states[k], before = states[Math.max(0, k - 1)]
+  const vote = k ? VOTES[k - 1] : null
+  const s = vote ? t - vote.t : 9
+  const p = reduce ? 1 : spring(s)
+  const count = reduce ? 1 : Math.min(1, s / 0.45)
+  const rh = rowsEl.getBoundingClientRect().height / (matchMedia('(max-width: 700px)').matches ? 3 : 8)
+  for (const name of START) {
+    const from = before.order.indexOf(name), to = now.order.indexOf(name)
+    // The overshoot is a fixed few pixels, not a share of the distance, so a long climb cannot leave the ladder.
+    const y = (from + (to - from) * Math.min(1, p)) * rh + Math.sign(to - from) * Math.max(0, p - 1) * 46
+    const el = rows[name]
+    const isWin = vote?.win === name, isLose = vote?.lose === name
+    el.style.transform = `translateY(${y.toFixed(1)}px) scale(${isWin ? 1 + 0.04 * Math.max(0, 1 - s / 0.5) : 1})`
+    el.classList.toggle('win', isWin && s < 1.35)
+    el.classList.toggle('lose', isLose && s < 1.35)
+    el.querySelector('.n').textContent = to + 1
+    el.querySelector('.e').textContent = Math.round(before.elo[name] + (now.elo[name] - before.elo[name]) * count)
+  }
+  document.getElementById('in').innerHTML = vote ? `${vote.win} over ${vote.lose}` : '<span class="ghost">...</span>'
+  const d = Math.round(16 * count)
+  document.getElementById('out').innerHTML = vote ? `${1200 + d} <span class="up">+${d}</span> &nbsp;${1200 - d} <span class="down">-${d}</span>` : '<span class="ghost">...</span>'
+}
+if (reduce) render(6.9)
+else if (!shot) { v.play().catch(() => {}); const loop = () => { render(v.currentTime); requestAnimationFrame(loop) }; loop() }
+document.getElementById('ro').addEventListener('click', () => { v.currentTime = 0; v.play().catch(() => {}) })
+window.feel = { times: [0.8, 1.5, 1.62, 2.4, 4.9], seek: (t) => new Promise((res) => { v.pause(); v.addEventListener('seeked', () => { render(t); setTimeout(res, 200) }, { once: true }); v.currentTime = t }) }
+</script>
+</body>
+</html>

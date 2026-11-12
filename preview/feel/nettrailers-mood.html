@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Feel test: NetTrailers, a mood becomes a row</title>
+<!-- A throwaway sketch for stage 1. Never site code. Open this file in a browser. -->
+<style>
+@font-face { font-family: 'Inter'; src: url('../../app/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #0f172a; color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; padding: 28px 16px 60px; }
+.note { max-width: 1120px; margin: 0 auto 28px; font: 500 12.5px/1.6 ui-monospace, Menlo, monospace; color: #7f8ea8; }
+.note b { color: #38bdf8; font-weight: 600; } .note i { color: #fde68a; font-style: normal; }
+.card { --a: 229 9 20; position: relative; max-width: 1120px; margin: 0 auto; border-radius: 24px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); box-shadow: 0 20px 25px -5px rgba(0,0,0,.3); overflow: hidden; }
+.card::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 50% at 0% 50%, rgb(var(--a) / .2), transparent 100%); }
+.card > * { position: relative; }
+.clip { position: relative; aspect-ratio: 21 / 9; overflow: hidden; background: #05070c; border-bottom: 1px solid rgb(var(--a) / .3); }
+.clip img { position: absolute; left: 0; width: 100%; height: auto; opacity: 0; transition: opacity .35s ease; will-change: transform; }
+.clip img.on { opacity: 1; }
+.clip::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 26px 0 #05070c, inset 0 -26px 0 #05070c; }
+.tag { position: absolute; z-index: 3; right: 16px; top: 34px; font: 10px/1 ui-monospace, Menlo, monospace; color: #0f172a; background: #fde68a; padding: 3px 7px; border-radius: 6px; }
+.ripple { position: absolute; z-index: 3; width: 60px; height: 60px; margin: -30px; border-radius: 999px; border: 2px solid #ffb020; opacity: 0; pointer-events: none; }
+.readout { margin: 14px 16px 0; min-height: 48px; width: calc(100% - 32px); padding: 0 14px; display: flex; align-items: center; gap: 10px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(7,16,29,.55); font: 14px/1.5 ui-monospace, Menlo, monospace; color: #e2e8f0; cursor: pointer; text-align: left; }
+.k { color: rgb(248 113 113); text-transform: uppercase; letter-spacing: .12em; font-size: 10.5px; font-weight: 700; flex: none; }
+.seg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.caret { display: inline-block; width: 8px; height: 16px; background: #ef4444; vertical-align: -2px; margin-left: 2px; }
+.ghost { opacity: .3; } .arrow { color: #ef4444; flex: none; }
+.row { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding: 18px 28px 24px; }
+.id { display: flex; align-items: center; gap: 12px; } .id img { width: 56px; height: 56px; border-radius: 14px; }
+h3 { font-size: 30px; font-weight: 700; letter-spacing: -.025em; color: #f8fafc; }
+.sub { font-size: 14px; font-weight: 600; color: #f87171; }
+.sum { margin-top: 12px; font-size: 16px; line-height: 1.625; color: #9cadc5; max-width: 760px; }
+.hl { margin-top: 12px; font-size: 15px; line-height: 1.625; color: #cbd5e1; max-width: 760px; } .hl b { color: #f87171; font-weight: 600; }
+.btns { display: flex; gap: 8px; flex: none; } .btn { border-radius: 12px; padding: 10px 16px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.go { background: #dc2626; color: #fff; } .quiet { border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); }
+@media (max-width: 700px) {
+  .clip { aspect-ratio: 16 / 9; } .clip::before { box-shadow: inset 0 12px 0 #05070c, inset 0 -12px 0 #05070c; }
+  .readout { flex-wrap: wrap; margin: 10px 10px 0; width: calc(100% - 20px); padding: 8px 10px; gap: 2px 8px; font-size: 12px; min-height: 58px; }
+  .seg { flex: 1 1 70%; } .arrow { display: none; } .k { width: 40px; }
+  .row { flex-direction: column; align-items: stretch; gap: 18px; padding: 16px; } .btns { display: grid; grid-template-columns: 1fr 1fr; text-align: center; }
+  .tag { top: 16px; right: 8px; font-size: 8px; }
+}
+</style>
+</head>
+<body>
+<p class="note"><b>Feel test 2: NetTrailers.</b> <i>The picture is a stand-in:</i> four stills of the live app (taken 2026-11-11, as a guest), cross-faded on the timing of the storyboard I propose. The real clip does not exist yet. What to judge is the line under it: the mood types in step with the clip, the row side waits, then Gemini's own row name lands and the first titles follow. The letterbox bars and the slow drift are the card's, not the clip's. Tap the line to replay.</p>
+<article class="card" id="stage">
+  <div class="clip" id="clip">
+    <img src="assets/nt-1-empty.jpg" alt="" /><img src="assets/nt-2-typed.jpg" alt="" /><img src="assets/nt-3-loading.jpg" alt="" /><img src="assets/nt-4-picks.jpg" alt="" />
+    <span class="ripple" id="rip"></span><span class="tag">stand-in stills: clip to be re-shot</span>
+  </div>
+  <button class="readout" id="ro" aria-label="Replay the NetTrailers clip from the start"><span class="k">mood</span><span class="seg" id="in"></span><span class="arrow">&rarr;</span><span class="k">row</span><span class="seg" id="out"></span></button>
+  <div class="row">
+    <div>
+      <div class="id"><img src="../../public/projects/icons/net-trailer.png" alt="" /><div><h3>NetTrailers</h3><p class="sub">AI-Powered Netflix Clone</p></div></div>
+      <p class="sum">A Netflix-style streaming app with an AI brain: describe your mood in plain language and Gemini turns it into picks, while a recommender learns your taste and explains each one.</p>
+      <p class="hl"><b>What's interesting: </b>A Gemini analyzer turns a plain-language mood into a media type, genres and a vibe, behind a router that falls back to another model when one is busy, and every pick says why it surfaced.</p>
+    </div>
+    <div class="btns"><span class="btn go">Live demo</span><span class="btn quiet">Full story</span></div>
+  </div>
+</article>
+<script>
+// The proposed storyboard's beats, in seconds.
+const CUE = { type: 1.0, typed: 3.2, press: 3.7, loading: 3.9, picks: 5.2, titles: 5.5, end: 12 }
+const MOOD = 'a rainy Sunday heist with a twist'
+const ROW = 'Plot Twists & Bad Boys'
+const TITLES = ['Knives Out', 'The Sting', "Ocean's Eleven", 'Logan Lucky']
+// Where each still sits in the frame (percent of its own height moved up), so the part that matters is in the band.
+const SHIFT = [28, 28, 0, 0]
+const imgs = [...document.querySelectorAll('#clip img')]
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+const shot = new URLSearchParams(location.search).has('shot')
+const clamp = (x) => Math.max(0, Math.min(1, x))
+function render(t) {
+  const still = t < CUE.type + 0.5 ? 0 : t < CUE.loading ? 1 : t < CUE.picks ? 2 : 3
+  imgs.forEach((im, i) => {
+    im.classList.toggle('on', i === still)
+    // A slow drift down the picks once they land: the camera, not a scroll.
+    const drift = i === 3 ? 9 * clamp((t - CUE.picks - 1.2) / 5) : 0
+    im.style.transform = `translateY(-${SHIFT[i] + drift}%)`
+  })
+  const typed = clamp((t - CUE.type) / (CUE.typed - CUE.type))
+  const n = Math.round(typed * MOOD.length)
+  document.getElementById('in').innerHTML = n === 0 ? '<span class="ghost">describe a mood</span>' : MOOD.slice(0, n) + (t < CUE.press ? '<span class="caret"></span>' : '')
+  const out = document.getElementById('out')
+  if (t < CUE.loading) out.innerHTML = '<span class="ghost">...</span>'
+  else if (t < CUE.picks) out.innerHTML = `<span class="ghost">Gemini is reading the mood${'.'.repeat(1 + (Math.floor(t * 3) % 3))}</span>`
+  else {
+    const k = Math.min(TITLES.length, Math.floor((t - CUE.titles) / 0.3) + 1)
+    out.textContent = ROW + (t >= CUE.titles ? ': ' + TITLES.slice(0, k).join(', ') + (k === TITLES.length ? ' +8' : '') : '')
+  }
+  const rip = document.getElementById('rip')
+  const r = (t - CUE.press) / 0.5
+  rip.style.left = '56%'; rip.style.top = '63%'
+  rip.style.opacity = r > 0 && r < 1 ? 1 - r : 0
+  rip.style.transform = `scale(${0.4 + r})`
+}
+let t0 = performance.now()
+if (reduce) render(11)
+else if (!shot) { const loop = (now) => { render(((now - t0) / 1000) % CUE.end); requestAnimationFrame(loop) }; requestAnimationFrame(loop) }
+document.getElementById('ro').addEventListener('click', () => { t0 = performance.now() })
+window.feel = { times: [0.6, 2.4, 4.4, 5.9, 9.5], seek: (t) => new Promise((res) => { render(t); setTimeout(res, 600) }) }
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>One wall</title>
+<style>
+@font-face { font-family: 'Inter'; src: url('../../app/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1600px; background: #0a101f; color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif; padding: 36px 36px 40px; -webkit-font-smoothing: antialiased; }
+header { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: end; padding-bottom: 22px; border-bottom: 1px solid rgba(255,255,255,.1); margin-bottom: 24px; }
+.no { font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; text-transform: uppercase; color: #38bdf8; }
+h1 { font-size: 38px; line-height: 1.1; letter-spacing: -.025em; margin-top: 12px; color: #f8fafc; }
+.pick { display: inline-block; margin-top: 12px; font: 600 12px/1.4 ui-monospace, Menlo, monospace; letter-spacing: .08em; color: #0f172a; background: #7dd3fc; padding: 4px 9px; border-radius: 6px; }
+.job { font-size: 17px; line-height: 1.55; color: #cbd5e1; }
+.job b { color: #38bdf8; font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; text-transform: uppercase; display: block; margin-bottom: 8px; }
+figure { min-width: 0; }
+figcaption { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; color: #e2e8f0; }
+figcaption b { width: 22px; height: 22px; border-radius: 6px; background: #38bdf8; color: #0f172a; display: grid; place-items: center; letter-spacing: 0; }
+.shot { border: 1px solid rgba(255,255,255,.14); border-radius: 10px; overflow: hidden; background: #0f172a; }
+.shot img { display: block; width: 100%; }
+figure p { margin-top: 8px; font-size: 13.5px; line-height: 1.5; color: #9cadc5; }
+.lay.section { display: grid; grid-template-columns: 690px 1fr; gap: 26px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.pair { display: grid; grid-template-columns: 250px 1fr; gap: 26px; align-items: start; }
+.lay.project { display: flex; flex-direction: column; gap: 24px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
+.three { display: grid; grid-template-columns: 300px 751px 1fr; gap: 26px; align-items: start; }
+.notes { border: 1px solid rgba(56,189,248,.25); background: rgba(56,189,248,.05); border-radius: 12px; padding: 16px 18px; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
+.notes h4 { font: 600 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .16em; text-transform: uppercase; color: #38bdf8; margin: 14px 0 8px; }
+.notes h4:first-child { margin-top: 0; }
+.notes dl { display: grid; grid-template-columns: 52px 1fr; gap: 5px 10px; }
+.notes dt { font-weight: 700; color: #f1f5f9; }
+.notes .obj { color: #f8fafc; font-weight: 600; margin-bottom: 6px; }
+footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); font: 500 11.5px/1.5 ui-monospace, Menlo, monospace; color: #64748b; display: flex; justify-content: space-between; }
+</style></head><body>
+<header><div><p class="no">Section board 3 of 3 &middot; lane B, projects showcase</p><h1>One wall</h1><span class="pick">NOT MY PICK (shown so the trade is visible)</span></div><p class="job"><b>What the visitor gets</b>All three in one look: a bento like the About section's, one large tile and two small. The three cards drop from 2,235px to about 1,140px (the section from 2,990px to about 1,900px). Tap a small tile and it takes the large slot.</p></header>
+<div class="lay section"><div class="col"><figure class="f f-rest"><figcaption><b>1</b><span>At rest, desktop</span></figcaption><div class="shot"><img src="frames/s3-one-wall-rest.png" alt=""></div><p>Wren large, NetTrailers and PortfolioRank beside it. Every required part is still on every tile.</p></figure></div><div class="col"><figure class="f f-mid"><figcaption><b>2</b><span>Mid-interaction</span></figcaption><div class="shot"><img src="frames/s3-one-wall-mid.png" alt=""></div><p>Tapped: NetTrailers springs into the large slot and plays; Wren takes its place.</p></figure><div class="pair"><figure class="f f-phone"><figcaption><b>3</b><span>Phone, 390 wide</span></figcaption><div class="shot"><img src="frames/s3-one-wall-phone.png" alt=""></div><p>On a phone it is a plain stack again: nothing gained.</p></figure><div class="col"><figure class="f f-reduced"><figcaption><b>4</b><span>Reduced motion</span></figcaption><div class="shot"><img src="frames/s3-one-wall-reduced.png" alt=""></div><p>No motion: the swap is a cut, clips rest on their payoff frames.</p></figure><aside class="notes">
+      <h4>The five tests</h4>
+      <dl><dt>Swap</dt><dd>Weak. A bento of project tiles is on a thousand portfolios.</dd><dt>Job</dt><dd>You see the range at once, but each product gets less room to show what it does.</dd><dt>Still</dt><dd>Pass.</dd><dt>Thumb</dt><dd>Fails on a phone: it collapses to today's stack.</dd><dt>Quiet</dt><dd>Risk. Up to three clips on screen at once.</dd></dl>
+      <h4>The strongest objection</h4><p class="obj">"This is the part I most want to show off and you made two of them small."</p><p>No good answer. It also undoes his 2026-11-08 decision (one big full-width card per project). Killed as the layout; kept on the board only for the height it saves.</p>
+      <h4>Cost</h4><p>About 4 KB gzipped. Risk: low to build, high that it reads as a step down.</p>
+    </aside></div></div></div></div>
+<footer><span>portfolio.n8builds.dev level-up &middot; stage 1 concept board &middot; a mock, not site code &middot; stills are real frames of the clips unless tagged</span><span>preview/concepts/s3-one-wall.png</span></footer>
+</body></html>

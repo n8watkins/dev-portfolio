@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Feel test: lamps on the grid</title>
+<!-- A throwaway sketch for stage 1. Never site code. Open this file in a browser. -->
+<style>
+@font-face { font-family: 'Inter'; src: url('../../app/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+body {
+  background-color: #0f172a; color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; padding: 28px 16px 320px;
+  background-image: linear-gradient(to right, rgba(148,163,184,.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,.06) 1px, transparent 1px);
+  background-size: 52px 52px;
+}
+.note { max-width: 1120px; margin: 0 auto; font: 500 12.5px/1.6 ui-monospace, Menlo, monospace; color: #7f8ea8; background: #0f172a; padding: 8px 0; }
+.note b { color: #38bdf8; font-weight: 600; }
+.hud { position: fixed; right: 12px; bottom: 12px; z-index: 9; font: 11px/1.5 ui-monospace, Menlo, monospace; color: #94a3b8; background: rgba(7,16,29,.85); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 6px 9px; }
+.wrap { position: relative; max-width: 1120px; margin: 150px auto 0; }
+.wrap + .wrap { margin-top: 190px; }
+canvas.spill { position: absolute; left: -160px; top: -130px; pointer-events: none; mix-blend-mode: screen; }
+.card { --a: 255 125 77; position: relative; border-radius: 24px; border: 1px solid rgba(255,255,255,.1); background: rgba(17,25,44,.9); padding: 16px; box-shadow: 0 20px 25px -5px rgba(0,0,0,.3); }
+.card::before { content: ''; position: absolute; inset: 0; border-radius: 24px; pointer-events: none; background: radial-gradient(60% 50% at 0% 50%, rgb(var(--a) / calc(.08 + .14 * var(--wake, 0))), transparent 100%); }
+.card > * { position: relative; }
+.clip { position: relative; aspect-ratio: 21 / 9; border-radius: 16px; overflow: hidden; border: 1px solid rgb(var(--a) / .28); background: #07101d; }
+.clip video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; filter: brightness(calc(.42 + .58 * var(--wake, 0))) saturate(calc(.7 + .3 * var(--wake, 0))); }
+.zz { position: absolute; left: 14px; bottom: 12px; font: 11px/1 ui-monospace, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; color: rgba(226,232,240,.8); background: rgba(7,16,29,.7); border: 1px solid rgba(255,255,255,.14); padding: 5px 9px; border-radius: 999px; opacity: calc(1 - 3 * var(--wake, 0)); }
+.row { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; padding: 20px 12px 8px; }
+h3 { font-size: 30px; font-weight: 700; letter-spacing: -.025em; color: #f8fafc; }
+.sub { font-size: 14px; font-weight: 600; color: rgb(var(--a)); }
+.sum { margin-top: 10px; font-size: 16px; line-height: 1.625; color: #9cadc5; max-width: 760px; }
+.btn { border-radius: 12px; padding: 10px 16px; font-size: 14px; font-weight: 600; background: rgb(var(--a)); color: #0f172a; white-space: nowrap; }
+@media (max-width: 700px) {
+  .clip { aspect-ratio: 16 / 9; } .row { flex-direction: column; align-items: stretch; gap: 14px; } .card { padding: 12px; }
+  .wrap { margin-top: 90px; } .wrap + .wrap { margin-top: 96px; } canvas.spill { left: -16px; top: -80px; }
+}
+</style>
+</head>
+<body>
+<p class="note"><b>Feel test 4: lamps on the grid.</b> Scroll. The card nearest the middle of the screen wakes and plays; the others dim to 42% and pause. The waking clip is drawn ten times a second into a 32 by 18 pixel canvas, blurred, and shown only through cells of the page grid around the card, blended as light (screen), over a faint floor of the project's accent (a black frame adds no light of its own, and two of the three products are dark). No WebGL and no pixel reads. On a phone the gutters are 16px, so the light only shows above and below a card. With reduced motion on, nothing plays and each card gets a fixed tint in its accent.</p>
+<div class="hud" id="hud">...</div>
+<div class="wrap" data-rgb="255 125 77"><canvas class="spill"></canvas><article class="card" style="--a: 255 125 77"><div class="clip"><video muted playsinline loop preload="auto" src="../../public/projects/clips/wren.mp4" poster="../../public/projects/clips/wren-poster.webp"></video><span class="zz">wakes as you reach it</span></div><div class="row"><div><h3>Wren</h3><p class="sub">An AI assistant that researches and remembers</p><p class="sum">An AI assistant you can type or talk to, that researches the web for you and remembers what you save.</p></div><span class="btn">Live demo</span></div></article></div>
+<div class="wrap" data-rgb="229 9 20"><canvas class="spill"></canvas><article class="card" style="--a: 239 68 68"><div class="clip"><video muted playsinline loop preload="auto" src="../../public/projects/clips/net-trailer.mp4" poster="../../public/projects/clips/net-trailer-poster.webp"></video><span class="zz">wakes as you reach it</span></div><div class="row"><div><h3>NetTrailers</h3><p class="sub">AI-Powered Netflix Clone</p><p class="sum">Describe your mood in plain language and Gemini turns it into picks. (Today's clip: mostly black, so it throws little light. That is honest, and one more reason to re-shoot it.)</p></div><span class="btn">Live demo</span></div></article></div>
+<div class="wrap" data-rgb="251 191 36"><canvas class="spill"></canvas><article class="card" style="--a: 251 191 36"><div class="clip"><video muted playsinline loop preload="auto" src="../../public/projects/clips/portfolio-rank.mp4" poster="../../public/projects/clips/portfolio-rank-poster.webp"></video><span class="zz">wakes as you reach it</span></div><div class="row"><div><h3>Portfolio Rank</h3><p class="sub">The Developer Portfolio Leaderboard</p><p class="sum">2,000+ developer portfolios ranked by head-to-head votes instead of A to Z.</p></div><span class="btn">Live demo</span></div></article></div>
+<script>
+const CELL = 52
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+const shot = new URLSearchParams(location.search).has('shot')
+const phone = matchMedia('(max-width: 700px)').matches
+const PAD = phone ? { x: 16, y: 80 } : { x: 160, y: 130 }
+const REACH = phone ? 70 : 140
+function prng(seed) { return () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
+const lamps = [...document.querySelectorAll('.wrap')].map((wrap, i) => {
+  const card = wrap.querySelector('.card'), video = wrap.querySelector('video'), canvas = wrap.querySelector('canvas')
+  const w = card.offsetWidth + PAD.x * 2, h = card.offsetHeight + PAD.y * 2
+  canvas.width = w; canvas.height = h; canvas.style.width = w + 'px'; canvas.style.height = h + 'px'
+  // The mask: which cells of the page grid may light, and how strongly. Fixed for this layout.
+  const mask = document.createElement('canvas'); mask.width = w; mask.height = h
+  const m = mask.getContext('2d'), rand = prng(11 + i * 7)
+  const box = wrap.getBoundingClientRect()
+  const left = box.left + scrollX - PAD.x, top = box.top + scrollY - PAD.y
+  const ox = ((-left % CELL) + CELL) % CELL, oy = ((-top % CELL) + CELL) % CELL
+  for (let y = oy - CELL; y < h; y += CELL) for (let x = ox - CELL; x < w; x += CELL) {
+    const cx = x + CELL / 2, cy = y + CELL / 2
+    const dx = Math.max(PAD.x - cx, 0, cx - (w - PAD.x)), dy = Math.max(PAD.y - cy, 0, cy - (h - PAD.y))
+    const d = Math.hypot(dx, dy)
+    if (d === 0 || d > REACH || rand() > 0.32) continue
+    m.fillStyle = `rgba(255,255,255,${Math.min(1, 1.2 * (1 - d / REACH) * (0.5 + rand() * 0.5)).toFixed(2)})`
+    m.fillRect(x + 1, y + 1, CELL - 1, CELL - 1)
+  }
+  const small = document.createElement('canvas'); small.width = 32; small.height = 18
+  return { wrap, card, video, canvas, mask, small, s: small.getContext('2d'), g: canvas.getContext('2d'), wake: 0, w, h, rgb: wrap.dataset.rgb }
+})
+function sample(l, blend) {
+  // The clip's top 21:9 band, squeezed to 32x18 and blended over the last sample so a cut does not flash.
+  const v = l.video
+  if (v.readyState < 2) return
+  l.s.globalAlpha = blend
+  l.s.drawImage(v, 0, 0, v.videoWidth, v.videoWidth * 9 / 21, 0, 0, 32, 18)
+}
+function paint(l) {
+  const { g, w, h } = l
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, w, h)
+  if (l.wake < 0.01) return
+  if (reduce) { g.fillStyle = `rgb(${l.rgb.replaceAll(' ', ',')})`; g.globalAlpha = 0.22; g.fillRect(0, 0, w, h) }
+  else {
+    // A floor of the project's accent, so a dark clip still reads as on; then the clip's own light over it.
+    g.fillStyle = `rgb(${l.rgb.replaceAll(' ', ',')})`; g.globalAlpha = 0.2 * l.wake; g.fillRect(0, 0, w, h)
+    g.filter = 'blur(30px) saturate(2.3)'; g.globalAlpha = 0.55 * l.wake
+    g.drawImage(l.small, PAD.x - 50, PAD.y - 60, w - PAD.x * 2 + 100, (h - PAD.y * 2) * 0.72 + 120)
+    g.filter = 'none'
+  }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(l.mask, 0, 0)
+}
+function focusOf() {
+  const mid = innerHeight / 2
+  let best = lamps[0], bd = 1e9
+  for (const l of lamps) { const r = l.card.getBoundingClientRect(); const d = Math.abs(r.top + r.height * 0.4 - mid); if (d < bd) { bd = d; best = l } }
+  return best
+}
+let last = 0, cost = 0, frames = 0
+function tick(now) {
+  const f = focusOf()
+  const t0 = performance.now()
+  for (const l of lamps) {
+    const target = reduce ? 1 : l === f ? 1 : 0
+    l.wake += (target - l.wake) * 0.09
+    l.wrap.style.setProperty('--wake', l.wake.toFixed(3))
+    if (!reduce && !shot) { if (l === f && l.video.paused) l.video.play().catch(() => {}); if (l !== f && !l.video.paused) l.video.pause() }
+  }
+  if (now - last > 100) { last = now; if (!reduce) sample(f, 0.4); for (const l of lamps) paint(l) }
+  cost += performance.now() - t0; frames++
+  if (frames % 60 === 0) { document.getElementById('hud').textContent = `lamp work: ${(cost / 60).toFixed(2)} ms a frame (average of 60)`; cost = 0 }
+  requestAnimationFrame(tick)
+}
+requestAnimationFrame(tick)
+// For the five-frame strip: scroll to a card, set its clip to a time, and let the light settle.
+const SHOTS = [[0, 1.5, 0], [0, 9, 0], [0, 9, 0.5], [1, 0.4, 0], [2, 4.5, 0]]
+window.feel = { times: [0, 1, 2, 3, 4], seek: (k) => new Promise((res) => {
+  const [i, t, between] = SHOTS[k]
+  const l = lamps[i]
+  const y = (c) => c.getBoundingClientRect().top + scrollY - (innerHeight - c.offsetHeight) / 2 - 40
+  scrollTo(0, between ? (y(l.card) + y(lamps[i + 1].card)) / 2 + 60 : y(l.card))
+  const go = () => { for (let n = 0; n < 12; n++) sample(focusOf(), 0.4); setTimeout(res, 1200) }
+  if (Math.abs(l.video.currentTime - t) < 0.05) go(); else { l.video.addEventListener('seeked', go, { once: true }); l.video.currentTime = t }
+}) }
+</script>
+</body>
+</html>
