@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Concept board (stage 1)</title>
+<!-- Board shell: board.html?b=<id>. The frames are the feel tests in ../feel/, frozen by query. -->
+<style>
+  @font-face { font-family: Inter; src: url(../../app/fonts/inter-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; }
+  html, body { margin: 0; background: #070d1a; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
+  #board { width: 1600px; box-sizing: border-box; padding: 36px 40px 34px; background:
+    linear-gradient(rgba(148,197,255,.035) 1px, transparent 1px) 0 0 / 52px 52px,
+    linear-gradient(90deg, rgba(148,197,255,.035) 1px, transparent 1px) 0 0 / 52px 52px, #0a1020; }
+  .mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+  .eyebrow { font: 700 12px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .2em; color: #0ea5e9; }
+  h1 { margin: 8px 0 6px; font-size: 40px; letter-spacing: -0.02em; }
+  h1 span { color: #38bdf8; }
+  .job { font-size: 19px; line-height: 1.45; color: #cbd5e1; max-width: 1250px; }
+  .job b { color: #fff; }
+  .how { margin-top: 8px; font-size: 15px; line-height: 1.5; color: #94a3b8; max-width: 1250px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 26px 28px; margin-top: 26px; align-items: flex-start; }
+  .rowlabel { flex-basis: 100%; font: 700 12px ui-monospace, monospace; letter-spacing: .18em; color: #7dd3fc; margin-bottom: -12px; }
+  .frame .lab { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font: 700 12px ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .12em; color: #e0f2fe; }
+  .frame .lab i { font-style: normal; display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 6px; background: #0ea5e9; color: #04121f; }
+  .frame .lab em { font-style: normal; color: #64748b; letter-spacing: .06em; font-weight: 600; }
+  .frame .box { overflow: hidden; border-radius: 6px; }
+  .frame iframe { border: 0; display: block; transform-origin: 0 0; background: #0a1020; }
+  .frame p { margin: 10px 0 0; font-size: 14px; line-height: 1.45; color: #94a3b8; }
+  .frame p b { color: #e2e8f0; font-weight: 600; }
+  .foot { margin-top: 28px; display: grid; grid-template-columns: 1.15fr 1fr 1.25fr; gap: 22px; }
+  .panel { border: 1px solid rgba(125,211,252,.18); border-radius: 14px; padding: 16px 18px; background: rgba(13,48,76,.28); }
+  .panel h3 { margin: 0 0 8px; font: 700 12px ui-monospace, monospace; letter-spacing: .16em; color: #7dd3fc; }
+  .panel div, .panel li { font-size: 14px; line-height: 1.5; color: #cbd5e1; }
+  .panel ul { margin: 0; padding: 0; list-style: none; }
+  .panel li b { display: inline-block; min-width: 56px; color: #fff; }
+  .panel .q { color: #fff; font-weight: 600; }
+  .stamp { margin-top: 16px; font: 600 11px ui-monospace, monospace; letter-spacing: .1em; color: #475569; }
+</style>
+</head>
+<body>
+<div id="board"></div>
+<script src="boards.js"></script>
+<script>
+const id = new URLSearchParams(location.search).get('b') || 'map-a'
+const B = window.BOARDS[id]
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e }
+const board = document.getElementById('board')
+board.append(el('div', 'eyebrow', B.lane), el('h1', '', B.title), el('div', 'job', '<b>Job:</b> ' + B.job), el('div', 'how', B.how))
+const frames = el('div', 'frames')
+let n = 0
+for (const f of B.frames) {
+  if (f.row) { frames.append(el('div', 'rowlabel', f.row)); continue }
+  const z = f.zoom || 1, fr = el('div', 'frame')
+  fr.style.width = Math.max(f.w * z, f.minw || 0) + 'px'
+  fr.append(el('div', 'lab', `<i>${++n}</i>${f.label} <em>${f.sub || ''}</em>`))
+  const box = el('div', 'box'); box.style.width = f.w * z + 'px'; box.style.height = f.h * z + 'px'
+  const ifr = el('iframe'); ifr.width = f.w; ifr.height = f.h; ifr.style.transform = `scale(${z})`; ifr.src = '../feel/' + f.src
+  box.append(ifr); fr.append(box)
+  if (f.note) fr.append(el('p', '', f.note))
+  frames.append(fr)
+}
+board.append(frames)
+const foot = el('div', 'foot')
+foot.append(
+  el('div', 'panel', '<h3>THE FIVE TESTS</h3><ul>' + B.tests.map(([k, v]) => `<li><b>${k}</b> ${v}</li>`).join('') + '</ul>'),
+  el('div', 'panel', '<h3>WHAT IT COSTS</h3><div>' + B.cost + '</div>'),
+  el('div', 'panel', `<h3>THE STRONGEST OBJECTION</h3><div><span class="q">"${B.objection}"</span><br>${B.answer}</div>`)
+)
+board.append(foot, el('div', 'stamp', `STAGE 1 CONCEPT BOARD · ${id.toUpperCase()} · MOCKS AND ROUGH SKETCHES, NOT SITE CODE · 2026-11-11`))
+</script>
+</body>
+</html>

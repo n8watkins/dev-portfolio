@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About feel test: the sky over Los Angeles (stage 1 sketch, not site code)</title>
+<!--
+  Throwaway stage 1 sketch. The painted sky behind the watercolor portrait
+  takes the colour of the sky over Los Angeles right now.
+  The mask here is a rough hand-set outline; stage 2 would bake a real matte.
+  Query: ?hour=17.2 (LA clock, 0-24; default: the real time in Los Angeles)
+         w=1120 (section width; under 700 uses the phone layout)  bare=1
+         t=0.6 (freeze the wash at that second)  rm=1  only=1 (portrait only)
+-->
+<style>
+  @font-face { font-family: Inter; src: url(../../app/fonts/inter-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; }
+  html, body { margin: 0; background: #0b1120; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
+  #sec { box-sizing: border-box; padding: 28px 16px 30px; margin: 0 auto; }
+  .eyebrow { font: 700 11px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .22em; color: #0ea5e9; }
+  h2 { margin: 8px 0 0; font-size: 36px; letter-spacing: -0.02em; }
+  .row { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 48px; }
+  .copy { max-width: 760px; font-size: 18px; line-height: 28px; color: #cbd5e1; }
+  .copy a { color: #38bdf8; font-weight: 600; }
+  .btn { display: inline-block; margin-top: 16px; padding: 10px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); font-weight: 600; font-size: 16px; color: #f1f5f9; }
+  figure { position: relative; margin: 0; width: 256px; flex: none; }
+  .glow { position: absolute; inset: 0; border-radius: 24px; filter: blur(24px); transform: scale(1.05); transition: background 1.2s; }
+  .frame { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 24px; box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 20px 25px rgba(0,0,0,.4); }
+  canvas { display: block; width: 100%; height: 100%; }
+  figcaption { margin-top: 14px; text-align: center; font: 600 11px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .08em; color: #94a3b8; white-space: nowrap; margin-left: -70px; margin-right: -70px; }
+  figcaption i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
+  figcaption b { color: #e2e8f0; font-weight: 700; }
+  .phone .row { flex-direction: column-reverse; align-items: stretch; gap: 30px; }
+  .phone figure { width: 192px; margin: 0 auto; } .phone .copy { font-size: 16px; line-height: 26px; } .phone h2 { font-size: 30px; }
+  .only #sec > :not(.row), .only .copy { display: none; } .only #sec { padding: 14px; } .only .row { margin: 0; justify-content: center; }
+  #ui { display: flex; gap: 12px; align-items: center; justify-content: center; padding: 12px; font: 13px ui-monospace, monospace; color: #94a3b8; }
+  .bare #ui { display: none; }
+</style>
+</head>
+<body>
+<section id="sec">
+  <div class="eyebrow">GET TO KNOW ME</div>
+  <h2>About me</h2>
+  <div class="row">
+    <div class="copy">
+      I'm Nathan, a full-stack developer in Los Angeles, and I'm all in on AI. These days I build <a>Tech for Pros</a>, a platform for service businesses, and consult on AI; before that I spent three years building client apps at a consulting firm.
+      <br><span class="btn">More about me →</span>
+    </div>
+    <figure>
+      <div class="glow" id="glow"></div>
+      <div class="frame"><canvas id="c"></canvas></div>
+      <figcaption id="cap"></figcaption>
+    </figure>
+  </div>
+</section>
+<div id="ui">LA clock <input id="hr" type="range" min="0" max="24" step="0.1" style="width:320px"> <button id="replay">replay the wash</button></div>
+<script>
+const Q = new URLSearchParams(location.search)
+const SW = +(Q.get('w') || 1120), RM = Q.get('rm') === '1'
+if (Q.get('bare') === '1') document.body.classList.add('bare')
+if (Q.get('only') === '1') document.body.classList.add('only')
+if (SW < 700) document.body.classList.add('phone')
+document.getElementById('sec').style.width = SW + 'px'
+const laNow = () => { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date()); return (+p.find((x) => x.type === 'hour').value % 24) + +p.find((x) => x.type === 'minute').value / 60 }
+let hour = Q.has('hour') ? +Q.get('hour') : laNow()
+
+// The sky by the Los Angeles clock. Stage 2 would work out sunrise and sunset
+// for the date (a few lines of maths, no network); these are fixed for the sketch.
+const SKIES = [
+  { from: 0, name: 'after dark', mul: [8, 16, 52, 0.92], add: [34, 211, 238, 0.10], body: 0.22, dot: '#1e3a8a', glow: 'linear-gradient(135deg, rgba(34,211,238,.28), rgba(30,58,138,.4))' },
+  { from: 5.4, name: 'first light', mul: [255, 170, 150, 0.5], add: [255, 190, 160, 0.10], body: 0.1, dot: '#fda4af', glow: 'linear-gradient(135deg, rgba(253,164,175,.26), rgba(37,99,235,.25))' },
+  { from: 7.2, name: 'daylight', mul: [255, 255, 255, 0], add: [0, 0, 0, 0], body: 0, dot: '#7dd3fc', glow: 'linear-gradient(135deg, rgba(6,182,212,.25), rgba(37,99,235,.25))' },
+  { from: 16.3, name: 'golden hour', mul: [255, 176, 72, 0.62], add: [255, 200, 90, 0.14], body: 0.14, dot: '#fbbf24', glow: 'linear-gradient(135deg, rgba(251,191,36,.3), rgba(37,99,235,.22))' },
+  { from: 18.2, name: 'dusk', mul: [72, 60, 150, 0.74], add: [240, 130, 140, 0.10], body: 0.18, dot: '#818cf8', glow: 'linear-gradient(135deg, rgba(129,140,248,.3), rgba(37,99,235,.3))' },
+  { from: 19.6, name: 'after dark', mul: [8, 16, 52, 0.92], add: [34, 211, 238, 0.10], body: 0.22, dot: '#1e3a8a', glow: 'linear-gradient(135deg, rgba(34,211,238,.28), rgba(30,58,138,.4))' },
+]
+const skyAt = (h) => [...SKIES].reverse().find((s) => h >= s.from)
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d', { willReadFrequently: true })
+const CW = 256, CH = 320; cv.width = CW * 2; cv.height = CH * 2
+const img = new Image(); img.src = '../../public/hero/portrait-watercolor.jpg'
+const layer = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; return c }
+const base = layer(), graded = layer(), mask = layer(), wash = layer()
+// object-cover, object-top: the square painting fills the height, sides cropped
+const S = cv.height / 800, OX = (cv.width - 800 * S) / 2
+let noise = null
+function prepare() {
+  base.getContext('2d').drawImage(img, OX, 0, 800 * S, 800 * S)
+  // rough outline of him (painting coordinates); everything else is sky
+  const m = mask.getContext('2d'); m.fillStyle = '#000'; m.fillRect(0, 0, mask.width, mask.height)
+  m.globalCompositeOperation = 'destination-out'; m.filter = 'blur(9px)'; m.setTransform(S, 0, 0, S, OX, 0)
+  m.beginPath(); m.ellipse(392, 270, 178, 250, 0, 0, 7); m.fill()
+  m.beginPath(); m.ellipse(385, 120, 192, 112, 0, 0, 7); m.fill()
+  m.beginPath(); m.moveTo(0, 800); m.lineTo(8, 700); m.lineTo(70, 606); m.lineTo(240, 505); m.lineTo(300, 430); m.lineTo(560, 415); m.lineTo(640, 470); m.lineTo(800, 572); m.lineTo(800, 800); m.fill()
+  // paper grain for the wash edge: value noise, a few octaves
+  const n = new Float32Array(cv.width * cv.height), g = (s) => { const a = []; for (let i = 0; i < 40 * 40; i++) a.push(Math.abs(Math.sin(i * 127.1 + s) * 43758.5453) % 1); return a }
+  const oct = [[g(1), 9], [g(2), 23], [g(3), 61]]
+  for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+    let v = 0, amp = 0.55
+    for (const [t, f] of oct) { const u = (x / cv.width) * (f % 37), w = (y / cv.height) * (f % 37), xi = u | 0, yi = w | 0, fx = u - xi, fy = w - yi, a = t[(yi % 39) * 40 + (xi % 39)], b = t[(yi % 39) * 40 + (xi % 39) + 1], c = t[((yi % 39) + 1) * 40 + (xi % 39)], d = t[((yi % 39) + 1) * 40 + (xi % 39) + 1]; v += amp * (a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy); amp *= 0.5 }
+    n[y * cv.width + x] = v
+  }
+  noise = n
+}
+function draw(progress) {
+  const sky = skyAt(hour), [r, g, b, a] = sky.mul, [ar, ag, ab, aa] = sky.add
+  const gc = graded.getContext('2d'); gc.globalCompositeOperation = 'source-over'; gc.globalAlpha = 1; gc.drawImage(base, 0, 0)
+  gc.globalCompositeOperation = 'multiply'; gc.fillStyle = `rgba(${r},${g},${b},${a})`; gc.fillRect(0, 0, cv.width, cv.height)
+  gc.globalCompositeOperation = 'screen'; gc.fillStyle = `rgba(${ar},${ag},${ab},${aa})`; gc.fillRect(0, 0, cv.width, cv.height)
+  if (sky.name === 'after dark') { gc.globalCompositeOperation = 'lighter'; gc.globalAlpha = 0.13; gc.drawImage(base, 0, 0); gc.globalAlpha = 1 } // the dapples become lights
+  // the wash: wet pigment spreading from the top corner, with a grainy edge
+  const wc = wash.getContext('2d'); wc.globalCompositeOperation = 'source-over'; wc.clearRect(0, 0, cv.width, cv.height); wc.drawImage(mask, 0, 0)
+  if (progress < 1) {
+    const d = wc.getImageData(0, 0, cv.width, cv.height), px = d.data, W2 = cv.width, H2 = cv.height
+    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+      const i = y * W2 + x, front = progress * 1.75 - ((x / W2) * 0.45 + (y / H2) * 0.75) - (noise[i] - 0.5) * 0.5
+      const k = front <= 0 ? 0 : front >= 0.14 ? 1 : front / 0.14
+      px[i * 4 + 3] *= k
+    }
+    wc.putImageData(d, 0, 0)
+  }
+  wc.globalCompositeOperation = 'source-in'; wc.drawImage(graded, 0, 0)
+  ctx.globalAlpha = 1; ctx.drawImage(base, 0, 0)
+  ctx.globalAlpha = sky.body * Math.min(1, progress * 1.4); ctx.drawImage(graded, 0, 0) // a little of the same light on him
+  ctx.globalAlpha = 1; ctx.drawImage(wash, 0, 0)
+  const hh = Math.floor(hour) % 24, mm = String(Math.floor((hour % 1) * 60)).padStart(2, '0')
+  document.getElementById('cap').innerHTML = `<i style="background:${sky.dot};box-shadow:0 0 8px ${sky.dot}"></i>LOS ANGELES · <b>${((hh + 11) % 12) + 1}:${mm} ${hh < 12 ? 'AM' : 'PM'}</b> · ${sky.name.toUpperCase()}`
+  document.getElementById('glow').style.background = sky.glow
+}
+let t0 = 0
+function play() { t0 = performance.now(); const loop = (now) => { const p = Math.min(1, (now - t0) / 1600); draw(p); if (p < 1) requestAnimationFrame(loop) }; requestAnimationFrame(loop) }
+img.onload = () => {
+  prepare()
+  if (RM) draw(1)
+  else if (Q.has('t')) draw(Math.min(1, +Q.get('t') / 1.6))
+  else play()
+  document.body.setAttribute('data-ready', '1')
+}
+const hr = document.getElementById('hr'); hr.value = hour
+hr.oninput = () => { hour = +hr.value; draw(1) }
+document.getElementById('replay').onclick = play
+</script>
+</body>
+</html>

@@ -1,0 +1,302 @@
+# Stage 1: the bento pieces (lane C)
+
+Model: Fable 5.2 (`claude-fable-5-2`).
+Date: 2026-11-11.
+Branch `preview/toys`, worktree `~/n8builds/worktrees/pf-toys`.
+This stage is design only: no site code was written, nothing was baked, Blender was not used.
+
+## Recommendation in three lines
+
+1. Map: build board B (one place at a time, never the same place) on the lit-grid country, with board A's range rings kept as the fallback if B's labels crowd the card.
+2. Dino: build board 1 (weight) first, then lay board 2 (the round changes the room) on top without the tile dimming unless Nathan wants it.
+3. About: build the Los Angeles sky only if a clean matte of the portrait can be baked; otherwise leave About alone, because a bad matte is worse than no effect.
+
+## How far each piece got
+
+| Piece | Ideas | Boards | Feel tests | State |
+| --- | --- | --- | --- | --- |
+| Map | 8 | 3 | 1 runnable sketch (three modes), 4 strips | Complete for stage 1. This got most of the time. |
+| Dino | 10 | 2 | 1 runnable sketch (three modes), 3 strips | Complete for stage 1, on a stand-in for the game (see limits). |
+| About | 9 | 1 | 1 runnable sketch, 2 strips | Complete for stage 1, with a rough mask that shows a halo. |
+
+## What I saw
+
+I read the code first, then watched the page in the dev server at 1440x900 and 390x844.
+
+### Map
+
+- The backdrop `public/bento/globe.jpeg` (238 KB) is a generated picture, and its geography is wrong in places: the state lines are invented and the west is smeared.
+- The three arcs do not land on places.
+  At 1440 wide their end dots sit in the Idaho panhandle, in the Gulf of Mexico off Louisiana and in the Atlantic east of the Carolinas.
+  At 390 wide the third dot is in the open Atlantic.
+- The end dots are SVG markers, so they show all the time while their arcs draw and erase, which leaves three dots hanging on their own for part of every loop.
+  That is the "shortlist of three" in the brief, and it is worse than a shortlist because the three are not anywhere.
+- The arcs are purple and the dots magenta, off the palette.
+- The fake dashboard in the corner is unreadable, as listed.
+- `MapAnimations.tsx` carries nine hand-set path lists and `MapDetails.tsx` carries nine sets of offsets for the pin.
+- The map is the only thing on the home page that loads gsap.
+  Replacing it removes gsap from the home page (it stays for `data/projects.tsx` if that still needs it).
+- The title is in the system font, as listed (`font-sans`).
+- What works and is kept: it moves, his face is on it, it says Los Angeles.
+
+### Dino
+
+- `DinoGame.tsx` writes transforms straight to the DOM from one `requestAnimationFrame` loop and measures the marquee tiles with `getBoundingClientRect` every frame.
+  It treats any jump in a tile's position as a re-layout.
+  So the one hard rule for effects is: never move, scale or resize a tile or a track.
+- The sprite is 16x14 at 2 screen pixels per sprite pixel, drawn as SVG paths.
+- Today nothing answers the dino's actions except the dino itself: no dust, no shadow, no landing, and a catch changes the colour and shows a word but has no hit.
+- The backflip rotates smoothly, which is the one place the sprite leaves its pixel grid today.
+- The pixel font has no digits.
+- The game has clear events to hang effects on (take-off, landing, catch, pace, the last five seconds, the end of a round), and they already exist as state changes, so effects can listen without touching the rules.
+- Under reduced motion `DinoEasterEgg.tsx` renders no layer and imports nothing.
+  Effects inside the game chunk inherit that for free.
+
+### About
+
+- Confirmed: at 1440x900 the hero rotator and the About card can show the same watercolor in one screen.
+- The watercolor has a painted outdoor sky behind him.
+  That is the material the About idea uses.
+- The photo (`portrait.jpg`) and the watercolor are different pictures: different crop, a suit and tie against an open collar.
+  This killed one idea (below).
+
+## The map
+
+### Ideas
+
+1. Range rings: a wave from LA lights the whole country.
+2. One place at a time: arcs to a different place every time, from a data list, leaving traces.
+3. To you: the arc lands on the visitor's own city.
+4. Tap to send him: the visitor taps a spot and the arc goes there.
+5. A pixel moving van that drives from LA to random places.
+6. A rotating dot globe centred on LA.
+7. A departure board ("LAX to ...") instead of a map.
+8. Real night lights: cities as brighter cells, sized by population.
+
+### What died and why
+
+- 5, the moving van: fails Quiet and the supporting-cast rule.
+  It would put a second pixel toy beside the dino and pull the eye from the projects.
+- 6, the dot globe: fails Swap.
+  A spinning dot globe is on a great many product sites.
+- 7, the departure board: fails the brief.
+  It drops the map, his face and the motion that already work.
+- 4 and 8 did not die; they merged.
+  4 became the interaction of board B, and 8 became the base that all three boards share.
+
+### The shared base (all three boards)
+
+- The picture is replaced by the site's own lit grid in the shape of the country: small square cells, brighter cells for cities, a faint grid under everything.
+- The outline is real: Natural Earth (public domain), projected with the usual US conic projection.
+  In the sketch the outline is rasterised in the browser; in stage 2 a script under `scripts/lab/` bakes it to a bit mask of about 1 KB.
+- One layout rule replaces the nine hand-set sets: fit the lower 48 to the card's width, centre them above the title, and let Canada and Mexico (dimmer cells) fill whatever shape is left.
+  Los Angeles, the pin, the label and every arc come from the same projection, so nothing is placed by hand at any size.
+- A small monospace caption says the job outright: `LOS ANGELES → ANYWHERE`.
+- The pin keeps his headshot and sits over the Pacific with a short leader to the LA cell, so it covers no land.
+- Places are a plain data list.
+  The sketch uses 60 from Natural Earth; any list works.
+
+### Board A: range rings (safe)
+
+Board: `preview/concepts/map-a.png`.
+Strip: `preview/feel/strip-map-a.png`.
+
+A ring leaves LA every 4.8 seconds and lights each cell as it passes; the caption counts the miles and ends on ANYWHERE.
+Objection: it reads as a radar, not as someone moving.
+Answer: true, which is why it is the safe pick and not the recommendation.
+In the sketch the wavefront is also too thick; it would be thinned in a build.
+
+### Board B: one place at a time (recommended)
+
+Board: `preview/concepts/map-b.png`.
+Strips: `preview/feel/strip-map-b.png`, `preview/feel/strip-map-b-tap.png`.
+
+An arc leaves LA for a different city every 2.3 seconds, names it for two seconds with its distance, and fades to a faint trace.
+Sixteen traces are kept, so the card settles into a fan across the whole country with one bright arc.
+A tap anywhere sends the next arc there and names the nearest city.
+The reduced-motion still is the fan with no labels.
+Objection: one named city at a time is still a shortlist of one.
+Answer: the name lasts two seconds and never repeats in a row; what stays is the unnamed fan and the caption.
+If it still reads as a list in the build, the labels drop to distance only.
+Known flaw in the sketch: a nearby city (San Francisco, Phoenix) puts its label beside the pin.
+The build needs a minimum distance of about 500 miles for auto arcs, or a smarter label slot.
+
+### Board C: to you (stretch, needs Nathan's answer)
+
+Board: `preview/concepts/map-c.png`.
+Strip: `preview/feel/strip-map-c.png`.
+
+Board B plus one arc that stays: from LA to the visitor's city.
+It has the strongest job of the three: "he would move to where I am".
+It needs the visitor's city, which Cloudflare gives the site for free with each request, with no third party and nothing stored.
+Objection: a site that says where you are can feel creepy, and a wrong city (VPN) looks broken.
+Answer: that is a real risk and it is Nathan's call.
+It cannot be previewed in local dev (no Cloudflare data there), so stage 2 could only show it with a simulated city.
+
+### Map pick
+
+Recommended: B.
+Safe: A.
+Stretch: C on top of B, only with a yes from Nathan.
+
+## The dino
+
+### Ideas
+
+1. Pixel dust: steps, take-offs, landings, skids.
+2. Squash and stretch on the grid, by dropping or repeating a sprite row.
+3. A catch that hits: white hit frames, a pixel burst, a "+1".
+4. The tile lights where the dino lands (the site's lit cell).
+5. Afterimages that grow with the dino's pace during a round.
+6. Pixel stars behind the tiles, drifting at two depths.
+7. An end to the round: "TIME!" in big pixels, confetti for a new best.
+8. Screen shake on a hard landing.
+9. A CRT shader over the panel.
+10. A contact shadow that shrinks as the dino rises.
+
+### What died and why
+
+- 8, screen shake: fails Quiet.
+  Shaking the panel shakes the tech names people are reading, and shaking only the dino means nothing.
+- 9, the CRT shader: fails Swap (any retro site has one), blurs the tile names, and would spend the page's one WebGL context on a supporting piece.
+- 6, always-on stars: fails Quiet as an always-on effect.
+  It survived only inside a round (board 2).
+
+### Board 1: weight (safe)
+
+Board: `preview/concepts/dino-1.png`.
+Strips: `preview/feel/strip-dino-1-landing.png`, `preview/feel/strip-dino-1-catch.png`.
+
+Ideas 1, 2, 3, 4 and 10 as one kit.
+Everything is drawn in 2px squares on one small 2D canvas over the panel and fades in steps, not smoothly, so it reads as the same game.
+Objection: at real size these are a few pixels; will anyone notice?
+Answer: not consciously.
+Open the feel test, switch between "today" and "1: weight", and it feels heavier before you can say why.
+Optional extra for Nathan to accept or refuse: snap the backflip to four quarter turns so the sprite never leaves its grid.
+It changes how an existing move looks, so I have not assumed it.
+
+### Board 2: the round changes the room (stretch)
+
+Board: `preview/concepts/dino-2.png`.
+Strip: `preview/feel/strip-dino-2-round.png`.
+
+Ideas 5, 6 and 7, plus two more: each catch flashes the card's border in the dino's new colour, and the last five seconds turn rose with a dithered edge.
+Outside a round the card is exactly as today.
+Objection: for thirty seconds the stack is harder to read so a dino can show off.
+Answer: it only happens after the visitor clicks the dino, and the dimming is the one part I would drop first.
+Honest note: in the sketch the stars are sparse and small, and the rose edge is the weakest element; both need tuning in a build.
+
+### Dino pick
+
+Safe: board 1.
+Stretch: board 2 on top of board 1.
+Both boards show the same four moments, before and after: a hop, a landing, the catch, the last five seconds.
+
+## About
+
+### Ideas
+
+1. The sky over Los Angeles: the painted sky takes the colour of the real LA sky right now, with the time under it.
+2. The portrait paints itself from the real photo as the section scrolls in.
+3. A draggable split between the photo and the watercolor.
+4. The words "all in on AI" light up like grid cells.
+5. A small inline timeline (three years of consulting, then Tech for Pros).
+6. The portrait relit by a normal map as you scroll or move.
+7. The intro typed out as if by an AI.
+8. The dino walks out of the bento and onto the portrait frame.
+9. A halo of grid cells round the portrait, one per day, lit by that day's shipped changes from the build log.
+
+### What died and why
+
+- 2, paints itself from the photo: the photo and the watercolor do not line up (different crop, different clothes), so it would read as a slideshow, and the hero rotator already cross-fades the same two pictures.
+- 3, the split: fails Swap; it is a stock widget.
+- 4 and 5: they say nothing new; 5 is content, not an effect.
+- 6, relighting: fails Swap (works on any portrait) and Thumb (it wants a cursor).
+- 7, typing: a cliché, and the whoami card already does a terminal.
+- 8, the dino on the portrait: breaks the supporting-cast rule; the dino would spread across the page.
+- 9, the build-log halo: the real build log card sits 300px below and says the same thing better.
+
+### Board: the sky over Los Angeles
+
+Board: `preview/concepts/about-1.png`.
+Strips: `preview/feel/strip-about-day.png`, `preview/feel/strip-about-wash.png`.
+
+Five washes by the LA clock: first light, daylight (the painting untouched), golden hour, dusk, after dark.
+One line of monospace under the portrait: `LOS ANGELES · 5:12 PM · GOLDEN HOUR`.
+When the section scrolls in, the wash spreads once across the paper with a grainy wet edge (1.6 seconds), then it is a still.
+It also makes the About portrait a visibly different picture from the hero's, which softens the "same portrait twice" defect.
+Objection: it is a tint; without the caption nobody would know, and at night it darkens his portrait.
+Answer: the caption does half the work on purpose, and it is the useful half (where he is, what time it is for him).
+What did not work in the sketch, said plainly: the halo round his head is my rough hand-set mask, and the night wash makes his face a little dull.
+A real matte has to be baked and checked in stage 2, and night may need to stop at dusk.
+This is why my recommendation for About is conditional.
+
+## What each pick costs
+
+All numbers are estimates until built.
+
+| Pick | Code (gzipped) | Assets | WebGL | Removes | Risk |
+| --- | --- | --- | --- | --- | --- |
+| Map A | about 3 KB | 1 KB mask | none (2D canvas) | 238 KB picture, gsap on the home page | Low |
+| Map B | about 4 KB | 1 KB mask, 1 KB places | none | same | Low to medium (label placement) |
+| Map C | B plus a tiny route | same | none | same | Medium (privacy, wrong city, not visible in dev) |
+| Dino 1 | about 2.5 KB in the game's lazy chunk | none | none | nothing | Low |
+| Dino 2 | about 2 KB more | none | none | nothing | Medium (dimming the stack, afterimages at 4x CPU slowdown) |
+| About | about 1.5 KB | 10 to 15 KB matte | none | nothing | Medium (the matte) |
+
+Nothing here adds to the first paint.
+Nothing here needs WebGL, so none of my pieces competes for the page's one context.
+Each piece is well inside the 30 KB and 150 KB budgets.
+
+## What I need from the effects language (lane A)
+
+I designed against the existing theme because the language does not exist yet.
+To make these three feel like the same site, I need:
+
+- The lit-cell look as tokens: the cell colour ramp from rest to lit, the glow, and the rise and fall timings.
+  The map's cells and the dino's tile light should use the same values as the hero grid.
+- The grid pitch rule: whether small cells (the map uses 5 to 9px) may exist beside the 52px hero cells, or must be a clean division of them.
+- The monospace caption style (size, tracking, colour) for `LOS ANGELES → ANYWHERE` and the About caption.
+- The accent rule: whether warm colours are allowed inside a picture (the golden hour and dusk skies) or the page is strictly navy and cyan.
+- The shared "is this section on screen, is the tab visible, is motion allowed" helper from `lib/fx/`, if there is one, so my canvases pause the same way as everything else.
+- Whether the page's light has a direction.
+  If it does, the map's arcs and the dino's shadow should agree with it.
+
+## Copies I would make in stage 2
+
+None exist yet.
+For the dino I would copy all five files of `components/features/dino/` into `components/lab/dino/`, and if the round effects need a class on the panel, `components/features/TechStack.tsx` into `components/lab/`.
+The originals and the sync check stay untouched.
+
+## Limits of this stage
+
+- The dino feel test is a stand-in: a scripted dino on mock tiles, with the real sprite rows and constants copied in so sizes are true.
+  It is not the real game, and its "before" frames are the stand-in with effects off, not screenshots of the site.
+  The real game's choices are random, so I could not freeze it on the same four moments.
+- The About mask is rough, as said above.
+- The map sketch draws the outline in the browser from a 54 KB data file (`preview/feel/geo-sketch.js`, cut from Natural Earth by a throwaway script kept outside the repo).
+  That file is sketch data, not the stage 2 asset.
+- Board frames are scaled to fit 1600px: map frames at 84%, dino frames at 55% with a 3x magnifier on the dino.
+  The feel tests run at true size.
+- Headless Chromium rendered everything; I did not measure frame times in this stage.
+- A cleanup command for my own scratch files (`preview/.work/`: screenshots, two throwaway scripts, the dev log) was blocked by the delete guard.
+  I did not retry it.
+  The folder is left in place and is not committed.
+
+## How to open things
+
+- Boards: the PNGs in `preview/concepts/`, or live at `preview/concepts/board.html?b=map-a` (also `map-b`, `map-c`, `dino-1`, `dino-2`, `about-1`).
+- Feel tests, opened straight from disk in a browser:
+  - `preview/feel/map-feel.html?mode=arcs` (also `rings`, `you`; add `&w=358&h=380` for the phone card, `&rm=1` for the still).
+  - `preview/feel/dino-feel.html?fx=weight` (also `off`, `arena`, `both`); click the dino.
+  - `preview/feel/about-feel.html` (a slider sets the LA clock; add `&hour=21.7`).
+- Strips: `preview/feel/strip-*.png`.
+
+## Questions only Nathan can answer
+
+1. Map C: may the map show the visitor their own city, taken from Cloudflare's data for the request, with a line added to the privacy page?
+2. Map: is "anywhere" the US only, or abroad too?
+   The sketches show the US with Canada and Mexico dimmed.
+3. Dino 2: is dimming the stack tiles during a round acceptable, or should the round effects leave the tiles at full strength?
+4. Dino 1: may the backflip snap to quarter turns so the sprite stays on its grid?
+5. About: is a night-time version of the portrait acceptable, or should the sky stop at dusk?

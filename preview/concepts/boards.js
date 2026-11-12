@@ -1,0 +1,127 @@
+// Stage 1 board contents. Frames are the feel tests in ../feel/, frozen by query.
+const M = 'map-feel.html?bare=1&'
+const D = 'dino-feel.html?bare=1&inset=1&'
+const A = 'about-feel.html?bare=1&'
+const ROUND = 'clicks=0.9,1.6,2.3'
+const mapTests = (swap, job, still, thumb, quiet) => [['Swap', swap], ['Job', job], ['Still', still], ['Thumb', thumb], ['Quiet', quiet]]
+
+const dinoFrames = (fx, notes) => [
+  { row: 'BEFORE: THE GAME TODAY (SAME FOUR MOMENTS)' },
+  { label: 'A HOP', sub: 'today', src: D + 'fx=off&clicks=0.9&at=hop:5:0.06', w: 642, h: 404, zoom: 0.55 },
+  { label: 'A LANDING', sub: 'today', src: D + `fx=off&${ROUND}&at=land:2:0.04`, w: 642, h: 404, zoom: 0.55 },
+  { label: 'THE CATCH', sub: 'today', src: D + `fx=off&${ROUND},4.2&at=catch:4:0.05`, w: 642, h: 404, zoom: 0.55 },
+  { label: 'THE LAST FIVE SECONDS', sub: 'today', src: D + 'fx=off&catches=12&left=4.4&clicks=1.2&at=catch:1:0.08', w: 642, h: 404, zoom: 0.55 },
+  { row: 'AFTER' },
+  { label: 'A HOP', sub: 'after', src: D + `fx=${fx}&clicks=0.9&at=hop:5:0.06`, w: 642, h: 404, zoom: 0.55, note: notes[0] },
+  { label: 'A LANDING', sub: 'after', src: D + `fx=${fx}&${ROUND}&at=land:2:0.04`, w: 642, h: 404, zoom: 0.55, note: notes[1] },
+  { label: 'THE CATCH', sub: 'after', src: D + `fx=${fx}&${ROUND},4.2&at=catch:4:0.05`, w: 642, h: 404, zoom: 0.55, note: notes[2] },
+  { label: 'THE LAST FIVE SECONDS', sub: 'after', src: D + `fx=${fx}&catches=12&left=4.4&clicks=1.2&at=catch:1:0.08`, w: 642, h: 404, zoom: 0.55, note: notes[3] },
+  { row: 'ALSO' },
+  { label: 'ON A PHONE', sub: '390 wide, by tap', src: D + `fx=${fx}&w=358&h=380&${ROUND}&at=land:2:0.04`, w: 358, h: 380, zoom: 0.8, note: notes[4] },
+  { label: 'REDUCED MOTION', sub: 'no game loads', src: 'dino-feel.html?bare=1&rm=1&fx=' + fx, w: 642, h: 404, zoom: 0.55, note: 'Exactly as today: under reduced motion the game never loads, so no effect code loads either. The card is the still.' },
+  ...(notes[5] ? [{ label: 'THE END OF A ROUND', sub: 'a new best', src: `dino-feel.html?bare=1&fx=${fx}&catches=12&left=0.4&t=1.25`, w: 642, h: 404, zoom: 0.55, note: notes[5] }] : []),
+]
+
+window.BOARDS = {
+  'map-a': {
+    lane: 'LANE C · THE BENTO PIECES · MAP · BOARD A',
+    title: 'The map, A: <span>range rings</span>',
+    job: 'A wave leaves Los Angeles and lights the whole country as it passes, so the visitor reads "based in LA, in range of everywhere" without a single destination being named.',
+    how: 'The picture is replaced by the site\'s own lit grid in the shape of the country (Natural Earth outlines, baked to a 1 KB mask). Cities are brighter cells. A ring leaves LA every 4.8 seconds; the caption counts the miles, then says ANYWHERE.',
+    frames: [
+      { label: 'AT REST · DESKTOP', sub: '450 x 404 card', src: M + 'mode=rings&t=7.35', w: 450, h: 404, zoom: 0.84, note: '<b>No arcs, no shortlist.</b> The wave is the message: it reaches every cell. The caption reads the range in miles as it grows.' },
+      { label: 'MID-INTERACTION', sub: 'tap or click anywhere', src: M + 'mode=rings&tap=-92,34,8.3&t=9.1', w: 450, h: 404, zoom: 0.84, note: 'A tap sends a ring at once and the pin lifts. That is all the interaction there is: this version is mostly watched.' },
+      { label: 'ON A PHONE', sub: '358 x 380 card', src: M + 'mode=rings&w=358&h=380&t=6.9', w: 358, h: 380, zoom: 0.84, note: 'Same code, same layout rule: the lower 48 fit the width, the neighbours fill the rest. Nothing is placed by hand.' },
+      { label: 'REDUCED MOTION', sub: 'a designed still', src: M + 'mode=rings&rm=1', w: 450, h: 404, zoom: 0.84, note: 'Three dashed range rings, every city lit, the caption already on ANYWHERE.' },
+    ],
+    tests: mapTests('Passes: his face, Los Angeles, the lit grid.', 'Passes: "in range of everywhere".', 'Passes: range rings read without motion.', 'Passes, thinly: a tap only repeats the wave.', 'Passes: one soft wave, far from the title.'),
+    cost: 'About 3 KB of code (2D canvas, no WebGL) and a 1 KB land mask. Removes the 238 KB picture and gsap from the home page (the map is its only user). Risk: low. It is the safe pick.',
+    objection: 'It looks like a radar or a blast radius, not like someone moving.',
+    answer: 'Fair, and it is why this is the safe pick and not the recommendation. The mile counter and the ANYWHERE caption carry the meaning; without them the wave is only decoration. Board B says "moving" better.',
+  },
+  'map-b': {
+    lane: 'LANE C · THE BENTO PIECES · MAP · BOARD B · RECOMMENDED',
+    title: 'The map, B: <span>one place at a time, never the same place</span>',
+    job: 'An arc leaves Los Angeles for a different city every two seconds and leaves a faint trace, so within a few seconds the traces cover the country and the visitor reads "anywhere", and one tap proves it: pick a spot and he goes there.',
+    how: 'Same lit-grid country as board A. Places are a data list (60 here, from Natural Earth; any list works) dealt from a shuffled bag, so no three cities ever stand as a shortlist. Each landing names itself for two seconds with its distance. Only one label shows at a time.',
+    frames: [
+      { label: 'AT REST · DESKTOP', sub: '450 x 404 card', src: M + 'mode=arcs&t=13.6', w: 450, h: 404, zoom: 0.84, note: '<b>One bright arc, a fan of traces.</b> The label is a fact (city and miles), in the site\'s monospace. The caption says the job outright.' },
+      { label: 'MID-INTERACTION', sub: 'tap or click anywhere', src: M + 'mode=arcs&tap=-86.6,36.4,12.3&t=13.05', w: 450, h: 404, zoom: 0.84, note: 'The visitor taps Tennessee: the pin lifts and the next arc flies there and names the nearest city. Works the same by finger.' },
+      { label: 'ON A PHONE', sub: '358 x 380 card', src: M + 'mode=arcs&w=358&h=380&t=11.4', w: 358, h: 380, zoom: 0.84, note: 'One layout rule for every size. Labels flip to whichever side has room, so none is cut off.' },
+      { label: 'REDUCED MOTION', sub: 'a designed still', src: M + 'mode=arcs&rm=1', w: 450, h: 404, zoom: 0.84, note: 'Sixteen quiet arcs across the whole country, no labels. Sixteen unnamed arcs do not read as a list; three named dots did.' },
+    ],
+    tests: mapTests('Passes: his face, Los Angeles, the lit grid, real places.', 'Passes: "anywhere", shown and then proven by a tap.', 'Passes: the fan of arcs is the finished picture.', 'Passes: tap anywhere, no hover needed.', 'Passes: one label at a time, small, above the title band.'),
+    cost: 'About 4 KB of code (2D canvas, no WebGL), a 1 KB land mask and a 1 KB place list. Removes the 238 KB picture and gsap from the home page. Risk: low to medium: label placement near the pin and the card edge needs care.',
+    objection: 'At any one moment it still shows one named city. Is that not a shortlist of one?',
+    answer: 'The name is gone in two seconds and never the same twice in a row; what stays on screen is the fan of unnamed traces and the caption LOS ANGELES → ANYWHERE. If it still reads as a list in the build, the labels drop to distance only ("1,780 mi").',
+  },
+  'map-c': {
+    lane: 'LANE C · THE BENTO PIECES · MAP · BOARD C · STRETCH',
+    title: 'The map, C: <span>to you</span>',
+    job: 'The first arc lands where the visitor is, so a recruiter in Austin sees "Los Angeles → you, 1,230 miles" and understands that anywhere includes their office.',
+    how: 'Board B, plus one arc that stays: from LA to the visitor\'s city, as reported by Cloudflare for the request (the site already runs there; nothing is stored, no third party). If the city is unknown, or the visitor is in LA, it is simply board B.',
+    frames: [
+      { label: 'AT REST · DESKTOP', sub: 'a visitor near Austin', src: M + 'mode=you&t=8.4', w: 450, h: 404, zoom: 0.84, note: '<b>One label, and it is about the reader.</b> The quiet arcs behind still say "anywhere"; the bright one says "including you".' },
+      { label: 'MID-INTERACTION', sub: 'tap or click anywhere', src: M + 'mode=you&tap=-84.4,33.7,7.4&t=8.2', w: 450, h: 404, zoom: 0.84, note: 'Taps still send arcs, as in board B. The "you" arc stays put.' },
+      { label: 'ON A PHONE', sub: '358 x 380 card', src: M + 'mode=you&w=358&h=380&t=8', w: 358, h: 380, zoom: 0.84, note: 'Same layout rule. The label keeps inside the card.' },
+      { label: 'REDUCED MOTION', sub: 'a designed still', src: M + 'mode=you&rm=1', w: 450, h: 404, zoom: 0.84, note: 'The fan of arcs and the visitor\'s arc, drawn once.' },
+    ],
+    tests: mapTests('Passes: nobody else\'s map draws a line from his city to yours.', 'Passes, the strongest of the three: "he would move to where I am".', 'Passes.', 'Passes: nothing to do; it is already about you.', 'Passes, if the label stays this small.'),
+    cost: 'Board B plus a tiny route that returns the visitor\'s city from Cloudflare (one small request when the card nears the screen). Risk: medium. It cannot be seen in local dev, a VPN gives a wrong city, and some people dislike a site that knows where they are.',
+    objection: 'A site that says where I am is creepy, and when it is wrong it looks broken.',
+    answer: 'That is the real risk, and it is the owner\'s call, not mine. It would need a line on the privacy page, a rule to show nothing when unsure, and only the city (never more). If the answer is no, board B loses nothing.',
+  },
+  'dino-1': {
+    lane: 'LANE C · THE BENTO PIECES · DINO · BOARD 1 · SAFE',
+    title: 'The dino, 1: <span>weight</span>',
+    job: 'Every step, jump, landing and catch gets a physical answer on the pixel grid, so the dino feels like it weighs something and a catch feels like a hit.',
+    how: 'Nothing about the rules, the scores or the stats call changes. One small 2D canvas over the panel draws dust, shadow, sparks and "+1" in 2px squares (the sprite\'s own pixel), fading in steps, not smoothly. Squash and stretch drop or repeat one sprite row, so the dino never leaves its grid. Where it lands, the tile\'s edge lights cyan: the site\'s lit cell.',
+    frames: dinoFrames('weight', [
+      'A <b>stretch frame</b> (one row taller) and three dust pixels kicked back at take-off. A <b>shadow</b> stays on the tile and shrinks as it rises.',
+      'A <b>squash frame</b>, a puff of dust both ways, one white impact frame, and the <b>tile edge lights</b> under its feet.',
+      'Two white <b>hit frames</b>, an eight-point pixel burst and a <b>+1</b> in its new colour. (The pixel font gains digits.)',
+      'The same kit at speed: more dust, quicker shadows. This board does nothing special to the clock.',
+      'Same effects, same 2px grid. The catch box stays as easy to tap as today.',
+    ]),
+    tests: mapTests('Passes: it is his sprite, his game, his lit-cell light.', 'Passes: "a catch feels like a hit".', 'Passes by absence: no game under reduced motion, as today.', 'Passes: nothing needs a cursor.', 'Passes: effects last 0.1 to 0.5 s and sit beside the dino, never over a tile\'s name.'),
+    cost: 'About 2.5 KB more in the game\'s own lazy chunk, no assets, no WebGL. Work happens in a copy (components/lab/dino/). Risk: low. The one rule to keep: effects must never move or resize a tile, because the game measures them.',
+    objection: 'At real size these are a few pixels. Will anyone notice?',
+    answer: 'Not consciously, and that is the point of this board: watch the feel test with the effects off, then on. It feels heavier and sharper before you can say why. If you want something you cannot miss, that is board 2.',
+  },
+  'dino-2': {
+    lane: 'LANE C · THE BENTO PIECES · DINO · BOARD 2 · STRETCH',
+    title: 'The dino, 2: <span>the round changes the room</span>',
+    job: 'The moment the first catch starts a round, the card becomes an arena for thirty seconds, so the visitor knows a game is on, feels it speed up, and feels it end.',
+    how: 'Outside a round the card is exactly as today. In a round: the tiles step back (dimmer), pixel stars drift behind them at two depths, the dino leaves afterimages that grow with its speed, each catch flashes the card\'s border in the dino\'s new colour, the last five seconds turn rose with a dithered edge, and the end spells TIME! in big pixels, with confetti for a new best.',
+    frames: dinoFrames('arena', [
+      'Early in a round: the <b>tiles dim</b>, the <b>stars</b> are out. One catch in, so no afterimage yet.',
+      'Three catches in: a first faint <b>afterimage</b> trails the fall.',
+      'The card\'s <b>border flashes</b> in the dino\'s new colour, and the stars take it for a beat.',
+      'Thirteen catches, four seconds left: <b>long afterimages</b>, rose stars, a <b>dithered rose edge</b> pulsing with the clock.',
+      'The same on a phone. The stars stay behind the tiles, so the names stay readable.',
+      '<b>TIME!</b> in the game\'s own pixel letters, and pixel confetti because 13 beat the best of 9. Then the room fades back.',
+    ]),
+    tests: mapTests('Passes: only this game has this round, this sprite and these letters.', 'Passes: "a game is on, it is speeding up, it is over".', 'Passes by absence, as today.', 'Passes.', 'At risk: for thirty seconds the tech names are dimmer. The visitor chose to play, and it ends, but it is a real trade.'),
+    cost: 'About 2 KB on top of board 1\'s canvas, no assets, no WebGL. Risk: medium. Dimming the tiles is a class on the panel (no layout change), but it is the one effect here that touches the stack itself, and afterimages need care at 4x CPU slowdown.',
+    objection: 'This is a tech stack card. For thirty seconds you are making my stack harder to read so a dino can show off.',
+    answer: 'Only after the visitor clicks the dino, never on its own, and the names stay legible (58% here; it can be 75%). If that is still too much, keep the stars, afterimages and TIME! and drop the dimming: the round still reads. This board is meant to sit on top of board 1, not replace it.',
+  },
+  'about-1': {
+    lane: 'LANE C · THE BENTO PIECES · ABOUT · ONE BOARD',
+    title: 'About: <span>the sky over Los Angeles, right now</span>',
+    job: 'The painted sky behind his portrait is the sky over Los Angeles at this minute, with the time under it, so the visitor knows where he is, what time it is for him, and that there is a live person behind the page.',
+    how: 'The watercolor already has a painted sky. A baked matte separates him from it, and the sky takes one of five washes by the Los Angeles clock (first light, daylight, golden hour, dusk, after dark). When the section scrolls in, the wash spreads across the paper once, like wet pigment. The glow behind the card takes the same colour. It also ends the "same portrait twice in one screen" problem at 1440 wide: this one is now visibly a different picture from the hero\'s.',
+    frames: [
+      { label: 'AT REST · DESKTOP', sub: 'a visit at 5:12 PM in LA', src: A + 'w=1120&hour=17.2&rm=1', w: 1120, h: 480, minw: 1120, note: '<b>Golden hour.</b> One line of monospace under the portrait says the place, the time and the sky. Nothing else in the section moves or changes.' },
+      { label: 'ON A PHONE', sub: 'a visit at 9:41 PM', src: A + 'w=358&hour=21.7&rm=1', w: 358, h: 560, note: '<b>After dark</b>: the dapples in the painting become lights. No touch needed.' },
+      { label: 'MID-TRANSITION', sub: 'the wash, 0.7 s in', src: A + 'only=1&w=320&hour=21.7&t=0.6', w: 320, h: 400, note: 'Scrolling in, the wash spreads from the corner with a grainy wet edge. Once, 1.6 s, then still.' },
+      { label: 'DUSK', sub: '7:00 PM', src: A + 'only=1&w=320&hour=19&rm=1', w: 320, h: 400, note: 'The five skies are data: colours and hours can be tuned or cut.' },
+      { label: 'FIRST LIGHT', sub: '6:00 AM', src: A + 'only=1&w=320&hour=6&rm=1', w: 320, h: 400, note: 'A recruiter on the east coast at 9 AM sees why he has not answered yet.' },
+      { label: 'REDUCED MOTION', sub: 'no wash, same sky', src: A + 'only=1&w=320&hour=13&rm=1', w: 320, h: 400, note: 'The sky is already right when the page arrives. In daylight it is the painting as it is today.' },
+    ],
+    tests: mapTests('Passes: his portrait, his painted sky, his city\'s clock.', 'Passes: "he is in LA and it is 5:12 PM for him".', 'Passes: it is a still by nature.', 'Passes: nothing to touch.', 'Passes: the copy is untouched; the only new text is one small caption.'),
+    cost: 'About 1.5 KB of code and a 10 to 15 KB matte. CSS blending, no WebGL; a 2D canvas only for the 1.6 s wash. Risk: medium, and it is all in the matte: the halo round his head in these frames is my rough hand-set outline. A real matte must be baked and checked against hair and collar.',
+    objection: 'It is a tint. Without the caption nobody would know, and at night you are darkening my portrait.',
+    answer: 'True: the caption does half the work, on purpose, and it is the half that tells the visitor something useful. Only the sky is washed; his face keeps its own light, with a touch of the sky colour so he still sits in the scene. If night reads too dark in the build, night can stop at dusk.',
+  },
+}

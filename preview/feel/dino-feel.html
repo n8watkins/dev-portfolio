@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dino effects feel test (stage 1 sketch, not site code)</title>
+<!--
+  Throwaway stage 1 sketch. A rough stand-in for the real game (a scripted
+  dino on mock tiles), only to feel the effects. The sprite rows and the
+  constants are copied from components/features/dino so sizes are true.
+  Query: ?fx=off|weight|arena  w=642 h=404  bare=1  rm=1
+         clicks=1.0,2.4  (scripted catches, seconds)
+         catches=12 left=4.4  (start inside a round)
+         at=catch:3:0.05  (freeze 0.05s after the 3rd `catch` event; events:
+                           hop, hopland, land, catch, step, climbland, end)
+         t=6  (freeze at a second)
+-->
+<style>
+  @font-face { font-family: Inter; src: url(../../app/fonts/inter-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; }
+  html, body { margin: 0; background: #0a1020; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
+  body:not(.bare) { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+  #card { position: relative; overflow: hidden; border-radius: 24px; border: 1px solid rgba(255,255,255,.2); background: #0d304c; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  .fade { position: absolute; top: 0; bottom: 0; width: 25%; pointer-events: none; }
+  .fade.l { left: 0; background: linear-gradient(to right, #0d304c, transparent); }
+  .fade.r { right: 0; background: linear-gradient(to left, #0d304c, transparent); }
+  .band { position: absolute; left: 0; right: 0; bottom: 0; height: 128px; pointer-events: none; background: linear-gradient(to top, #0d304c 35%, rgba(13,48,76,.9) 60%, rgba(13,48,76,0)); }
+  .title { position: absolute; left: 20px; bottom: 22px; pointer-events: none; }
+  .title small { display: block; font-weight: 700; font-size: 16px; }
+  .title b { display: block; font-weight: 700; font-size: 36px; letter-spacing: -0.01em; line-height: 1.1; }
+  .small .title b { font-size: 24px; } .small .title small { font-size: 14px; }
+  .more { position: absolute; right: 20px; bottom: 20px; font-weight: 600; font-size: 14px; padding: 7px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.15); background: rgba(13,48,76,.8); }
+  .small .more { display: none; }
+  .pills { position: absolute; left: 0; right: 0; top: 10px; display: flex; justify-content: center; gap: 8px; pointer-events: none; font: 600 12px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+  .pill { height: 26px; display: flex; align-items: center; padding: 0 12px; border-radius: 99px; border: 1px solid rgba(255,255,255,.1); background: rgba(8,20,39,.85); color: #a5f3fc; white-space: nowrap; }
+  .pill.t { font-size: 14px; font-weight: 700; color: #cffafe; border-color: rgba(103,232,249,.3); position: relative; overflow: hidden; }
+  .pill.t i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; transform-origin: left; background: linear-gradient(to right, #22d3ee, #3b82f6); }
+  .pill.t.urgent { color: #fecdd3; border-color: rgba(251,113,133,.6); } .pill.t.urgent i { background: linear-gradient(to right, #f43f5e, #fb923c); }
+  .pill.b { color: #cbd5e1; } .pill[hidden] { display: none; }
+  .mute { position: absolute; right: 12px; top: 10px; width: 26px; height: 26px; border-radius: 50%; background: rgba(8,20,39,.85); border: 1px solid rgba(255,255,255,.1); }
+  .rmnote { position: absolute; left: 0; right: 0; top: 14px; text-align: center; font: 600 11px ui-monospace, monospace; letter-spacing: .1em; color: #7dd3fc; }
+  nav { display: flex; gap: 10px; font: 13px ui-monospace, monospace; }
+  nav a { color: #7dd3fc; padding: 6px 10px; border: 1px solid rgba(125,211,252,.3); border-radius: 8px; text-decoration: none; }
+  nav a.on { background: rgba(125,211,252,.15); color: #fff; }
+  .bare nav, .bare p { display: none; }
+  p { font: 13px/1.5 ui-monospace, monospace; color: #94a3b8; max-width: 560px; text-align: center; margin: 0; }
+</style>
+</head>
+<body>
+<div id="card">
+  <canvas id="c"></canvas>
+  <div class="fade l"></div><div class="fade r"></div>
+  <div class="band"></div>
+  <div class="title"><small>I constantly try to improve</small><b>My tech stack</b></div>
+  <div class="more">See my stack →</div>
+  <div class="pills"><div class="pill s" id="ps" hidden></div><div class="pill t" id="pt" hidden><span id="ptt"></span><i id="ptb"></i></div><div class="pill b" id="pb" hidden></div></div>
+  <div class="mute"></div>
+</div>
+<nav id="nav"></nav>
+<p>Click the dino to catch it (the first catch starts a 30 second round). This is a scripted stand-in for the real game, only to feel the effects.</p>
+<script>
+const Q = new URLSearchParams(location.search)
+const FX = Q.get('fx') || 'weight'
+const WEIGHT = FX === 'weight' || FX === 'both', ARENA = FX === 'arena' || FX === 'both'
+const PW = +(Q.get('w') || 642), PH = +(Q.get('h') || 404)
+const RM = Q.get('rm') === '1'
+if (Q.get('bare') === '1') document.body.classList.add('bare')
+const card = document.getElementById('card'); card.style.width = PW + 'px'; card.style.height = PH + 'px'
+if (PW < 400) card.classList.add('small')
+const nav = document.getElementById('nav')
+for (const [m, label] of [['off', 'today'], ['weight', '1: weight'], ['arena', '2: arena'], ['both', 'both']]) {
+  const a = document.createElement('a'); a.textContent = label; const q = new URLSearchParams(Q); q.set('fx', m); a.href = '?' + q; if (m === FX) a.className = 'on'; nav.append(a)
+}
+let seed = 7
+const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+
+// ---- copied from components/features/dino/sprite.ts (sizes must be true)
+const BODY = ['.......#.#.#....', '......#######...', '.....##########.', '.....###ew######', '.....###ee######', '.....##########.', '#....######.....', '#...#########...', '##.##########...', '###########.#...', '.##########.....', '..########......']
+const SCARED = ['.......#.#.#....', '......#######...', '.....##########.', '.....##eew######', '.....##eee######', '.....###########', '#....#####.##...', '#...########.#..', '##.##########...', '###########.....', '.##########.....', '..########......']
+const LEGS = { stepA: ['...##....##.....', '...#......##....'], stepB: ['....##..##......', '.....##..#......'], tucked: ['...##...##......', '................'], dangling: ['...#......#.....', '..#........#....'] }
+const FRAMES = { stepA: [...BODY, ...LEGS.stepA], stepB: [...BODY, ...LEGS.stepB], hop: [...BODY, ...LEGS.tucked], fall: [...SCARED, ...LEGS.dangling] }
+// Squash and stretch ON the pixel grid: drop or repeat one sprite row.
+const SQUASH = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13], STRETCH = [0, 1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 10, 11, 12, 13]
+const PX = 2, DW = 32, DH = 28, SPEED = 140, GRAVITY = 1800
+const GLY = { A: ['.#.', '#.#', '###', '#.#', '#.#'], C: ['.##', '#..', '#..', '#..', '.##'], E: ['###', '#..', '##.', '#..', '###'], F: ['###', '#..', '##.', '#..', '#..'], G: ['.##', '#..', '#.#', '#.#', '.##'], H: ['#.#', '#.#', '###', '#.#', '#.#'], I: ['###', '.#.', '.#.', '.#.', '###'], M: ['#...#', '##.##', '#.#.#', '#...#', '#...#'], N: ['#..#', '##.#', '#.##', '#..#', '#..#'], O: ['###', '#.#', '#.#', '#.#', '###'], R: ['###', '#.#', '##.', '#.#', '#.#'], T: ['###', '.#.', '.#.', '.#.', '.#.'], U: ['#.#', '#.#', '#.#', '#.#', '###'], W: ['#...#', '#...#', '#.#.#', '#.#.#', '.#.#.'], Y: ['#.#', '#.#', '.#.', '.#.', '.#.'], B: ['##.', '#.#', '##.', '#.#', '##.'], S: ['.##', '#..', '.#.', '..#', '##.'],
+  '!': ['#', '#', '#', '.', '#'], '?': ['###', '..#', '.##', '...', '.#.'], ' ': ['.', '.', '.', '.', '.'],
+  // new for the effects (the game's font has no digits today)
+  '+': ['...', '.#.', '###', '.#.', '...'], 0: ['###', '#.#', '#.#', '#.#', '###'], 1: ['.#.', '##.', '.#.', '.#.', '###'], 2: ['##.', '..#', '.#.', '#..', '###'], 3: ['##.', '..#', '.#.', '..#', '##.'], 4: ['#.#', '#.#', '###', '..#', '..#'], 5: ['###', '#..', '##.', '..#', '##.'], 6: ['.##', '#..', '###', '#.#', '###'], 7: ['###', '..#', '.#.', '.#.', '.#.'], 8: ['###', '#.#', '###', '#.#', '###'], 9: ['###', '#.#', '###', '..#', '##.'] }
+const WORDS = ['RAWR!', 'OUCH!', 'GOT ME!', 'NO FAIR!', 'AGAIN?!', 'HEY!']
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d')
+const DPR = Math.min(window.devicePixelRatio || 1, 2); cv.width = PW * DPR; cv.height = PH * DPR
+const snap = (v) => Math.round(v / PX) * PX
+
+// ---- mock marquee rows (the real ones are DOM; the game only measures them)
+const TILE_W = 208, TILE_H = 96, GAP = 40
+const NAMES = [['Piper', 'Hugging Face', 'Claude Code', 'whisper.cpp', 'Gemini'], ['Next.js', 'React', 'TypeScript', 'Tailwind', 'Figma']]
+const DOTS = ['#94a3b8', '#facc15', '#fb923c', '#cbd5e1', '#60a5fa']
+const BASE = PW < 400 ? 310 : 334
+const rowsDef = [{ y: PH - BASE, v: 26 }, { y: PH - BASE + 132, v: -26 }].map((r, k) => ({ ...r, k, period: (TILE_W + GAP) * 5, off: k * 90, delta: 0 }))
+const spans = (row) => { const out = []; for (let m = -1; m <= Math.ceil(PW / row.period) + 1; m++) for (let i = 0; i < 5; i++) { const l = row.off + m * row.period + i * (TILE_W + GAP); out.push([l, l + TILE_W, i]) } return out }
+const support = (foot, sp) => sp.find(([a, b]) => foot >= a && foot <= b)
+
+// ---- the stand-in dino
+let T = 0, x = PW * 0.3, y = -DH, vy = 0, dir = 1, level = -1, mode = 'fall', frame = 'fall', walked = 0, hops = 0
+let hop = { t: 0, T: 0, h: 0, floor: 0, vx: 0 }, climb = { t: 0, from: 0, to: 0, h: 0, vx: 0 }, flip = { t: 0, floor: 0 }, angle = 0, dash = 0, carry = 0
+let color = '#cfdbe9', hue = 210, roarLeft = 0, roarWord = 0, reaction = 0
+let roundLeft = +(Q.get('left') || 0), catches = +(Q.get('catches') || 0), resultLeft = 0, best = 9, pace = 1
+if (roundLeft) pace = Math.min(1 + catches * 0.06, 2.2)
+const events = {}
+// ---- effects state (everything lands on the 2px sprite grid)
+const parts = [], glows = [], texts = [], trail = []
+let squash = 0, stretch = 0, flash = 0, borderFlash = 0, trailTick = 0, arena = roundLeft ? 1 : 0, timeUp = 0, confetti = false
+const stars = Array.from({ length: 46 }, () => ({ x: rnd() * PW, y: 44 + rnd() * (PH - 150), z: rnd() < 0.4 ? 2 : 1, tw: rnd() * 6 }))
+const emit = (name) => {
+  events[name] = (events[name] || 0) + 1
+  const foot = x + DW / 2
+  if (WEIGHT) {
+    if (name === 'step' && mode === 'walk') parts.push({ x: foot - dir * 10, y: y - 2, vx: -dir * 30, vy: -22, life: 0.24, max: 0.24, c: '#9fb6cf' })
+    if (name === 'hop') { stretch = 0.09; for (let i = 0; i < 3; i++) parts.push({ x: foot - dir * 8, y: y - 2, vx: -dir * (40 + 40 * rnd()), vy: -30 * rnd(), life: 0.26, max: 0.26, c: '#9fb6cf' }) }
+    if (name === 'hopland' || name === 'climbland') { squash = 0.09; puff(foot, 5, 70); glows.push({ x: foot, y, w: 44, life: 0.32, max: 0.32 }) }
+    if (name === 'land') { squash = 0.13; flash = 0.05; puff(foot, 10, 120); glows.push({ x: foot, y, w: 84, life: 0.5, max: 0.5 }) }
+    if (name === 'catch') { flash = 0.07; burst(x + DW / 2, y - DH / 2); const side = y - DH - 8 < 64; texts.push({ s: '+1', x: x + DW / 2 - (side ? dir * 52 : 0), y: side ? y - 24 : y - DH - 8, life: 0.55, max: 0.55, c: color }) }
+    if (name === 'turn') puff(foot, 4, 90)
+  }
+  if (ARENA) {
+    if (name === 'catch') borderFlash = 0.14
+    if (name === 'end') { timeUp = 2.4; confetti = catches > best; if (confetti) for (let i = 0; i < 70; i++) parts.push({ x: PW * (0.15 + 0.7 * rnd()), y: 40 + 40 * rnd(), vx: (rnd() - 0.5) * 120, vy: -60 - 120 * rnd(), g: 520, life: 1.6, max: 1.6, big: true, c: ['#f87171', '#fb923c', '#facc15', '#4ade80', '#22d3ee', '#818cf8', '#e879f9'][i % 7] }) }
+  }
+}
+const puff = (fx, n, sp) => { for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1; parts.push({ x: fx + s * 6, y: y - 2, vx: s * (sp * (0.4 + 0.6 * rnd())), vy: -50 * rnd(), g: 260, life: 0.22 + 0.16 * rnd(), max: 0.38, c: '#b8cbe0' }) } }
+const burst = (bx, by) => { for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; parts.push({ x: bx + Math.cos(a) * 16, y: by + Math.sin(a) * 14, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, life: 0.2, max: 0.2, c: '#ffffff', big: true }) } }
+
+function catchIt() {
+  if (mode === 'away') return
+  roarWord = (roarWord + 1) % WORDS.length; roarLeft = 1.1
+  if (roundLeft > 0) catches++; else { roundLeft = 30; catches = 1; resultLeft = 0 }
+  pace = Math.min(1 + catches * 0.06, 2.2)
+  hue = (hue + 97 + ((catches * 53) % 140)) % 360; color = `hsl(${hue.toFixed(0)} 85% 70%)`
+  emit('catch')
+  if (mode !== 'walk') return
+  const r = ['flip', 'dash', 'fall', 'leap'][reaction++ % 4]
+  if (r === 'flip') { flip = { t: 0, floor: y, h: Math.max(0, Math.min(44, y - DH - 46)) }; mode = 'flip' }
+  else if (r === 'fall') { mode = 'fall'; vy = -90; carry = 0 }
+  else if (r === 'leap' && level === 1) startClimb()
+  else { dir = -dir; dash = 0.7; emit('turn') }
+}
+function startClimb() {
+  const to = rowsDef[0].y, from = y, foot = x + DW / 2, row = rowsDef[0]
+  let spot = foot + dir * SPEED * 0.45, bestD = 1e9
+  for (const [a, b] of spans(row)) { const s = Math.min(Math.max(spot, a + 8 + row.v * 0.5), b - 8 + row.v * 0.5); if (Math.abs(s - spot) < bestD) { bestD = Math.abs(s - spot); var pick = s } }
+  climb = { t: 0, from, to, h: (from - to) * 0.45 + 10, vx: (pick - foot) / 0.5 }; mode = 'climb'
+}
+const clicks = (Q.get('clicks') || '').split(',').filter(Boolean).map(Number)
+
+function step(dt) {
+  T += dt
+  while (clicks.length && T >= clicks[0]) { clicks.shift(); catchIt() }
+  if (roundLeft > 0) { roundLeft -= dt; if (roundLeft <= 0) { roundLeft = 0; resultLeft = 5; pace = 1; emit('end'); if (catches > best) best = catches } } else if (resultLeft > 0) resultLeft -= dt
+  for (const r of rowsDef) { r.delta = r.v * dt; r.off = (((r.off + r.delta) % r.period) + r.period) % r.period }
+  const row = rowsDef[level], sp = row ? spans(row) : null
+  if (row && (mode === 'walk' || mode === 'hop' || mode === 'drop' || mode === 'flip')) x += row.delta
+  const foot = x + DW / 2
+  if (mode === 'walk' && row) {
+    const speed = SPEED * pace * (dash > 0 ? 3 : 1); dash = Math.max(0, dash - dt)
+    x += dir * speed * dt; walked += speed * dt
+    if (walked >= 12) { walked = 0; frame = frame === 'stepA' ? 'stepB' : 'stepA'; emit('step') }
+    if (frame !== 'stepA' && frame !== 'stepB') frame = 'stepA'
+    if (dir > 0 ? x + DW > PW * 0.82 : x < PW * 0.18) { dir = -dir; emit('turn') }
+    const under = support(x + DW / 2, sp)
+    if (!under) { mode = 'fall'; carry = row.v; vy = 0 }
+    else {
+      const edge = dir > 0 ? under[1] : under[0], ahead = (edge - (x + DW / 2)) * dir
+      if (ahead >= 0 && ahead < Math.max(5, (speed + 40) * dt + 1)) {
+        hops++
+        if (hops % 3 === 0 && level === 0) { hop = { t: 0, T: 0.24, h: 10, floor: y, vx: (dir * (GAP * 0.5 + ahead)) / 0.24 }; mode = 'drop'; carry = row.v; emit('hop') }
+        else if (hops % 3 === 0 && level === 1) { startClimb(); emit('hop') }
+        else { const reach = GAP + 20, HT = Math.min(Math.max(reach / (SPEED * 1.4), 0.26), 0.6); hop = { t: 0, T: HT, h: 8 + GAP * 0.4, floor: y, vx: (dir * reach) / HT }; mode = 'hop'; emit('hop') }
+      }
+    }
+  } else if (mode === 'hop' || mode === 'drop') {
+    hop.t += dt; const p = Math.min(hop.t / hop.T, 1); x += hop.vx * dt; y = hop.floor - hop.h * 4 * p * (1 - p); frame = 'hop'
+    if (p >= 1) { y = hop.floor; if (mode === 'hop' && support(x + DW / 2, sp)) { mode = 'walk'; frame = 'stepA'; emit('hopland') } else { mode = 'fall'; vy = 0 } }
+  } else if (mode === 'climb') {
+    climb.t += dt; const p = Math.min(climb.t / 0.5, 1); x += climb.vx * dt; y = climb.from + (climb.to - climb.from) * p - climb.h * 4 * p * (1 - p); frame = 'hop'
+    if (p >= 1) { level = 0; y = rowsDef[0].y; mode = 'walk'; frame = 'stepA'; emit('climbland') }
+  } else if (mode === 'flip') {
+    flip.t += dt; const p = Math.min(flip.t / 0.7, 1); y = flip.floor - flip.h * 4 * p * (1 - p); angle = -360 * (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p)); frame = 'hop'
+    if (p >= 1) { y = flip.floor; angle = 0; mode = 'walk'; frame = 'stepA'; emit('hopland') }
+  } else if (mode === 'fall') {
+    frame = 'fall'; vy += GRAVITY * dt; y += vy * dt; x += carry * dt
+    const target = rowsDef[level + 1]
+    if (target && y >= target.y) {
+      level++; if (level > 0) dir = -dir
+      const tsp = spans(target), f = x + DW / 2
+      if (!support(f, tsp)) { let bd = 1e9; for (const [a, b] of tsp) { const d = f < a ? a + 2 - f : f > b ? b - 2 - f : 0; if (Math.abs(d) < Math.abs(bd)) bd = d } x += bd }
+      y = target.y; vy = 0; mode = 'walk'; frame = 'stepA'; emit('land')
+    } else if (!target && y > PH + DH) { level = -1; x = PW * (0.3 + 0.3 * rnd()); y = -DH; vy = 0; carry = 0; dir = 1 }
+  }
+  if (roarLeft > 0) roarLeft -= dt
+  // effects
+  squash = Math.max(0, squash - dt); stretch = Math.max(0, stretch - dt); flash = Math.max(0, flash - dt); borderFlash = Math.max(0, borderFlash - dt); timeUp = Math.max(0, timeUp - dt)
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.life <= 0) parts.splice(i, 1) }
+  for (const list of [glows, texts]) for (let i = list.length - 1; i >= 0; i--) { list[i].life -= dt; if (list[i].life <= 0) list.splice(i, 1) }
+  for (const t of texts) t.y -= 34 * dt
+  const want = ARENA && roundLeft > 0 ? 1 : 0; arena += Math.sign(want - arena) * Math.min(Math.abs(want - arena), dt * 2.5)
+  trailTick -= dt
+  if (trailTick <= 0) { trailTick = 0.045; trail.unshift({ x, y, frame, dir, angle }); trail.length = Math.min(trail.length, 5) }
+}
+
+function sprite(rows, px, py, d, fill, map, alpha) {
+  const list = map || rows.map((_, i) => i), top = py - list.length * PX
+  ctx.globalAlpha = alpha == null ? 1 : alpha
+  list.forEach((src, r) => { const row = rows[src]; for (let c = 0; c < 16; c++) { const ch = row[c]; if (ch === '.') continue; ctx.fillStyle = fill === 'flash' ? '#fff' : ch === '#' ? fill : alpha != null ? fill : ch === 'e' ? '#081427' : '#fff'; ctx.fillRect(px + (d > 0 ? c : 15 - c) * PX, top + r * PX, PX, PX) } })
+  ctx.globalAlpha = 1
+}
+function word(s, px, py, size, ink, bg) {
+  const gl = s.split('').map((ch) => GLY[ch] || GLY[' ']); const w = gl.reduce((a, g2) => a + g2[0].length + 1, -1)
+  let cx = px - (w * size) / 2
+  if (bg) { ctx.fillStyle = bg; ctx.fillRect(cx - 3 * size, py - 2 * size, (w + 6) * size, 9 * size); ctx.fillRect(cx - 2 * size, py - 3 * size, (w + 4) * size, 11 * size) }
+  ctx.fillStyle = ink
+  for (const g2 of gl) { g2.forEach((row, r) => { for (let c = 0; c < row.length; c++) if (row[c] === '#') ctx.fillRect(cx + c * size, py + r * size, size, size) }); cx += (g2[0].length + 1) * size }
+  return w * size
+}
+const rr = (x0, y0, w, h, r) => { ctx.beginPath(); ctx.roundRect(x0, y0, w, h, r) }
+
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, PW, PH); ctx.imageSmoothingEnabled = false
+  const urgent = roundLeft > 0 && roundLeft <= 5
+  // ARENA: pixel stars behind the tiles, two depths
+  if (arena > 0) for (const s of stars) {
+    const sx = snap((((s.x - T * 9 * s.z) % PW) + PW) % PW), on = Math.sin(T * 3 + s.tw) > -0.6
+    if (!on) continue
+    ctx.fillStyle = borderFlash > 0 ? color : urgent ? '#fb7185' : s.z === 2 ? '#a5f3fc' : '#38bdf8'
+    ctx.globalAlpha = arena * (s.z === 2 ? 0.75 : 0.4); ctx.fillRect(sx, snap(s.y), PX * (s.z === 2 ? 1.5 : 1), PX * (s.z === 2 ? 1.5 : 1))
+  }
+  ctx.globalAlpha = 1
+  // tiles
+  for (const r of rowsDef) for (const [a, , i] of spans(r)) {
+    if (a > PW || a + TILE_W < 0) continue
+    ctx.globalAlpha = 1 - 0.42 * arena
+    rr(a, r.y, TILE_W, TILE_H, 12); ctx.fillStyle = 'rgba(255,255,255,.045)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 1; ctx.stroke()
+    const name = NAMES[r.k][i]; ctx.font = '600 20px Inter, sans-serif'; const tw = ctx.measureText(name).width, sx = a + (TILE_W - tw - 32) / 2
+    ctx.fillStyle = DOTS[(i + r.k * 2) % 5]; ctx.beginPath(); ctx.arc(sx + 12, r.y + TILE_H / 2, 12, 0, 7); ctx.fill()
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(name, sx + 32, r.y + TILE_H / 2 + 1)
+  }
+  ctx.globalAlpha = 1
+  if (RM) return
+  // WEIGHT: the tile edge lights where it lands (the site's lit cell)
+  for (const g2 of glows) { const q = Math.ceil((g2.life / g2.max) * 3) / 3; ctx.fillStyle = `rgba(103,232,249,${0.85 * q})`; ctx.fillRect(snap(g2.x - (g2.w * q) / 2), snap(g2.y), snap(g2.w * q), PX); ctx.fillStyle = `rgba(34,211,238,${0.25 * q})`; ctx.fillRect(snap(g2.x - (g2.w * q) / 2 - 4), snap(g2.y) + PX, snap(g2.w * q + 8), PX * 2) }
+  const floor = mode === 'flip' ? flip.floor : mode === 'hop' || mode === 'drop' ? hop.floor : mode === 'walk' ? y : null
+  if (WEIGHT && floor != null) { const up = floor - y, w = snap(Math.max(8, 22 - up * 0.35)); ctx.fillStyle = `rgba(4,12,26,${up > 2 ? 0.35 : 0.55})`; ctx.fillRect(snap(x + DW / 2 - w / 2), snap(floor), w, PX) }
+  // ARENA: afterimages, more of them the faster it goes
+  if (arena > 0 && mode !== 'away') { const n = Math.round(Math.min(4, (pace - 1) * 4.2)); for (let i = n; i >= 1; i--) { const g2 = trail[i]; if (g2) sprite(FRAMES[g2.frame], snap(g2.x), snap(g2.y), g2.dir, color, null, [0, 0.34, 0.22, 0.13, 0.07][i] * arena) } }
+  // the dino
+  const map = WEIGHT && squash > 0 ? SQUASH : WEIGHT && stretch > 0 ? STRETCH : null
+  const dx = WEIGHT || ARENA ? snap(x) : x, dy = WEIGHT || ARENA ? snap(y) : y
+  if (angle) { ctx.save(); ctx.translate(dx + DW / 2, dy - DH / 2); ctx.rotate((angle * Math.PI) / 180); sprite(FRAMES[frame], -DW / 2, DH / 2, dir, flash > 0 ? 'flash' : color); ctx.restore() }
+  else sprite(FRAMES[frame], dx, dy, dir, flash > 0 ? 'flash' : color, map)
+  // particles, on the grid, fading in steps
+  for (const p of parts) { const q = Math.ceil((p.life / p.max) * 3) / 3; ctx.globalAlpha = q; ctx.fillStyle = p.c; const sz = p.big ? PX * 2 : PX; ctx.fillRect(snap(p.x), snap(p.y), sz, sz) }
+  ctx.globalAlpha = 1
+  for (const t of texts) { ctx.globalAlpha = Math.ceil((t.life / t.max) * 3) / 3; word(t.s, snap(t.x), snap(t.y), 3, t.c) }
+  ctx.globalAlpha = 1
+  if (roarLeft > 0) { const s = WORDS[roarWord], right = dir > 0, bx = right ? x + DW + 44 : x - 44; word(s, snap(bx + (right ? 1 : -1) * s.length * 4), snap(Math.max((floor ?? y) - DH - 10, 52)), 3, '#081427', '#f8fafc') }
+  // ARENA: the last five seconds, and the end of the round
+  if (arena > 0 && urgent) { const on = roundLeft % 1 > 0.5; ctx.fillStyle = `rgba(244,63,94,${on ? 0.42 : 0.16})`; const lo = rowsDef[1].y + TILE_H + 6; for (let k = 0; k < 2; k++) for (let px = (k % 2) * 4; px < PW; px += 8) { ctx.fillRect(px, 44 + k * 4, 4, 4); ctx.fillRect(px, lo + k * 4, 4, 4) } }
+  if (ARENA && timeUp > 0) { const q = Math.min(1, (2.4 - timeUp) * 8), size = PW < 400 ? 6 : 10; ctx.globalAlpha = Math.min(1, timeUp * 3); word('TIME!', PW / 2, snap(PH * 0.36 - (1 - q) * 20), size, confetti ? '#fde68a' : '#e0f2fe') ; ctx.globalAlpha = 1 }
+  if (ARENA && borderFlash > 0) { ctx.strokeStyle = color; ctx.lineWidth = 4; rr(2, 2, PW - 4, PH - 4, 22); ctx.stroke() }
+  inset(floor)
+}
+function inset(floor) {
+  if (Q.get('inset') !== '1') return
+  // A 3x magnifier on its own layer above the card's overlays (boards only).
+  const sw = 84, sh = 60
+  let z = document.getElementById('zoom')
+  if (!z) {
+    z = document.createElement('canvas'); z.id = 'zoom'; z.width = sw * DPR; z.height = sh * DPR
+    Object.assign(z.style, { position: 'absolute', inset: 'auto 10px 10px auto', width: sw * 3 + 'px', height: sh * 3 + 'px', border: '2px solid #7dd3fc', borderRadius: '6px', background: '#0d304c', imageRendering: 'pixelated', zIndex: 9 })
+    card.append(z)
+    const tag = document.createElement('div'); tag.textContent = '3x'
+    Object.assign(tag.style, { position: 'absolute', right: sw * 3 - 16 + 'px', bottom: sh * 3 + 14 + 'px', font: '700 10px ui-monospace,monospace', color: '#081427', background: '#7dd3fc', padding: '3px 7px', borderRadius: '4px 4px 0 0', zIndex: 9 })
+    card.append(tag)
+  }
+  const zx = Math.max(0, Math.min(PW - sw, x + DW / 2 - sw / 2)), zy = Math.max(0, Math.min(PH - sh, (floor ?? y) - sh + 14))
+  const zc = z.getContext('2d'); zc.clearRect(0, 0, z.width, z.height); zc.drawImage(cv, zx * DPR, zy * DPR, sw * DPR, sh * DPR, 0, 0, z.width, z.height)
+  ctx.strokeStyle = 'rgba(125,211,252,.8)'; ctx.lineWidth = 1; ctx.strokeRect(zx + 0.5, zy + 0.5, sw, sh)
+}
+const ps = document.getElementById('ps'), pt = document.getElementById('pt'), pb = document.getElementById('pb'), ptt = document.getElementById('ptt'), ptb = document.getElementById('ptb')
+function pills() {
+  const playing = roundLeft > 0 || resultLeft > 0
+  ps.hidden = pb.hidden = !playing; pt.hidden = !(roundLeft > 0)
+  ps.textContent = roundLeft > 0 ? `Catches ${catches}` : `Time! ${catches} catches` + (catches >= best && resultLeft > 0 ? ' · New best!' : '')
+  ptt.textContent = `0:${String(Math.ceil(roundLeft)).padStart(2, '0')}`; ptb.style.transform = `scaleX(${Math.max(0, roundLeft / 30)})`
+  pt.classList.toggle('urgent', roundLeft > 0 && roundLeft <= 5); pb.textContent = `Best ${Math.max(best, catches)}`
+}
+card.addEventListener('pointerdown', (e) => { const r = card.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; if (mx > x - 14 && mx < x + DW + 14 && my > y - DH - 14 && my < y + 14) catchIt() })
+
+if (RM) { const n = document.createElement('div'); n.className = 'rmnote'; n.textContent = 'REDUCED MOTION: NO GAME LOADS (AS TODAY)'; card.append(n); document.fonts.ready.then(render) }
+else if (Q.has('at') || Q.has('t')) {
+  const [name, k, plus] = (Q.get('at') || '').split(':')
+  const limit = Q.has('t') ? +Q.get('t') : 90
+  while (T < limit && !(name && (events[name] || 0) >= +k)) step(1 / 120)
+  if (name) { const until = T + +(plus || 0); while (T < until) step(1 / 120) }
+  document.fonts.ready.then(() => { render(); pills() })
+} else { let last = 0; const loop = (now) => { requestAnimationFrame(loop); const dt = Math.min((now - last) / 1000 || 0, 0.05); last = now; if (document.hidden) return; step(dt); render(); pills() }; requestAnimationFrame(loop) }
+</script>
+</body>
+</html>

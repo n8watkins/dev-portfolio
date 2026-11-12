@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map feel test (stage 1 sketch, not site code)</title>
+<!--
+  Throwaway stage 1 sketch. Never becomes site code.
+  Query: ?mode=rings|arcs|you  w=450 h=404  rm=1 (reduced motion still)
+         t=6.5 (freeze at that second)  tap=lon,lat,at (a tap at second `at`)
+         bare=1 (card only, for the boards)  you=Austin
+-->
+<style>
+  @font-face { font-family: Inter; src: url(../../app/fonts/inter-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; }
+  html, body { margin: 0; background: #0a1020; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
+  body:not(.bare) { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+  #card { position: relative; overflow: hidden; border-radius: 24px; border: 1px solid rgba(255,255,255,.2);
+    background: linear-gradient(135deg, #0c3a5c 0%, #0b1b36 38%, #0a1428 100%); user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: crosshair; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .band { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; pointer-events: none;
+    background: linear-gradient(to top, #0d304c 22%, rgba(13,48,76,.7) 42%, rgba(13,48,76,0) 78%); }
+  .title { position: absolute; left: 22px; bottom: 30px; font-weight: 700; font-size: 34px; letter-spacing: -0.01em; color: #e5e7eb; pointer-events: none; }
+  .small .title { font-size: 24px; left: 20px; bottom: 26px; }
+  .cap { position: absolute; left: 22px; top: 18px; font: 600 11px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .16em; color: #7dd3fc; pointer-events: none; white-space: nowrap; }
+  .cap b { color: #e0f2fe; font-weight: 700; }
+  .small .cap { left: 20px; font-size: 10px; }
+  .pin { position: absolute; width: 36px; height: 36px; margin: -50px 0 0 -40px; pointer-events: none; transition: transform .5s cubic-bezier(.2,.9,.3,1.4); }
+  .pin.lift { transform: translateY(-5px) scale(1.1); }
+  .pin i { position: absolute; inset: 0; border-radius: 50%; background: #012485 url(../../public/hero/portrait.jpg) center 18% / cover; box-shadow: 0 0 0 2px #7dd3fc, 0 0 18px 2px rgba(34,211,238,.55), 0 6px 14px rgba(0,0,0,.5); }
+  
+  .chip { position: absolute; font: 600 12px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; padding: 7px 9px; border-radius: 7px; white-space: nowrap; pointer-events: none;
+    color: #e0f2fe; background: rgba(3,37,108,.92); border: 1px solid rgba(125,211,252,.45); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  .tag { position: absolute; font: 600 11px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; padding: 5px 7px; border-radius: 6px; white-space: nowrap; pointer-events: none;
+    color: #cffafe; background: rgba(8,20,39,.88); border: 1px solid rgba(34,211,238,.4); transform: translate(10px, -50%); opacity: 0; transition: opacity .25s; }
+  .tag.left { transform: translate(calc(-100% - 10px), -50%); }
+  .tag.on { opacity: 1; }
+  .tag.you { color: #fff; border-color: #e0f2fe; background: rgba(3,37,108,.95); }
+  .tag em { font-style: normal; color: #7dd3fc; }
+  .touch { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); background: rgba(255,255,255,.18); pointer-events: none; display: none; }
+  nav { display: flex; gap: 10px; font: 13px ui-monospace, monospace; }
+  nav a { color: #7dd3fc; padding: 6px 10px; border: 1px solid rgba(125,211,252,.3); border-radius: 8px; text-decoration: none; }
+  nav a.on { background: rgba(125,211,252,.15); color: #fff; }
+  .bare nav, .bare p { display: none; }
+  p { font: 13px/1.5 ui-monospace, monospace; color: #94a3b8; max-width: 520px; text-align: center; margin: 0; }
+</style>
+</head>
+<body>
+<div id="card">
+  <canvas id="c"></canvas>
+  <div class="band"></div>
+  <div class="cap" id="cap"></div>
+  <div class="pin" id="pin"><i></i></div>
+  <div class="chip" id="chip">Los Angeles, CA</div>
+  <div id="tags"></div>
+  <div class="touch" id="touch"></div>
+  <div class="title">Ready to relocate</div>
+</div>
+<nav id="nav"></nav>
+<p id="hint"></p>
+<script src="geo-sketch.js"></script>
+<script>
+const Q = new URLSearchParams(location.search)
+const MODE = Q.get('mode') || 'arcs'
+const W = +(Q.get('w') || 450), H = +(Q.get('h') || 404)
+const RM = Q.get('rm') === '1'
+const FREEZE = Q.has('t') ? +Q.get('t') : null
+const TAP = Q.get('tap') ? Q.get('tap').split(',').map(Number) : null
+const YOU = Q.get('you') || 'Austin'
+if (Q.get('bare') === '1') document.body.classList.add('bare')
+const card = document.getElementById('card')
+card.style.width = W + 'px'; card.style.height = H + 'px'
+if (W < 400) card.classList.add('small')
+const nav = document.getElementById('nav')
+for (const [m, label] of [['rings', 'A: range rings'], ['arcs', 'B: one place at a time'], ['you', 'C: to you']]) {
+  const a = document.createElement('a'); a.textContent = label
+  const q = new URLSearchParams(Q); q.set('mode', m); a.href = '?' + q; if (m === MODE) a.className = 'on'; nav.append(a)
+}
+document.getElementById('hint').textContent = 'Tap or click anywhere on the card. Add &rm=1 for the reduced-motion still, &w=358&h=380 for the phone card.'
+
+// ---- seeded random, so a frozen frame is the same every time
+let seed = 20261111
+const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+
+// ---- Albers equal-area conic (the usual US one). Output in Earth radii.
+const rad = Math.PI / 180
+const p1 = 29.5 * rad, p2 = 45.5 * rad, l0 = -96 * rad, f0 = 37.5 * rad
+const n = (Math.sin(p1) + Math.sin(p2)) / 2, C = Math.cos(p1) ** 2 + 2 * n * Math.sin(p1)
+const rho0 = Math.sqrt(C - 2 * n * Math.sin(f0)) / n
+const albers = ([lon, lat]) => { const rho = Math.sqrt(C - 2 * n * Math.sin(lat * rad)) / n, th = n * (lon * rad - l0); return [rho * Math.sin(th), -(rho0 - rho * Math.cos(th))] }
+const miles = (a, b) => { const dla = (b[1] - a[1]) * rad, dlo = (b[0] - a[0]) * rad; const h = Math.sin(dla / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dlo / 2) ** 2; return 3959 * 2 * Math.asin(Math.sqrt(h)) }
+
+// ---- ONE layout for every card size: fit the lower 48 to the card's width
+// (or its height on a very wide card) and centre it in the room above the title.
+const G = window.GEO
+let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9
+for (const s of G.states) for (const r of s.r) for (const pt of r) { const [x, y] = albers(pt); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
+const region = { top: 40, bottom: H - Math.round(H * 0.24) }
+const PADL = Math.round(W * 0.1), PADR = Math.round(W * 0.03) // room for the pin over the Pacific
+const scale = Math.min((W - PADL - PADR) / (x1 - x0), (region.bottom - region.top) / (y1 - y0))
+const ox = PADL + (W - PADL - PADR - (x1 - x0) * scale) / 2 - x0 * scale
+const oy = (region.top + region.bottom) / 2 - ((y0 + y1) / 2) * scale
+const proj = (ll) => { const [x, y] = albers(ll); return [ox + x * scale, oy + y * scale] }
+const PX_MI = scale / 3959 // px per mile on the map
+const LA_LL = [-118.24, 34.05], LA = proj(LA_LL)
+
+// ---- the lit grid, shaped like the country
+const path = (rings) => { const p = new Path2D(); for (const r of rings) { r.forEach((pt, i) => { const [x, y] = proj(pt); i ? p.lineTo(x, y) : p.moveTo(x, y) }); p.closePath() } return p }
+const usPath = path(G.states.flatMap((s) => s.r)), nbPath = path(G.neighbours), lakePath = path(G.lakes)
+const cv = document.getElementById('c'), ctx = cv.getContext('2d')
+const DPR = Math.min(window.devicePixelRatio || 1, 2)
+cv.width = W * DPR; cv.height = H * DPR
+const g = Math.max(5, Math.min(9, Math.round(W / 64))) // cell pitch
+const cols = Math.ceil(W / g), rows = Math.ceil(H / g)
+const cells = []
+const cellAt = new Map()
+for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+  const cx = i * g + g / 2, cy = j * g + g / 2
+  if (ctx.isPointInPath(lakePath, cx, cy)) continue
+  const us = ctx.isPointInPath(usPath, cx, cy)
+  const nb = !us && ctx.isPointInPath(nbPath, cx, cy)
+  if (!us && !nb) continue
+  const c = { i, j, cx, cy, us, city: 0, heat: 0, hold: 0, tw: rnd(), d: Math.hypot(cx - LA[0], cy - LA[1]) / PX_MI }
+  cells.push(c); cellAt.set(i + ',' + j, c)
+}
+const nearestCell = (x, y) => { let best = null, bd = 1e9; for (const c of cells) { if (!c.us) continue; const d = (c.cx - x) ** 2 + (c.cy - y) ** 2; if (d < bd) { bd = d; best = c } } return best }
+const places = G.places.map((p) => { const xy = proj([p.lon, p.lat]); return { ...p, n: p.n.replace(/\s+/g, ' '), x: xy[0], y: xy[1], mi: miles(LA_LL, [p.lon, p.lat]), cell: nearestCell(xy[0], xy[1]) } })
+for (const p of places) p.cell.city = Math.max(p.cell.city, Math.max(0.3, Math.min(1, (Math.log10(p.pop) - 4.6) / 2.4)))
+// Places are data. Too near to be a relocation: left out of the arcs.
+const targets = places.filter((p) => p.mi > 250)
+const bag = (() => { let left = []; return () => { if (!left.length) { left = [...targets]; for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [left[i], left[j]] = [left[j], left[i]] } } return left.pop() } })()
+
+// ---- state
+let T = 0
+const rings = []           // mode A: {t0}
+const arcs = []            // modes B, C: {p, t0, tag, you}
+const FLIGHT = 1.25, TAG_FOR = 2.0, GHOSTS = 16
+let nextRing = 0.5, nextArc = MODE === 'you' ? 3.4 : 0.5, youDone = false, range = 0, lift = 0
+const tagsEl = document.getElementById('tags'), cap = document.getElementById('cap')
+const pin = document.getElementById('pin'), chip = document.getElementById('chip'), touch = document.getElementById('touch')
+pin.style.left = LA[0] + 'px'; pin.style.top = LA[1] + 'px'
+chip.style.left = Math.max(8, LA[0] - 52) + 'px'; chip.style.top = LA[1] + 13 + 'px'
+const fmt = (m) => Math.round(m / 10) * 10 >= 1000 ? (Math.round(m / 10) * 10).toLocaleString('en-US') : String(Math.round(m / 10) * 10)
+
+function launch(p, you) {
+  const a = { p, t0: T, you: !!you, el: document.createElement('div') }
+  a.el.className = 'tag' + (you ? ' you' : '')
+  a.el.innerHTML = (you ? '<em>you</em> · ' : '') + p.n + ' <em>· ' + fmt(p.mi) + ' mi</em>'
+  if (p.x > W * 0.58) a.el.classList.add('left')
+  a.el.style.left = p.x + 'px'; a.el.style.top = p.y + 'px'
+  tagsEl.append(a.el); arcs.push(a); lift = 0.6
+  // keep the tag inside the card, whichever side has the room
+  const tw = a.el.offsetWidth + 14
+  const fitsRight = p.x + tw <= W - 8, fitsLeft = p.x - tw >= 8
+  a.el.classList.toggle('left', !fitsRight && fitsLeft)
+  if (!fitsRight && !fitsLeft) { // neither side: sit under the point, clamped to the card
+    a.el.style.transform = 'translate(-50%, 12px)'
+    a.el.style.left = Math.max(tw / 2 + 2, Math.min(W - tw / 2 - 2, p.x)) + 'px'
+  }
+}
+function tapAt(x, y) {
+  if (MODE === 'rings') { rings.push({ t0: T }); lift = 0.6; return }
+  let best = targets[0], bd = 1e9
+  for (const p of targets) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = p } }
+  launch(best)
+  nextArc = T + 3.2
+}
+card.addEventListener('pointerdown', (e) => { const r = card.getBoundingClientRect(); tapAt(e.clientX - r.left, e.clientY - r.top) })
+let tapDone = false
+
+function step(dt) {
+  T += dt
+  lift = Math.max(0, lift - dt)
+  if (TAP && !tapDone && T >= TAP[2]) { tapDone = true; const [x, y] = proj(TAP); tapAt(x, y); touch.style.display = 'block'; touch.style.left = x + 'px'; touch.style.top = y + 'px' }
+  for (const c of cells) { c.heat = Math.max(0, c.heat - dt * 2.6); c.hold = Math.max(0, c.hold - dt * 0.45) }
+  if (MODE === 'rings') {
+    if (T >= nextRing) { rings.push({ t0: T }); nextRing = T + 4.8 }
+    range = 0
+    for (const r of rings) {
+      const front = (T - r.t0) * 760 // miles per second
+      if (front < 3100) range = Math.max(range, front)
+      for (const c of cells) { const d = Math.abs(c.d - front); if (d < 80) { c.heat = Math.max(c.heat, (1 - d / 80) ** 1.5 * (c.us ? 1 : 0.35)); if (c.city && c.us) c.hold = 1 } }
+    }
+    while (rings.length && T - rings[0].t0 > 5) rings.shift()
+  } else {
+    if (MODE === 'you' && !youDone && T >= 0.6) { youDone = true; launch(places.find((p) => p.n === YOU) || targets[0], true); }
+    if (T >= nextArc) { launch(bag()); nextArc = T + (MODE === 'you' ? 3.0 : 2.3) }
+    for (const a of arcs) { const u = (T - a.t0) / FLIGHT; if (u >= 1 && u < 1.2) { a.p.cell.heat = 1; a.p.cell.hold = 1 } }
+    const ghosts = arcs.filter((a) => !a.you)
+    while (ghosts.length > GHOSTS + 1) { const dead = ghosts.shift(); dead.el.remove(); arcs.splice(arcs.indexOf(dead), 1) }
+  }
+}
+
+const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u))
+function arcPoint(a, u) { // a bow that always lifts north, like a flight path
+  const [ax, ay] = LA, bx = a.p.x, by = a.p.y, len = Math.hypot(bx - ax, by - ay)
+  const mx = (ax + bx) / 2, my = (ay + by) / 2 - len * 0.24
+  const v = 1 - u
+  return [v * v * ax + 2 * v * u * mx + u * u * bx, v * v * ay + 2 * v * u * my + u * u * by]
+}
+function drawArc(a, upTo, alpha, width, head) {
+  const N = 28
+  for (let k = 0; k < N; k++) {
+    const u = (k / N) * upTo, u2 = ((k + 1) / N) * upTo
+    const [xa, ya] = arcPoint(a, u), [xb, yb] = arcPoint(a, u2)
+    ctx.strokeStyle = `rgba(103,232,249,${alpha * (head ? 0.25 + 0.75 * (k / N) : 1)})`
+    ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, yb); ctx.stroke()
+  }
+  if (head) { const [hx, hy] = arcPoint(a, upTo); ctx.fillStyle = '#fff'; ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(hx, hy, 2.6, 0, 7); ctx.fill(); ctx.shadowBlur = 0 }
+}
+
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0)
+  ctx.clearRect(0, 0, W, H)
+  // the site's grid, faint, under everything
+  ctx.strokeStyle = 'rgba(148,197,255,.045)'; ctx.lineWidth = 1
+  for (let x = 0.5; x < W; x += g * 4) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke() }
+  for (let y = 0.5; y < H; y += g * 4) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke() }
+  const s = g - 2
+  for (const c of cells) {
+    const tw = RM ? 0 : 0.05 * Math.sin(T * 0.9 + c.tw * 40)
+    let a = c.us ? 0.3 + tw : 0.06
+    let lit = Math.max(c.heat, c.city * (0.6 + 0.4 * c.hold) * (c.us ? 1 : 0))
+    if (RM && c.city) lit = c.city * 0.85
+    if (lit > 0.02) {
+      ctx.fillStyle = `rgba(34,211,238,${0.10 * lit})`; ctx.fillRect(c.cx - s / 2 - 2, c.cy - s / 2 - 2, s + 4, s + 4)
+      const w = Math.round(120 + 135 * lit)
+      ctx.fillStyle = `rgba(${Math.round(56 + 170 * lit)},${Math.round(189 + 60 * lit)},${Math.min(255, w + 128)},${Math.min(1, a + 0.75 * lit)})`
+    } else ctx.fillStyle = `rgba(56,189,248,${a})`
+    ctx.fillRect(c.cx - s / 2, c.cy - s / 2, s, s)
+  }
+  if (MODE === 'rings') {
+    const list = RM ? [700, 1500, 2300].map((m) => ({ m, a: 0.3 })) : rings.map((r) => { const m = (T - r.t0) * 760; return { m, a: Math.max(0, 0.42 * (1 - m / 3300)) } })
+    for (const r of list) { ctx.strokeStyle = `rgba(125,211,252,${r.a})`; ctx.lineWidth = 1.25; ctx.setLineDash(RM ? [3, 5] : []); ctx.beginPath(); ctx.arc(LA[0], LA[1], r.m * PX_MI, 0, 7); ctx.stroke() }
+    ctx.setLineDash([])
+    cap.innerHTML = 'LOS ANGELES → ' + (RM || !range || range > 2700 ? '<b>ANYWHERE</b>' : '<b>' + fmt(range) + ' MI</b>')
+  } else {
+    if (RM && !arcs.length) { // the still: a fan across the whole country
+      for (let k = 0; k < GHOSTS; k++) arcs.push({ p: bag(), t0: -99, still: true })
+      if (MODE === 'you') launch(places.find((p) => p.n === YOU) || targets[0], true)
+    }
+    for (const a of arcs) {
+      const u = (T - a.t0) / FLIGHT
+      if (a.still) { drawArc(a, 1, 0.3, 1.1, false); const c = a.p.cell; ctx.fillStyle = 'rgba(207,250,254,.9)'; ctx.fillRect(c.cx - s / 2, c.cy - s / 2, s, s) }
+      else if (RM || a.you && u >= 1) drawArc(a, 1, 0.9, 1.8, false)
+      else if (u < 1) drawArc(a, ease(Math.max(0, u)), 1, 2, true)
+      else drawArc(a, 1, Math.max(0.24, 0.9 - (u - 1) * 0.5), 1.2, false)
+      if (a.el) a.el.classList.toggle('on', RM ? a.you : a.you ? u >= 1 : u >= 0.95 && T - a.t0 < FLIGHT + TAG_FOR && (MODE !== 'you'))
+    }
+    cap.innerHTML = 'LOS ANGELES → <b>' + (MODE === 'you' ? 'WHEREVER YOU ARE' : 'ANYWHERE') + '</b>'
+  }
+  // Los Angeles: the brightest cell on the map
+  const pulse = RM ? 0.5 : 0.5 + 0.5 * Math.sin(T * 2.2)
+  ctx.fillStyle = `rgba(34,211,238,${0.16 + 0.14 * pulse})`; ctx.beginPath(); ctx.arc(LA[0], LA[1], 9 + 4 * pulse, 0, 7); ctx.fill()
+  ctx.strokeStyle = 'rgba(125,211,252,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(LA[0] - 10, LA[1] - 18); ctx.lineTo(LA[0], LA[1]); ctx.stroke()
+  ctx.fillStyle = '#fff'; ctx.fillRect(LA[0] - s / 2 - 0.5, LA[1] - s / 2 - 0.5, s + 1, s + 1)
+  pin.classList.toggle('lift', lift > 0)
+}
+
+if (RM) { render() }
+else if (FREEZE !== null) { while (T < FREEZE) step(1 / 60); render() }
+else { let last = 0; const loop = (now) => { requestAnimationFrame(loop); const dt = Math.min((now - last) / 1000 || 0, 0.05); last = now; if (document.hidden) return; step(dt); render() }; requestAnimationFrame(loop) }
+document.fonts.ready.then(() => document.body.setAttribute('data-ready', '1'))
+</script>
+</body>
+</html>

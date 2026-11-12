@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feel test strip (stage 1)</title>
+<!-- strip.html?s=<id>: five frames over time from a feel test, frozen by query. -->
+<style>
+  html, body { margin: 0; background: #0a1020; color: #e2e8f0; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+  #strip { width: 1600px; box-sizing: border-box; padding: 22px 24px 24px; }
+  h1 { margin: 0 0 4px; font-size: 15px; letter-spacing: .14em; color: #7dd3fc; }
+  p { margin: 0 0 16px; font-size: 12px; color: #94a3b8; font-family: system-ui, sans-serif; }
+  .row { display: flex; gap: 14px; }
+  .f .t { font-size: 11px; font-weight: 700; letter-spacing: .12em; color: #e0f2fe; margin-bottom: 8px; }
+  .f .box { overflow: hidden; border-radius: 6px; }
+  iframe { border: 0; display: block; transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<div id="strip"></div>
+<script>
+const M = 'map-feel.html?bare=1&', D = 'dino-feel.html?bare=1&inset=1&', A = 'about-feel.html?bare=1&only=1&w=300&'
+const S = {
+  'map-a': { title: 'MAP A · RANGE RINGS · ONE WAVE, 5.3 S TO 8.9 S', note: 'A ring leaves Los Angeles, lights each cell as it passes, cities hold their light a little longer, the caption counts miles and ends on ANYWHERE.', w: 450, h: 404, frames: [5.3, 6.2, 7.1, 8.0, 8.9].map((t) => [t + ' s', M + 'mode=rings&t=' + t]) },
+  'map-b': { title: 'MAP B · ONE PLACE AT A TIME · 9.7 S TO 13.3 S', note: 'One arc flies, lands, names itself, fades to a trace; the next goes somewhere else. The traces build into a fan.', w: 450, h: 404, frames: [9.7, 10.6, 11.5, 12.4, 13.3].map((t) => [t + ' s', M + 'mode=arcs&t=' + t]) },
+  'map-b-tap': { title: 'MAP B · A TAP ON TENNESSEE AT 12.3 S', note: 'The pin lifts, the arc flies to the tap and names the nearest city on the list.', w: 450, h: 404, frames: [12.2, 12.5, 12.9, 13.4, 14.2].map((t) => [t + ' s', M + 'mode=arcs&tap=-86.6,36.4,12.3&t=' + t]) },
+  'map-c': { title: 'MAP C · TO YOU · 0.4 S TO 6.0 S', note: 'The first arc goes to the visitor (Austin in this sketch) and stays; quiet arcs to other places follow.', w: 450, h: 404, frames: [0.4, 1.2, 2.0, 4.2, 6.0].map((t) => [t + ' s', M + 'mode=you&t=' + t]) },
+  'dino-1-landing': { title: 'DINO 1 · WEIGHT · A LANDING AFTER A FALL', note: 'The impact frame and squash, dust both ways with the tile edge lit, the dust settling, walking on.', w: 642, h: 404, frames: [0.0, 0.04, 0.1, 0.2, 0.36].map((t) => ['+' + t + ' s', D + `fx=weight&clicks=0.9,1.6,2.3&at=land:2:${t}`]) },
+  'dino-1-catch': { title: 'DINO 1 · WEIGHT · A CATCH', note: 'Hit frames, pixel burst, +1 rising in the new colour, then the reaction as today.', w: 642, h: 404, frames: [0.0, 0.04, 0.1, 0.2, 0.4].map((t) => ['+' + t + ' s', D + `fx=weight&clicks=0.9,1.6,2.3,4.2&at=catch:4:${t}`]) },
+  'dino-2-round': { title: 'DINO 2 · ARENA · ONE ROUND, START TO END', note: 'Before the first catch, the room changing, mid-round afterimages, the last five seconds, TIME! with confetti.', w: 642, h: 404, frames: [['before', 'dino-feel.html?bare=1&fx=arena&t=0.8'], ['first catch +0.5 s', 'dino-feel.html?bare=1&fx=arena&clicks=0.9&t=1.4'], ['7 catches', 'dino-feel.html?bare=1&fx=arena&catches=7&left=14&t=1.5'], ['0:04 left', 'dino-feel.html?bare=1&fx=arena&catches=12&left=4.4&clicks=0.5&t=0.9'], ['time!', 'dino-feel.html?bare=1&fx=arena&catches=12&left=0.4&t=1.25']] },
+  'about-wash': { title: 'ABOUT · THE WASH AS THE SECTION SCROLLS IN (9:41 PM IN LA)', note: 'The painting as it is, then the night sky spreading from the corner with a grainy wet edge, 1.6 s in all. The halo round the head is the rough sketch mask.', w: 300, h: 400, frames: [0, 0.4, 0.8, 1.2, 1.6].map((t) => [t + ' s', A + 'hour=21.7&t=' + t]) },
+  'about-day': { title: 'ABOUT · ONE DAY IN LOS ANGELES', note: 'The five skies. Daylight is the painting untouched.', w: 300, h: 400, frames: [[6, '6:00 AM'], [13, '1:00 PM'], [17.2, '5:12 PM'], [19, '7:00 PM'], [21.7, '9:41 PM']].map(([h, l]) => [l, A + 'rm=1&hour=' + h]) },
+}
+const id = new URLSearchParams(location.search).get('s') || 'map-b'
+const s = S[id], root = document.getElementById('strip')
+const z = Math.min(1, (1552 - 14 * 4) / 5 / s.w)
+root.innerHTML = `<h1>${s.title}</h1><p>${s.note}</p>`
+const row = document.createElement('div'); row.className = 'row'
+for (const [label, src] of s.frames) {
+  const f = document.createElement('div'); f.className = 'f'
+  f.innerHTML = `<div class="t">${label}</div><div class="box" style="width:${s.w * z}px;height:${s.h * z}px"><iframe width="${s.w}" height="${s.h}" style="transform:scale(${z})" src="${src}"></iframe></div>`
+  row.append(f)
+}
+root.append(row)
+window.STRIPS = Object.keys(S)
+</script>
+</body>
+</html>
