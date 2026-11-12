@@ -156,17 +156,17 @@ const gl = cv.getContext('webgl2', { antialias: true, alpha: false, preserveDraw
 if (!gl) { document.body.setAttribute('data-nogl', '1'); throw new Error('no WebGL2: the site would show map B on a 2D canvas instead') }
 const prog = (vs, fs) => { const p = gl.createProgram(); for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type); gl.shaderSource(s, '#version 300 es\nprecision highp float;\n' + src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s) } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p }
 const COMMON = `
-uniform float uT; uniform vec3 uRip[4]; uniform vec4 uHead[4]; uniform vec3 uEye; uniform vec2 uFog; uniform vec3 uHov; uniform vec4 uPlane; uniform vec3 uYou;
+uniform float uT; uniform vec3 uRip[8]; uniform vec4 uHead[4]; uniform vec3 uEye; uniform vec2 uFog; uniform vec3 uHov; uniform vec4 uPlane; uniform vec3 uYou;
 const vec3 FOG = vec3(0.043, 0.106, 0.212);
 const vec3 SEA = vec3(0.028, 0.075, 0.150);
 // the world beyond the data fades into the sea instead of ending at a hard edge
 float inside(vec2 xz) { return smoothstep(0., 7., min(min(xz.x - uPlane.x, uPlane.y - xz.x), min(xz.y - uPlane.z, uPlane.w - xz.y))); }
 // An arrival, not an impact: the columns under a place rise gently, hold for a
-// while and settle. Nothing spreads. uRip holds the last four arrivals (x, z, time);
+// while and settle. Nothing spreads. uRip holds the last eight arrivals (x, z, time);
 // uYou is the visitor's own place, which stays up.
 float arrive(vec2 xz) {
   float r = uYou.z * (1. - smoothstep(0.4, 2.2, distance(xz, uYou.xy)));
-  for (int k = 0; k < 4; k++) { float age = uT - uRip[k].z; if (age < 0. || age > 13.) continue; r += (1. - smoothstep(0.4, 2.2, distance(xz, uRip[k].xy))) * smoothstep(0., 1.0, age) * (1. - smoothstep(1.6, 3.6, age)); }
+  for (int k = 0; k < 8; k++) { float age = uT - uRip[k].z; if (age < 0. || age > 13.) continue; r += (1. - smoothstep(0.4, 2.2, distance(xz, uRip[k].xy))) * smoothstep(0., 1.0, age) * (1. - smoothstep(1.6, 3.6, age)); }
   return min(r, 1.);
 }
 vec3 heads(vec3 w, vec3 n, float wrap) { vec3 sum = vec3(0.); for (int k = 0; k < 4; k++) { vec3 d = uHead[k].xyz - w; float att = uHead[k].w / (1. + dot(d, d) * 0.085); sum += vec3(0.35, 0.9, 1.) * att * max(dot(n, normalize(d)), wrap); } return sum; }
@@ -276,7 +276,7 @@ let you = null
   if (p && p.mi < 120) you = { kind: 'here', place: p }
   else if (p) you = { kind: 'us', place: p, end: endOf(p), spot: [p.cell.X, p.cell.Z] }
 }
-const DRAW = 3.6
+const DRAW = 2.0 // the line to you: a little quicker than it was (3.6 s), same soft ease
 const youTag = document.createElement('div'); youTag.className = 'tag you'; card.append(youTag)
 let youArc = null
 if (you && you.kind === 'us') { youArc = { end: you.end, t0: RM ? -99 : 0.8 }; youTag.innerHTML = '<b>You</b> · near ' + named(you.place) + ' <em>· ' + fmt(you.place.mi) + ' mi</em>' }
@@ -311,7 +311,7 @@ function step(dt) {
   T += dt
   if (HOVER) { const [x, y] = cellOf(HOVER), s = toPx([x - CX, 0.5, y - CZ]); I.setHover(nearestPlace(s[0], s[1])) }
   I.step()
-  for (const a of arcs) if (!a.landed && T - a.t0 >= a.draw) { a.landed = true; arrivals.push([a.p.cell.X, a.p.cell.Z, T]); if (arrivals.length > 4) arrivals.shift() }
+  for (const a of arcs) if (!a.landed && T - a.t0 >= a.draw) { a.landed = true; arrivals.push([a.p.cell.X, a.p.cell.Z, T]); if (arrivals.length > 8) arrivals.shift() }
   for (let k = arcs.length - 1; k >= 0; k--) if (!arcs[k].still && T - arcs[k].t0 > arcs[k].draw + arcs[k].hold + arcs[k].fade) arcs.splice(k, 1)
   // the place being looked at comes up softly (a quarter of a second), and goes down slower
   if (I.hover) { if (I.hover !== hovPlace) { hovPlace = I.hover; hovAmt = Math.min(hovAmt, 0.35) } hovAt = [hovPlace.cell.X, hovPlace.cell.Z]; hovAmt = HOVER ? 1 : Math.min(1, hovAmt + dt * 4) } else hovAmt = Math.max(0, hovAmt - dt * 2)
@@ -345,7 +345,7 @@ const U = (p, n) => gl.getUniformLocation(p, n)
 let cpuMs = 0, rafMs = 0, frames = 0
 function render() {
   const t0 = performance.now()
-  const heads = new Float32Array(16), arrU = new Float32Array(12).fill(-99), ribV = [], glowV = []
+  const heads = new Float32Array(16), arrU = new Float32Array(24).fill(-99), ribV = [], glowV = []
   const la = LA_TOP()
   // the pillar of light from Los Angeles up to his face
   ribbon(ribV, [la, [la[0], la[1] + 2.5, la[2]], [la[0], la[1] + 5.2, la[2]]], 3.2, (u) => 0.75 * (1 - u * 0.75))

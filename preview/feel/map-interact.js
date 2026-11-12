@@ -15,8 +15,8 @@
 // - Hover (or a finger resting or dragging on a phone) is information only,
 //   and the flow carries on underneath it.
 window.MapInteract = function ({ card, W, H, now, nearest, screenOf, launch, bag, avoid, frozen, firstAt, skip, every }) {
-  const EVERY = every || 1.2            // seconds between routes: the one number to change
-  const DRAW = 2.4, HOLD = 1.6, FADE = 2.0 // a route lives 6 s, so about five are on the card at once
+  const EVERY = every || 0.5            // seconds between routes: the one number to change (the owner's pick, 2026-11-11)
+  const DRAW = 2.4, HOLD = 1.6, FADE = 2.0 // a route lives 6 s, so about twelve are on the card at once
   const LABEL_FOR = 2.6, LINGER = 2.2 // a label is taken by a fresh arrival and is gone before its route has faded
   const I = { hover: null, routes: [], lastInput: -99, nextAuto: firstAt == null ? 0.8 : firstAt, launches: 0, touching: false, EVERY, DRAW, HOLD, FADE }
   const label = document.createElement('div'); label.className = 'tag'; card.append(label)

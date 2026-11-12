@@ -154,7 +154,7 @@ const named = (p) => p.n + (p.s ? ', ' + p.s : '')
 const YOUQ = Q.has('you') ? Q.get('you') : MODE === 'you' ? 'Austin' : 'none'
 let you = null
 { const p = places.find((q) => q.n.toLowerCase() === YOUQ.toLowerCase()); if (p && p.mi < 120) you = { kind: 'here', place: p }; else if (p) you = { kind: 'us', place: p } }
-const DRAW = 3.6
+const DRAW = 2.0 // the line to you: a little quicker than it was (3.6 s), same soft ease
 const youTag = document.createElement('div'); youTag.className = 'tag you'; card.append(youTag)
 const youArc = you && you.kind === 'us' ? { p: you.place, t0: RM ? -99 : 0.8 } : null
 if (you) youTag.innerHTML = '<b>You</b> · near ' + named(you.place) + ' <em>· ' + (you.kind === 'here' ? 'you\'re here too' : fmt(you.place.mi) + ' mi') + '</em>'

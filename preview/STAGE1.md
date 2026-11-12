@@ -333,6 +333,31 @@ The lines are faint enough that the map still reads as a map and the line to you
 Two reservations: five lines fanning out of one point is closer to the picture he disliked than one slow route was, and only the thinness, the low arcs and the fading keep it on the right side; and near Los Angeles the routes bunch up over the line to you.
 As before, I have only seen software-drawn frames, so I cannot vouch for how smooth it feels.
 
+### Seventh round: the owner's own settings (2026-11-11)
+
+The owner tried the speeds himself and chose: a new route every 0.5 seconds, and a slightly faster line to the visitor.
+
+- `EVERY` is now 0.5 seconds by default, in the bold map and the 2D fallback.
+  Nothing else about a route was retuned: 2.4 seconds to draw, 1.6 held, 2 to fade, the same thickness and brightness.
+  A route lives 6 seconds, so twelve are alive at once; the live run held twelve in every frame from 10 seconds on, at both sizes, and started 54 routes in 30 seconds.
+- The line to the visitor now draws in 2 seconds (it was 3.6), with the same soft ease; it is still the brightest and widest line and is held for good.
+  The first other route starts 0.6 seconds after it lands.
+- What I checked at this rate, and what broke:
+  - One thing would have broken and is fixed: the shader kept the last four arrivals for the gentle rise of the columns, and at this rate about seven are up at once, so the oldest would have dropped in a single frame.
+    It now keeps eight.
+  - Cost: the JavaScript side of a frame with twelve routes alive measured 0.7 to 1.3 ms, and 4.0 ms with the CPU slowed 4x.
+    That is software-drawn headless Chromium again, so only the JavaScript figure means anything; the GPU side is unmeasured, and the extra work is about 2,600 more ribbon vertices a frame, which is small.
+  - Labels: still one at a time, held about 2.6 seconds, so about one arrival in five is named now; readable in the live frames.
+  - The hover label still wins over the arrival label, and the flow carries on underneath.
+  - Spread: with twelve alive out of a list of 52, the "not near the last one, not already live" rule still found a place every time.
+  - On a slow device at most one route starts per frame, so the rate drops instead of two starting together.
+- The fifth and sixth rounds' intervals (6.6 and 1.2 seconds) are history; `&every=1.0` or `&every=1.5` still shows the slower flows (`preview/feel/strip-map-bold-every.png`).
+
+Watched live for thirty seconds at both sizes at the new default: `preview/feel/live/bold-routes-desktop-sheet.png` and `bold-routes-phone-sheet.png` (19 frames each), cases in `bold-cases-desktop-sheet.png` and `bold-cases-phone-sheet.png`.
+It reads as a soft, steady fan, denser near Los Angeles than anywhere else, with the line to you still clearly the brightest.
+My earlier reservation stands and is larger at this rate: a dozen lines out of one point is the shape he first disliked, kept gentle only by thin lines, low arcs, no heads and fading.
+He chose this rate with his own eyes on a real screen, which I have not had.
+
 ## Bold option (map only, added on request)
 
 Board: `preview/concepts/map-bold.png`.
