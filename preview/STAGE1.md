@@ -193,6 +193,48 @@ What still feels wrong to me:
 - A resting mouse keeps its hover label up for as long as it rests, which can hide a landing label.
 - The earlier frame-time figures were taken before these changes; the scene is the same size, so I did not re-measure.
 
+### Third round: the bold map is the main one (2026-11-11)
+
+The owner prefers the bold map; map B stays only as its fallback (and still runs on the same shared interaction and the same place list).
+Changes to the bold map:
+
+- The landing no longer reads as an attack.
+  The expanding ring, the landing flash and the bright ball at the head of the arc are gone, on the map's own arcs and on clicked ones.
+  An arc is now a travelling line of light, brightest at its leading end, with only a soft light on the ground under it.
+  An arrival is a town lighting up: a small marker settles onto the place, a warm light comes on, the columns under it rise a little, and it all holds for about ten seconds before settling.
+  Nothing spreads and nothing flashes.
+  The warm tone (a pale gold) is the one colour here that is off the navy and cyan palette; it is small, and it is a question for the effects language.
+- The line to the visitor is the main one.
+  It leaves first, lands, and stays for good: steadier and a little brighter than the rest, with a label such as "You · near Austin · 1,230 mi" and its own small warm marker.
+  The other arcs wait until it has landed, then come and go behind it; hover and click work as before and never remove it.
+  On the site the area would come from Cloudflare's per-request data (city level, from the connection, no permission prompt, nothing stored).
+  In the sketch it is `?you=Austin` (the default, so the plain link works), any US place on the list, `none`, or one of a few places abroad.
+- The cases:
+  - No location: no "you" line; the other arcs carry the card.
+  - In or within about 120 miles of Los Angeles: no arc; a line under the Los Angeles label reads "You · near Los Angeles · you're here too".
+  - Abroad but on the map (Toronto, Mexico City): the line lands there, on the dimmed land.
+  - Abroad and off the map (London, Tokyo): the line heads that way, fades out at the edge of the card, and the label gives the distance with an arrow.
+    Whether the map should speak to visitors abroad at all is the owner's decision; this is what I would do.
+- The hover gap is closed with data: 679 named places in the lower 48 (Natural Earth's fuller list) instead of about 70.
+  Hover answers with the nearest named place within a short reach (about 6% of the card's width), a larger place winning over a hamlet a few pixels nearer, and nothing answers beyond that reach (the sea, far Canada).
+  Only the larger places are drawn as lights, and the map's own arcs only go to larger places.
+
+Checked live at both card sizes, in real time with real mouse and touch input: `preview/feel/live/bold-you-desktop-sheet.png` (12 frames), `bold-you-phone-sheet.png` (9 frames), `bold-cases-desktop-sheet.png` and `bold-cases-phone-sheet.png` (the four other location cases at 3.5 and 9 seconds).
+The country reads as the United States in every frame, the line to you is present from about 2 seconds to the end, hover over empty Nevada and the plains named a nearby town, and hover over the Pacific named nothing.
+
+What still feels wrong to me:
+
+- The arrival may now be too quiet at card size: a warm dot and a slight rise.
+  It is calm, as asked, but on a phone it is easy to miss; I would tune it on a real screen, not in software frames.
+- With the line to you always lit, the hint, the "you" label, the Los Angeles label and a place label can all be on the card at once.
+  It holds on the desktop card and is tight on the phone card.
+- The caption still reads `LOS ANGELES → ANYWHERE`; with a "you" line it could read `LOS ANGELES → YOU, OR ANYWHERE`, which I have not tried.
+- The direction of an off-map line is only roughly right (the projection is built for the US, not for bearings to London or Tokyo).
+- Town names repeat across the country (there is a London in Kentucky), which can confuse next to "near London".
+  The build should show the state.
+- Cloudflare's city can be wrong or coarse, and a VPN gives another city; "near" softens it but does not fix it.
+- I have still only seen the bold map in software-drawn frames.
+
 ## Bold option (map only, added on request)
 
 Board: `preview/concepts/map-bold.png`.

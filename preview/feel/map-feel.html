@@ -134,9 +134,9 @@ for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
 }
 const nearestCell = (x, y) => { let best = null, bd = 1e9; for (const c of cells) { if (!c.us) continue; const d = (c.cx - x) ** 2 + (c.cy - y) ** 2; if (d < bd) { bd = d; best = c } } return best }
 const places = G.places.map((p) => { const xy = proj([p.lon, p.lat]); return { ...p, n: p.n.replace(/\s+/g, ' '), x: xy[0], y: xy[1], mi: miles(LA_LL, [p.lon, p.lat]), cell: nearestCell(xy[0], xy[1]) } })
-for (const p of places) p.cell.city = Math.max(p.cell.city, Math.max(0.3, Math.min(1, (Math.log10(p.pop) - 4.6) / 2.4)))
+for (const p of places) if (p.pop >= 300000) p.cell.city = Math.max(p.cell.city, Math.max(0.3, Math.min(1, (Math.log10(p.pop) - 4.6) / 2.4)))
 // Places are data. Too near to be a relocation: left out of the arcs.
-const targets = places.filter((p) => p.mi > 500)
+const targets = places.filter((p) => p.mi > 500 && p.pop >= 250000)
 const bag = (() => { let left = []; return () => { if (!left.length) { left = [...targets]; for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [left[i], left[j]] = [left[j], left[i]] } } return left.pop() } })()
 
 // ---- state
@@ -155,8 +155,9 @@ const canHover = matchMedia('(hover: hover)').matches
 hint.innerHTML = '<i></i>' + (canHover ? 'Point, then click' : 'Tap the map')
 card.append(hint)
 // anything a visitor can point at: every listed place that is a real move away
-const pickable = places.filter((p) => p.mi > 200)
-const nearestPlace = (x, y) => { let best = pickable[0], bd = 1e9; for (const p of pickable) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = p } } return best }
+const pickable = places.filter((p) => p.mi > 150)
+const REACH = Math.max(24, W * 0.065) // beyond a short reach, nothing answers
+const nearestPlace = (x, y) => { let best = null, bd = REACH * REACH; for (const p of pickable) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = p } } return best }
 const rectOf = (el) => { const a = el.getBoundingClientRect(), b = card.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height } }
 const I = window.MapInteract({
   card, W, H, now: () => T, nearest: nearestPlace, screenOf: (p) => [p.x, p.y], bag,

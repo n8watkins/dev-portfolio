@@ -11,6 +11,7 @@
   each arc's flying head; a landing sends a wave through the columns.
   Query: ?w=450 h=404  rm=1  t=9.5 (freeze)  tap=lon,lat,at  bare=1
          hover=lon,lat (a pointer resting there)  stats=1
+         you=Austin (default; any US place on the list) | none | Los Angeles | London, Berlin, Tokyo, Sydney, Toronto, Mexico City
 -->
 <style>
   @font-face { font-family: Inter; src: url(../../app/fonts/inter-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; }
@@ -30,6 +31,7 @@
   .chip { padding: 7px 9px; border-radius: 7px; color: #e0f2fe; background: rgba(3,37,108,.92); border: 1px solid rgba(125,211,252,.45); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
   .tag { font-size: 11px; padding: 5px 7px; border-radius: 6px; color: #cffafe; background: rgba(8,20,39,.88); border: 1px solid rgba(34,211,238,.4); opacity: 0; transition: opacity .25s; }
   .tag.on { opacity: 1; } .tag.hov { color: #fff; border-color: rgba(224,242,254,.8); transition: none; } .tag em { font-style: normal; color: #7dd3fc; }
+  .tag.you { color: #fff; background: rgba(3,37,108,.94); border-color: rgba(253,230,138,.75); transition: opacity .6s; } .tag.you b { color: #fde68a; font-weight: 700; }
   .touch { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); background: rgba(255,255,255,.18); pointer-events: none; display: none; }
   .hint { position: absolute; right: 14px; top: 12px; display: flex; align-items: center; gap: 7px; padding: 6px 10px 6px 8px; border-radius: 99px; font: 600 11px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #e0f2fe; background: rgba(8,20,39,.82); border: 1px solid rgba(125,211,252,.45); pointer-events: none; white-space: nowrap; transition: opacity .4s, transform .4s; }
   .hint em { font-style: normal; color: #7dd3fc; }
@@ -106,9 +108,12 @@ for (const c of cells) { let s = 0; for (let k = 1; k <= 7; k++) { const o = gri
 const nearest = (x, z) => { let best = null, bd = 1e9; for (const c of cells) { if (!c.us) continue; const d = (c.X - x) ** 2 + (c.Z - z) ** 2; if (d < bd) { bd = d; best = c } } return best }
 const LA_LL = [-118.24, 34.05]
 const places = G.places.map((p) => { const [x, y] = cellOf([p.lon, p.lat]); const cell = nearest(x - CX, y - CZ); return { n: p.n.replace(/\s+/g, ' '), mi: miles(LA_LL, [p.lon, p.lat]), pop: p.pop, cell } })
-for (const p of places) p.cell.city = Math.max(p.cell.city, Math.max(0.3, Math.min(1, (Math.log10(p.pop) - 4.6) / 2.4)))
+// only the larger places are lights on the map; every listed place can still be pointed at
+const lights = places.filter((p) => p.pop >= 300000)
+for (const p of lights) p.cell.city = Math.max(p.cell.city, Math.max(0.3, Math.min(1, (Math.log10(p.pop) - 4.6) / 2.4)))
 const LAc = (() => { const [x, y] = cellOf(LA_LL); return nearest(x - CX, y - CZ) })(); LAc.city = 2
-const targets = places.filter((p) => p.mi > 500)
+// the map's own arcs only go to larger places a real move away
+const targets = places.filter((p) => p.mi > 500 && p.pop >= 250000)
 const bag = (() => { let left = []; return () => { if (!left.length) { left = [...targets]; for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [left[i], left[j]] = [left[j], left[i]] } } return left.pop() } })()
 let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9
 for (const c of cells) if (c.us) { bx0 = Math.min(bx0, c.X); bx1 = Math.max(bx1, c.X); bz0 = Math.min(bz0, c.Z); bz1 = Math.max(bz1, c.Z) }
@@ -150,12 +155,19 @@ const gl = cv.getContext('webgl2', { antialias: true, alpha: false, preserveDraw
 if (!gl) { document.body.setAttribute('data-nogl', '1'); throw new Error('no WebGL2: the site would show map B on a 2D canvas instead') }
 const prog = (vs, fs) => { const p = gl.createProgram(); for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type); gl.shaderSource(s, '#version 300 es\nprecision highp float;\n' + src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s) } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p }
 const COMMON = `
-uniform float uT; uniform vec3 uRip[4]; uniform vec4 uHead[4]; uniform vec3 uEye; uniform vec2 uFog; uniform vec3 uHov; uniform vec4 uPlane;
+uniform float uT; uniform vec3 uRip[4]; uniform vec4 uHead[4]; uniform vec3 uEye; uniform vec2 uFog; uniform vec3 uHov; uniform vec4 uPlane; uniform vec3 uYou;
 const vec3 FOG = vec3(0.043, 0.106, 0.212);
 const vec3 SEA = vec3(0.028, 0.075, 0.150);
 // the world beyond the data fades into the sea instead of ending at a hard edge
 float inside(vec2 xz) { return smoothstep(0., 7., min(min(xz.x - uPlane.x, uPlane.y - xz.x), min(xz.y - uPlane.z, uPlane.w - xz.y))); }
-float ripple(vec2 xz) { float r = 0.; for (int k = 0; k < 4; k++) { float age = uT - uRip[k].z; if (age < 0. || age > 4.5) continue; float x = (distance(xz, uRip[k].xy) - age * 10.) / 1.5; r += exp(-x * x) * exp(-age * 0.85) * smoothstep(0., .12, age); } return r; }
+// An arrival, not an impact: the columns under a place rise gently, hold for a
+// while and settle. Nothing spreads. uRip holds the last four arrivals (x, z, time);
+// uYou is the visitor's own place, which stays up.
+float arrive(vec2 xz) {
+  float r = uYou.z * (1. - smoothstep(0.4, 2.2, distance(xz, uYou.xy)));
+  for (int k = 0; k < 4; k++) { float age = uT - uRip[k].z; if (age < 0. || age > 13.) continue; r += (1. - smoothstep(0.4, 2.2, distance(xz, uRip[k].xy))) * smoothstep(0., 1.2, age) * (1. - smoothstep(9., 13., age)); }
+  return min(r, 1.);
+}
 vec3 heads(vec3 w, vec3 n, float wrap) { vec3 sum = vec3(0.); for (int k = 0; k < 4; k++) { vec3 d = uHead[k].xyz - w; float att = uHead[k].w / (1. + dot(d, d) * 0.085); sum += vec3(0.35, 0.9, 1.) * att * max(dot(n, normalize(d)), wrap); } return sum; }
 float fog(vec3 w) { return smoothstep(uFog.x, uFog.y, distance(w, uEye)); }
 `
@@ -165,8 +177,8 @@ layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(locatio
 uniform mat4 uVP; ${COMMON}
 out vec3 vW; out vec3 vN; out vec4 vCell; out vec3 vMore; out vec3 vL; out float vRip;
 void main() {
-  float rip = ripple(aCell.xy);
-  float h = aCell.z + rip * (aCell.w > .5 ? 0.85 : 0.3);   // the wave lifts the columns as it passes
+  float rip = arrive(aCell.xy);
+  float h = aCell.z + rip * (aCell.w > .5 ? 0.7 : 0.25);   // an arrival lifts its columns gently and holds
   h += uHov.z * aCell.w * 0.9 * (1. - smoothstep(0.4, 1.9, distance(aCell.xy, uHov.xy)));  // and they rise under the pointer
   h *= mix(inside(aCell.xy), 1., aCell.w);
   vW = vec3(aCell.x + aPos.x * 0.84, aPos.y * h, aCell.y + aPos.z * 0.84);
@@ -188,7 +200,7 @@ void main() {
   float city = vMore.x;
   col += top * us * min(city, 1.) * vec3(0.30, 0.78, 0.95) * 0.75 * tw;
   if (city > 1.5) col = mix(col, vec3(0.9, 1., 1.), top * 0.95 + 0.25);
-  col += vec3(0.25, 0.85, 1.) * vRip * (0.25 + 0.45 * top) * (0.35 + 0.65 * us);
+  col += vec3(1.0, 0.80, 0.50) * vRip * top * 0.34;          // a warm light on the tops of an arrived place: a town lighting up
   col = mix(SEA, col, mix(inside(vCell.xy), 1., us));
   o = vec4(mix(col, FOG, fog(vW)), 1.);
 }`)
@@ -201,7 +213,7 @@ void main() {
   vec2 g = abs(fract(vW.xz / 4. + .5) - .5) * 4., fw = fwidth(vW.xz) * 1.2;
   float line = max(1. - smoothstep(0., fw.x, g.x), 1. - smoothstep(0., fw.y, g.y));
   vec3 col = vec3(0.028, 0.075, 0.150) + line * vec3(0.022, 0.060, 0.090);
-  col += vec3(0.05, 0.16, 0.22) * heads(vW, vec3(0., 1., 0.), 0.) + vec3(0.10, 0.34, 0.42) * ripple(vW.xz) * 0.5;
+  col += vec3(0.05, 0.16, 0.22) * heads(vW, vec3(0., 1., 0.), 0.);
   o = vec4(mix(col, FOG, fog(vW)), 1.);
 }`)
 // arcs and the light pillar: ribbons built in clip space on the CPU, additive
@@ -212,10 +224,10 @@ in vec2 vSA; out vec4 o;
 void main() { float e = 1. - abs(vSA.x); o = vec4(vec3(0.42, 0.92, 1.) * vSA.y * e * e, 1.); }`)
 // glows: soft points for the arc heads, the cities and Los Angeles, additive
 const glowP = prog(`
-layout(location=0) in vec4 aPos; layout(location=1) in vec2 aSI; uniform mat4 uVP; uniform float uDpr; out float vI;
-void main() { vI = aSI.y; gl_Position = uVP * vec4(aPos.xyz, 1.); gl_PointSize = aSI.x * uDpr; }`, `
-in float vI; out vec4 o;
-void main() { float d = length(gl_PointCoord - .5) * 2.; float a = exp(-d * d * 4.5) - 0.011; o = vec4(vec3(0.40, 0.90, 1.) * max(a, 0.) * vI + vec3(1.) * max(exp(-d * d * 30.) - .02, 0.) * vI * 0.6, 1.); }`)
+layout(location=0) in vec4 aPos; layout(location=1) in vec2 aSI; uniform mat4 uVP; uniform float uDpr; out float vI; out float vWarm;
+void main() { vI = aSI.y; vWarm = aPos.w - 1.; gl_Position = uVP * vec4(aPos.xyz, 1.); gl_PointSize = aSI.x * uDpr; }`, `
+in float vI; in float vWarm; out vec4 o;
+void main() { float d = length(gl_PointCoord - .5) * 2.; float a = exp(-d * d * 4.5) - 0.011; vec3 tint = mix(vec3(0.40, 0.90, 1.), vec3(1.0, 0.78, 0.46), vWarm); o = vec4(tint * max(a, 0.) * vI + mix(vec3(1.), vec3(1., 0.93, 0.8), vWarm) * max(exp(-d * d * 30.) - .02, 0.) * vI * 0.6, 1.); }`)
 
 const face = (n, pts) => pts.flatMap((p) => [...p, ...n])
 const q = (a, b, c, d) => [a, b, c, a, c, d]
@@ -239,44 +251,90 @@ gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 
 const dyn = (sizes) => { const vao = gl.createVertexArray(), buf = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); const stride = sizes.reduce((a, b) => a + b, 0) * 4; let off = 0; sizes.forEach((s, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, gl.FLOAT, false, stride, off); off += s * 4 }); return { vao, buf } }
 const rib = dyn([4, 2]), glow = dyn([4, 2])
 
-// ---- the timeline: map B's idea, with the shared interaction (map-interact.js)
+// ---- the timeline: Los Angeles to YOU first, then anywhere, with the shared interaction (map-interact.js)
 let T = 0
-const arcs = [], rips = [], GHOSTS = 14
+const arcs = [], arrivals = [], GHOSTS = 12
 let lift = 0, tapDone = false
 const LA_TOP = () => [LAc.X, LAc.Hh + 0.2, LAc.Z]
+const endOf = (p) => [p.cell.X, p.cell.Hh + 0.15, p.cell.Z]
 const pin = document.getElementById('pin'), chip = document.getElementById('chip'), touch = document.getElementById('touch')
-const arcPoint = (a, u) => { const s = LA_TOP(), e = [a.p.cell.X, a.p.cell.Hh + 0.15, a.p.cell.Z], len = Math.hypot(e[0] - s[0], e[2] - s[2]), v = 1 - u; return [s[0] * v + e[0] * u, s[1] * v + e[1] * u + (len * 0.2 + 1.5) * 4 * u * v, s[2] * v + e[2] * u] }
+const arcPoint = (a, u) => { const s = LA_TOP(), e = a.end, len = Math.hypot(e[0] - s[0], e[2] - s[2]), v = 1 - u; return [s[0] * v + e[0] * u, s[1] * v + e[1] * u + (len * 0.2 + 1.5) * 4 * u * v, s[2] * v + e[2] * u] }
+const fmt = (m) => (Math.round(m / 10) * 10).toLocaleString('en-US')
 // the invitation: a short hint that goes away for good after the first hover or tap
 const hint = document.createElement('div'); hint.className = 'hint'
 hint.innerHTML = '<i></i>' + (matchMedia('(hover: hover)').matches ? 'Point, then click' : 'Tap the map')
 card.append(hint)
 camera(0) // the camera is fixed, so one solve places everything
-const pickable = places.filter((p) => p.mi > 200 && p.cell !== LAc)
-for (const p of pickable) p.px = toPx([p.cell.X, p.cell.Hh, p.cell.Z])
-const nearestPlace = (x, y) => { let best = pickable[0], bd = 1e9; for (const p of pickable) { const d = (p.px[0] - x) ** 2 + (p.px[1] - y) ** 2; if (d < bd) { bd = d; best = p } } return best }
+
+// ---- who is looking. On the site this is the visitor's area from Cloudflare's
+// per-request data (city level, from the connection; no permission prompt,
+// nothing stored). Here it is ?you=<a US place on the list>, ?you=none, or one
+// of a few places abroad. The default makes the link work on its own.
+const ABROAD = { London: [-0.13, 51.5], Berlin: [13.4, 52.5], Tokyo: [139.7, 35.7], Sydney: [151.2, -33.9], Toronto: [-79.4, 43.7], 'Mexico City': [-99.1, 19.4], 'Sao Paulo': [-46.6, -23.6] }
+const YOUQ = Q.has('you') ? Q.get('you') : 'Austin'
+let you = null
+if (YOUQ && YOUQ.toLowerCase() !== 'none') {
+  const far = Object.keys(ABROAD).find((k) => k.toLowerCase() === YOUQ.toLowerCase()), p = far ? null : places.find((q) => q.n.toLowerCase() === YOUQ.toLowerCase())
+  if (p && p.mi < 120) you = { kind: 'here', name: p.n }
+  else if (p) you = { kind: 'us', name: p.n, mi: p.mi, place: p, end: endOf(p), spot: [p.cell.X, p.cell.Z] }
+  else if (far) {
+    const ll = ABROAD[far], [x, y] = cellOf(ll), X = x - CX, Z = y - CZ, c = grid[Math.floor(y) * COLS + Math.floor(x)]
+    if (Math.abs(X) < CX - 4 && Math.abs(Z) < CZ - 4 && c) you = { kind: 'neighbour', name: far, mi: miles(LA_LL, ll), end: [c.X, c.Hh + 0.15, c.Z], spot: [c.X, c.Z] }
+    else { // off the map: the line heads that way and leaves by the edge of the card
+      const la = LA_TOP(), dx = X - la[0], dz = Z - la[2]; let s = 1
+      const reach = (k) => { const q = toPx([la[0] + dx * k, 0.4, la[2] + dz * k]); return q[0] > 14 && q[0] < W - 14 && q[1] > 46 && q[1] < H * 0.7 }
+      let lo = 0; s = 1; for (let k = 0; k < 20; k++) { const mid = (lo + s) / 2; if (reach(mid)) lo = mid; else s = mid }
+      you = { kind: 'offmap', name: far, mi: miles(LA_LL, ll), end: [la[0] + dx * lo, 0.6, la[2] + dz * lo], spot: null }
+    }
+  }
+}
+const youTag = document.createElement('div'); youTag.className = 'tag you'; card.append(youTag)
+let youArc = null
+if (you && you.kind !== 'here') { youArc = { end: you.end, t0: RM ? -99 : 0.5, flight: 1.5, you: true }; youTag.innerHTML = '<b>You</b> · near ' + you.name + ' <em>· ' + fmt(you.mi) + ' mi' + (you.kind === 'offmap' ? ' →' : '') + '</em>' }
+if (you && you.kind === 'here') youTag.innerHTML = '<b>You</b> · near ' + you.name + ' <em>· you\'re here too</em>'
+
+// every listed place a real move away can be pointed at; beyond a short reach, nothing answers
+const pickable = places.filter((p) => p.mi > 150 && p.cell !== LAc && !(you && you.place === p))
+for (const p of pickable) p.px = toPx(endOf(p))
+const REACH = Math.max(24, W * 0.065)
+// within reach, a larger place wins over a hamlet that happens to be a few pixels nearer
+for (const p of pickable) p.pull = 1 + 1.6 * Math.max(0, Math.min(1, (Math.log10(Math.max(p.pop, 1)) - 4) / 2.5))
+const nearestPlace = (x, y) => { let best = null, bs = 1e9; for (const p of pickable) { const d = (p.px[0] - x) ** 2 + (p.px[1] - y) ** 2; if (d > REACH * REACH) continue; const s = d / (p.pull * p.pull); if (s < bs) { bs = s; best = p } } return best }
 const rectOf = (el) => { const a = el.getBoundingClientRect(), b = card.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height } }
 const I = window.MapInteract({
   card, W, H, now: () => T, nearest: nearestPlace, screenOf: (p) => p.px, bag,
-  launch: (p, user, flight) => { const a = { p, t0: T, flight, user, landed: false }; arcs.push(a); lift = user ? 0.5 : 0; return a },
-  avoid: () => [rectOf(pin), rectOf(chip)].concat(hint.classList.contains('gone') ? [] : [rectOf(hint)]),
+  launch: (p, user, flight) => { const a = { p, end: endOf(p), t0: T, flight, user, landed: false }; arcs.push(a); lift = user ? 0.5 : 0; return a },
+  avoid: () => [rectOf(pin), rectOf(chip)].concat(hint.classList.contains('gone') ? [] : [rectOf(hint)], youTag.classList.contains('on') ? [rectOf(youTag)] : []),
   onFirstInput: () => hint.classList.add('gone'),
   frozen: RM || FREEZE !== null,
 })
-let hovAmt = 0, hovAt = [0, 0]
+if (youArc) I.nextAuto = 3.2 // the line to you goes first and lands before anything else moves
+// the "you" label: placed once, clear of the pin and the chip, inside the card
+function placeYou() {
+  const anchor = you.kind === 'here' ? (() => { const r = rectOf(chip); return [r.x + r.w / 2, r.y + r.h + 4] })() : toPx(you.end)
+  const w = youTag.offsetWidth, h = youTag.offsetHeight, rects = [rectOf(pin), rectOf(chip)], [x, y] = anchor
+  const spots = you.kind === 'here' ? [[Math.max(8, x - w / 2), y + 4]] : [[x + 12, y - h / 2], [x - w / 2, y + 12], [x - 12 - w, y - h / 2], [x - w / 2, y - 14 - h], [x - w - 6, y + 10], [x - w, y - h - 12]]
+  const ok = ([lx, ly]) => lx >= 6 && lx + w <= W - 6 && ly >= 30 && ly + h <= H * 0.78 && !rects.some((r) => lx < r.x + r.w + 4 && lx + w > r.x - 4 && ly < r.y + r.h + 4 && ly + h > r.y - 4)
+  const s = spots.find(ok) || [Math.max(6, Math.min(W - w - 6, x - w / 2)), Math.max(30, Math.min(H * 0.76 - h, y + 12))]
+  youTag.style.transform = `translate(${Math.round(s[0])}px, ${Math.round(s[1])}px)`
+}
+let hovAmt = 0, hovAt = [0, 0], youPlaced = false
 function step(dt) {
   T += dt; lift = Math.max(0, lift - dt)
-  if (HOVER) { const [x, y] = cellOf(HOVER), c = nearest(x - CX, y - CZ), s = toPx([c.X, c.Hh, c.Z]); I.setHover(nearestPlace(s[0], s[1])) }
-  if (TAP && !tapDone && T >= TAP[2]) { tapDone = true; const [x, y] = cellOf(TAP), c = nearest(x - CX, y - CZ), s = toPx([c.X, c.Hh, c.Z]); I.commit(nearestPlace(s[0], s[1])); touch.style.display = 'block'; touch.style.left = s[0] + 'px'; touch.style.top = s[1] + 'px' }
-  if (typeof TAP2 !== "undefined" && TAP2 && !tap2Done && T >= TAP2[2] && typeof cellOf === "function") { tap2Done = true; const [x2, y2] = cellOf(TAP2), c2 = nearest(x2 - CX, y2 - CZ), s2 = toPx([c2.X, c2.Hh, c2.Z]); I.commit(nearestPlace(s2[0], s2[1])) }
+  if (HOVER) { const [x, y] = cellOf(HOVER), s = toPx([x - CX, 0.5, y - CZ]); I.setHover(nearestPlace(s[0], s[1])) }
+  const scripted = (ll) => { const [x, y] = cellOf(ll), c = nearest(x - CX, y - CZ); return toPx([c.X, c.Hh, c.Z]) }
+  if (TAP && !tapDone && T >= TAP[2]) { tapDone = true; const s = scripted(TAP); I.commit(nearestPlace(s[0], s[1])); touch.style.display = 'block'; touch.style.left = s[0] + 'px'; touch.style.top = s[1] + 'px' }
+  if (TAP2 && !tap2Done && T >= TAP2[2]) { tap2Done = true; const s = scripted(TAP2); I.commit(nearestPlace(s[0], s[1])) }
   I.step()
-  for (const a of arcs) if (!a.landed && !a.still && T - a.t0 >= a.flight) { a.landed = true; rips.push([a.p.cell.X, a.p.cell.Z, T]); if (rips.length > 4) rips.shift() }
+  // an arrival: no ring, no flash. The place is remembered so its columns can rise and hold.
+  for (const a of arcs) if (!a.landed && !a.still && T - a.t0 >= a.flight) { a.landed = true; arrivals.push([a.p.cell.X, a.p.cell.Z, T]); if (arrivals.length > 4) arrivals.shift() }
   const live = arcs.filter((a) => !a.still)
   while (live.length > GHOSTS + 1) arcs.splice(arcs.indexOf(live.shift()), 1)
   // the columns under the pointer rise at once (and settle when it leaves)
   if (I.hover) { hovAt = [I.hover.cell.X, I.hover.cell.Z]; hovAmt = HOVER ? 1 : Math.min(1, hovAmt + dt * 14) } else hovAmt = Math.max(0, hovAmt - dt * 5)
 }
 
-const easeAuto = (u) => (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u))
+const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u) }
 const easeUser = (u) => 1 - (1 - u) ** 2.2 // a visitor's arc is already moving on its first frame
 function ribbon(out, pts, width, alphaAt) { // a polyline as a soft quad strip, in clip space
   const c = pts.map((p) => clip(VP, p))
@@ -290,39 +348,62 @@ function ribbon(out, pts, width, alphaAt) { // a polyline as a soft quad strip, 
     v(a, ax - nx, ay - ny, -1, a0); v(b, bxx - nx, by - ny, -1, a1); v(b, bxx + nx, by + ny, 1, a1)
   }
 }
+// A small marker that settles onto a place and a warm light that comes on and
+// stays: a town lighting up, not an impact. `on` runs 0..1 as it arrives.
+function settle(ribV, glowV, end, on, life, strong) {
+  if (on <= 0 || life <= 0) return
+  const drop = (1 - smooth(on)) * 2.2, tip = [end[0], end[1] + 1.7 + drop, end[2]]
+  ribbon(ribV, [[end[0], end[1], end[2]], tip], 1.4, (u) => 0.7 * on * life * (0.5 + 0.5 * u))
+  glowV.push(tip[0], tip[1], tip[2], 2, strong ? 17 : 14, (strong ? 1.0 : 0.85) * on * life)   // the marker's head, warm
+  glowV.push(end[0], end[1] + 0.2, end[2], 2, strong ? 36 : 30, (strong ? 0.5 : 0.42) * smooth(on) * life) // the town's light, warm and soft
+}
 const U = (p, n) => gl.getUniformLocation(p, n)
 let cpuMs = 0, rafMs = 0, frames = 0
 function render() {
   const t0 = performance.now()
-  const heads = new Float32Array(16), ripU = new Float32Array(12).fill(-99), ribV = [], glowV = []
+  const heads = new Float32Array(16), arrU = new Float32Array(12).fill(-99), ribV = [], glowV = []
   let hk = 0
   const la = LA_TOP()
   // the pillar of light from Los Angeles up to his face
   ribbon(ribV, [la, [la[0], la[1] + 2.5, la[2]], [la[0], la[1] + 5.2, la[2]]], 3.2, (u) => 0.75 * (1 - u * 0.75))
   glowV.push(la[0], la[1], la[2], 1, 46, RM ? 0.8 : 0.7 + 0.2 * Math.sin(T * 2.2))
+  // the line to YOU: first to leave, and it stays, steadier and a little brighter than the rest
+  let youOn = 0
+  if (youArc) {
+    const u = (T - youArc.t0) / youArc.flight, upTo = smooth(u), N = 36, pts = []
+    for (let k = 0; k <= N; k++) pts.push(arcPoint(youArc, (k / N) * upTo))
+    const fadeOut = you.kind === 'offmap' ? (s) => 1 - smooth((s * upTo - 0.72) / 0.28) : () => 1
+    ribbon(ribV, pts, 2.1, (s) => 0.9 * fadeOut(s))
+    ribbon(ribV, pts, 5, (s) => 0.16 * fadeOut(s))
+    youOn = smooth((T - youArc.t0 - youArc.flight) / 1.2)
+    if (you.kind !== 'offmap') settle(ribV, glowV, you.end, u >= 1 ? Math.min(1, (T - youArc.t0 - youArc.flight) / 1.1) : 0, 1, true)
+    youTag.classList.toggle('on', u >= 0.9)
+  } else if (you) youTag.classList.add('on')
+
   for (const a of arcs) {
     const u = a.still ? 9 : (T - a.t0) / a.flight, since = T - a.t0 - a.flight, N = 30
     const flying = !a.still && u < 1
-    const upTo = flying ? (a.user ? easeUser : easeAuto)(Math.max(0, u)) : 1
+    const upTo = flying ? (a.user ? easeUser : smooth)(Math.max(0, u)) : 1
     const pts = []; for (let k = 0; k <= N; k++) pts.push(arcPoint(a, (k / N) * upTo))
-    const al = a.still ? 0.3 : flying ? 1 : Math.max(0.2, 0.95 - since * 0.5)
-    ribbon(ribV, pts, flying ? 2.4 : 1.5, (s) => al * (flying ? 0.2 + 0.8 * s : 1))
-    const end = [a.p.cell.X, a.p.cell.Hh + 0.2, a.p.cell.Z]
-    if (flying) { const h = arcPoint(a, upTo); if (hk < 3) heads.set([h[0], h[1], h[2], 2.6], hk++ * 4); glowV.push(h[0], h[1], h[2], 1, 34, 1.5) }
-    else { const f = a.still ? 0.5 : Math.max(0.3, 1.6 - since * 1.1); glowV.push(end[0], end[1], end[2], 1, a.still ? 12 : 12 + 22 * Math.max(0, 1 - since), f); if (!a.still && since < 1.4 && hk < 3) heads.set([end[0], end[1] + 1.2, end[2], 1.6 * (1.4 - since)], hk++ * 4) }
+    // in flight it is a travelling line of light: brightest at its leading end, no ball
+    const al = a.still ? 0.26 : flying ? 1 : Math.max(0.17, 0.75 - since * 0.35)
+    ribbon(ribV, pts, flying ? 1.9 : 1.3, (s) => al * (flying ? 0.18 + 0.72 * Math.exp(-(((1 - s) / 0.34) ** 2)) : 1))
+    if (flying) { const h = arcPoint(a, upTo); if (hk < 3) heads.set([h[0], h[1], h[2], 0.9], hk++ * 4) }
+    else if (a.still) glowV.push(a.end[0], a.end[1], a.end[2], 2, 12, 0.5)
+    else settle(ribV, glowV, a.end, Math.min(1, since / 1.1), 1 - smooth((since - 9) / 4), false)
   }
   // hover: the place lights at once, with its own light on the columns round it, and a faint line previews the trip
   if (I.hover) {
-    const p = I.hover, top = [p.cell.X, p.cell.Hh + 1.1, p.cell.Z], pts = []
-    for (let k = 0; k <= 30; k++) pts.push(arcPoint({ p }, k / 30))
+    const p = I.hover, e = endOf(p), top = [e[0], e[1] + 1.0, e[2]], pts = []
+    for (let k = 0; k <= 30; k++) pts.push(arcPoint({ end: e }, k / 30))
     ribbon(ribV, pts, 1.6, (s) => 0.62 * (Math.floor(s * 30) % 2 ? 0.25 : 1))
-    glowV.push(top[0], top[1], top[2], 1, 30, 1.25)
-    heads.set([top[0], top[1] + 0.9, top[2], 1.9], 12)
+    glowV.push(top[0], top[1], top[2], 1, 26, 1.1)
+    heads.set([top[0], top[1] + 0.9, top[2], 1.7], 12)
   }
-  // the one remembered click: its place blinks until the current arc lands
-  if (I.queued) { const c = I.queued.cell, k = Math.min(1, (T - I.ackT) / 0.35); glowV.push(c.X, c.Hh + 0.4, c.Z, 1, 22 + 26 * (1 - k) + 5 * Math.sin(T * 9), 1.1) }
-  for (const p of places) if (p.cell.city < 1.5) glowV.push(p.cell.X, p.cell.Hh + 0.1, p.cell.Z, 1, 9 + 8 * p.cell.city, 0.20 + 0.25 * p.cell.city)
-  rips.forEach((r, k) => ripU.set(r, k * 3))
+  // the one remembered click: its place glows softly until the current arc lands
+  if (I.queued) { const e = endOf(I.queued); glowV.push(e[0], e[1] + 0.4, e[2], 1, 20 + 3 * Math.sin(T * 7), 0.9) }
+  for (const p of lights) if (p.cell.city < 1.5) glowV.push(p.cell.X, p.cell.Hh + 0.1, p.cell.Z, 1, 9 + 8 * p.cell.city, 0.20 + 0.25 * p.cell.city)
+  arrivals.forEach((r, k) => arrU.set(r, k * 3))
 
   // Depth writes must be ON before the clear: gl.clear obeys the depth mask.
   // The glow passes below turn it off, so without this line the depth buffer
@@ -330,7 +411,7 @@ function render() {
   // test against stale depth (the live-only bug of 2026-11-11).
   gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND)
   gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0.043, 0.106, 0.212, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-  for (const p of [seaP, boxP]) { gl.useProgram(p); gl.uniformMatrix4fv(U(p, 'uVP'), false, VP); gl.uniform1f(U(p, 'uT'), T); gl.uniform3fv(U(p, 'uRip'), ripU); gl.uniform4fv(U(p, 'uHead'), heads); gl.uniform3fv(U(p, 'uEye'), EYE); gl.uniform2f(U(p, 'uFog'), DIST + 40, DIST + 110); gl.uniform3f(U(p, 'uHov'), hovAt[0], hovAt[1], hovAmt); gl.uniform4f(U(p, 'uPlane'), -CX, CX, -CZ, CZ) }
+  for (const p of [seaP, boxP]) { gl.useProgram(p); gl.uniformMatrix4fv(U(p, 'uVP'), false, VP); gl.uniform1f(U(p, 'uT'), T); gl.uniform3fv(U(p, 'uRip'), arrU); gl.uniform4fv(U(p, 'uHead'), heads); gl.uniform3fv(U(p, 'uEye'), EYE); gl.uniform2f(U(p, 'uFog'), DIST + 40, DIST + 110); gl.uniform3f(U(p, 'uHov'), hovAt[0], hovAt[1], hovAmt); gl.uniform4f(U(p, 'uPlane'), -CX, CX, -CZ, CZ); gl.uniform3f(U(p, 'uYou'), you && you.spot ? you.spot[0] : 0, you && you.spot ? you.spot[1] : 0, you && you.spot ? (RM ? 1 : youOn) : 0) }
   gl.useProgram(seaP); gl.bindVertexArray(seaVao); gl.drawArrays(gl.TRIANGLES, 0, 6)
   gl.useProgram(boxP); gl.bindVertexArray(boxVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 24, cells.length)
   gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE)
@@ -342,15 +423,16 @@ function render() {
   const top = toPx([la[0], la[1] + 5.2, la[2]]), foot = toPx(la)
   pin.style.transform = `translate(${top[0]}px, ${top[1] - 14}px)`; pin.classList.toggle('lift', lift > 0)
   chip.style.transform = `translate(${Math.max(8, foot[0] - 50)}px, ${foot[1] + 12}px)`
+  if (you && !youPlaced && youTag.classList.contains('on')) { youPlaced = true; placeYou() }
   if (!RM) I.label()
   if (STATS) { gl.finish(); cpuMs += performance.now() - t0; frames++ }
 }
 
-window.__map = () => ({ T: +T.toFixed(2), user: I.launches.user, auto: I.launches.auto, flying: !!I.current, queued: I.queued ? I.queued.n : null, hover: I.hover ? I.hover.n : null })
+window.__map = () => ({ T: +T.toFixed(2), you: you ? you.kind + ':' + you.name : 'none', user: I.launches.user, auto: I.launches.auto, flying: !!I.current, queued: I.queued ? I.queued.n : null, hover: I.hover ? I.hover.n : null })
 const statsEl = document.getElementById('stats')
 function start() {
-  if (RM) { for (let k = 0; k < GHOSTS; k++) arcs.push({ p: bag(), t0: -99, flight: 1, still: true, landed: true }); render(); return }
-  if (FREEZE !== null) { while (T < FREEZE) step(1 / 60); render(); return }
+  if (RM) { for (let k = 0; k < GHOSTS; k++) { const p = bag(); arcs.push({ p, end: endOf(p), t0: -99, flight: 1, still: true, landed: true }) } render(); render(); return }
+  if (FREEZE !== null) { while (T < FREEZE) step(1 / 60); render(); render(); return }
   let last = 0, shown = 0
   const loop = (now) => {
     requestAnimationFrame(loop); const raw = now - last, dt = Math.min(raw / 1000 || 0, 0.25); last = now // real time, so a slow device drops frames instead of running in slow motion
