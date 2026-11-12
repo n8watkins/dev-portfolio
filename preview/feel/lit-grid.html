@@ -1,0 +1,390 @@
+<!doctype html>
+<!--
+  FEEL TEST, stage 1, BOLD option: the grid, truly lit.
+  A throwaway sketch, never site code. Open it in a browser. Watch the first two
+  seconds (the light switches on at the portrait), then scroll, then tap or
+  move the pointer over open grid.
+
+  One hand-written WebGL2 fragment shader draws the whole backdrop:
+  - The 52px lattice is a surface of tiles with bevelled edges (a normal per pixel).
+  - Each section has one light source with a shape: the portrait is a disc, a
+    project card is a rounded rectangle in its accent colour. Light is computed
+    from the nearest point of that shape, with inverse-square falloff, a diffuse
+    term on the tile tops and a specular term on the bevels.
+  - Lit cells are emissive glass tiles. Their glow spills onto the 8 tiles
+    around them, and raised tiles cast a soft shadow away from the light.
+  - In the hero the emissive tiles are the build log (concept B): one column per
+    day, one tile per 20 changes shipped, 2026-10-22 to 2026-11-11.
+  - A touch is a small second light.
+  No textures, no assets, no library.
+
+  Query: ?still=1 (reduced motion), ?t=1.2 (freeze that second), ?y=900 (scroll),
+         ?tap=x,y (a light at that screen point), ?bench=1 (time 24 frames),
+         ?hud=1 (show the frame time).
+-->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Feel test: lit grid (bold)</title>
+<style>
+  @font-face { font-family: 'Inter'; src: url('../concepts/assets/inter.woff2') format('woff2'); font-weight: 100 900; }
+  * { box-sizing: border-box; margin: 0; }
+  html { background: #0f172a; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { overflow-x: hidden; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; }
+  main { position: relative; z-index: 1; max-width: 1152px; margin: 0 auto; padding: 0 16px; }
+  .mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+  nav { position: fixed; z-index: 3; top: 24px; left: 50%; transform: translateX(-50%); display: flex; gap: 48px; padding: 20px 32px; border-radius: 16px; border: 1px solid rgba(255,255,255,.2); background: linear-gradient(90deg, #111827, #172554); font-size: 16px; color: #fff; white-space: nowrap; }
+  .hero { height: 884px; padding-top: 150px; }
+  .cap { text-align: center; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #94a3b8; }
+  .cap b { color: #7dd3fc; font-weight: 600; }
+  .cap i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #34d399; margin-right: 8px; box-shadow: 0 0 10px #34d399; }
+  .cols { display: flex; align-items: center; justify-content: center; gap: 56px; margin-top: 26px; }
+  .left { display: flex; flex-direction: column; gap: 16px; }
+  h1 { font-size: 60px; line-height: 1; font-weight: 600; color: #fff; }
+  h1 em { font-style: normal; color: #00bcff; }
+  .role { font-size: 24px; letter-spacing: .05em; color: #fff; }
+  .who { width: 448px; max-width: 100%; border-radius: 16px; border: 1px solid rgba(255,255,255,.1); background: rgba(2,6,23,.62); font-size: 13.6px; line-height: 1.9; color: #cbd5e1; overflow: hidden; }
+  .who div:first-child { padding: 9px 16px; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 11.5px; color: #e2e8f0; }
+  .who div:first-child u { text-decoration: none; color: rgba(34,211,238,.8); }
+  .who div:last-child { padding: 16px 20px; white-space: nowrap; }
+  .links { display: flex; gap: 12px; align-items: center; font-size: 14px; font-weight: 600; color: #e0f2fe; }
+  .links span { height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(56,189,248,.4); background: rgba(8,47,73,.7); }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 448px; max-width: 100%; }
+  .chip { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 14px; background: #0b1324; border: 1px solid rgba(34,211,238,.4); min-width: 0; }
+  .chip.t { border-color: rgba(125,170,255,.45); }
+  .chip img { width: 30px; height: 30px; border-radius: 7px; }
+  .chip.t img { background: #fff; }
+  .chip small { display: block; font-size: 8.6px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #67e8f9; white-space: nowrap; }
+  .chip b { font-size: 13.5px; color: #f8fafc; }
+  .face { position: relative; width: 320px; height: 320px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1.5px rgba(165,243,252,.75); }
+  .face img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  section { padding: 56px 0 40px; }
+  .k { font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #00bcff; }
+  h2 { margin-top: 12px; font-size: clamp(28px, 4vw, 36px); letter-spacing: -.02em; color: #f1f5f9; }
+  .card { margin-top: 44px; border-radius: 24px; border: 1px solid rgba(255,255,255,.1); background: #0b1324; padding: 18px; }
+  .card .clip { aspect-ratio: 21 / 9; border-radius: 14px; background: linear-gradient(135deg, rgb(var(--a) / .16), #111a2e 60%); border: 1px solid rgb(var(--a) / .3); display: grid; place-items: center; font-size: 12px; color: rgb(var(--a) / .9); }
+  .card h3 { margin-top: 18px; font-size: 24px; color: #f8fafc; }
+  .card p { margin-top: 8px; max-width: 640px; color: #94a3b8; line-height: 1.6; }
+  .contact { margin-top: 32px; border-radius: 24px; border: 1px solid rgba(56,189,248,.3); background: #0b1324; padding: 44px 16px; text-align: center; }
+  .mail { display: inline-block; padding: 12px 22px; border-radius: 99px; background: linear-gradient(90deg, #06b6d4, #2563eb); color: #fff; font-weight: 600; }
+  footer { padding: 60px 0 90px; color: #64748b; font-size: 14px; text-align: center; }
+  #hud { position: fixed; z-index: 4; left: 8px; bottom: 8px; font-size: 11px; color: #fbbf24; background: #020617; padding: 4px 8px; border-radius: 6px; display: none; }
+  @media (max-width: 700px) {
+    nav { top: 8px; gap: 16px; padding: 6px 12px; font-size: 13px; }
+    .hero { height: 812px; padding-top: 70px; }
+    .cap { font-size: 10.5px; text-align: left; margin-top: 12px; }
+    .cols { display: block; margin-top: 0; }
+    .id { display: flex; align-items: center; gap: 16px; }
+    .face { width: 108px; height: 108px; }
+    h1 { font-size: 35px; line-height: 1.05; } .role { font-size: 17px; margin-top: 6px; }
+    .left { gap: 14px; margin-top: 14px; } .who div:last-child { font-size: 11.3px; padding: 14px 16px; }
+    .links { justify-content: center; } .who, .chips { width: 100%; }
+    .card .clip { aspect-ratio: 16 / 10; }
+    .desk { display: none; }
+  }
+  @media (min-width: 701px) { .phone { display: none; } }
+</style>
+<canvas id="gl"></canvas>
+<nav><span>About</span><span>Projects</span><span>Experience</span><span>Contact</span></nav>
+<main>
+  <section class="hero" id="hero">
+    <div class="cap mono desk"><i></i><b>636 changes shipped</b> in the last 21 days · one lit tile is 20</div>
+    <div class="cols">
+      <div class="id phone">
+        <div class="face" data-emit="disc"><img alt="" /></div>
+        <div><h1>Hi, I'm<br /><em>Nathan</em></h1><div class="role">Full-Stack Developer</div></div>
+      </div>
+      <div class="cap mono phone"><i></i><b>203 changes shipped</b> in the last 7 days</div>
+      <div class="left" id="copy">
+        <h1 class="desk">Hi, I'm <em>Nathan</em></h1>
+        <div class="role desk">Full-Stack Developer</div>
+        <div class="who mono"><div><u>~/whoami</u> :: Nathan Watkins</div><div>I build AI products end to end.<br />Open to full-time, part-time or contract roles.</div></div>
+        <div class="links"><span>GitHub</span><span>LinkedIn</span><span>X</span><span>Resume</span></div>
+        <div class="chips">
+          <div class="chip"><img src="../concepts/assets/n8-icon.png" alt="" /><div><small>I build in public</small><b>n8builds.dev</b></div></div>
+          <div class="chip t"><img src="../concepts/assets/tfp.png" alt="" /><div><small>Where I work</small><b>techforpros.com</b></div></div>
+        </div>
+      </div>
+      <div class="face desk" data-emit="disc"><img alt="" /></div>
+    </div>
+  </section>
+  <section>
+    <div class="k">Selected projects</div>
+    <h2>Three AI products you can try now</h2>
+    <div class="card" data-emit="255 125 77" style="--a: 255 125 77"><div class="clip mono">Wren clip</div><h3>Wren</h3><p>An AI assistant you can type or talk to, that researches the web for you and remembers what you save.</p></div>
+    <div class="card" data-emit="229 9 20" style="--a: 229 9 20"><div class="clip mono">NetTrailers clip</div><h3>NetTrailers</h3><p>A streaming app with an AI-driven discovery engine that learns your taste.</p></div>
+    <div class="card" data-emit="251 191 36" style="--a: 251 191 36"><div class="clip mono">Portfolio Rank clip</div><h3>Portfolio Rank</h3><p>2,000+ developer portfolios, ranked by head-to-head votes that Gemini helps judge.</p></div>
+  </section>
+  <section>
+    <div class="k">Contact</div>
+    <h2>Let's build something together</h2>
+    <div class="contact" data-emit><span class="mail">contact@n8builds.dev</span></div>
+  </section>
+  <footer>Copyright 2026 Nathan Watkins · Built in public at n8builds.dev</footer>
+</main>
+<div id="hud" class="mono"></div>
+<script src="assets/portraits.js"></script>
+<script>
+  document.querySelectorAll('.face img').forEach((i) => (i.src = PHOTO))
+  const q = new URLSearchParams(location.search)
+  const STILL = q.has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches
+  const FROZEN = q.has('t') ? +q.get('t') : null
+  const DAYS = [33, 32, 11, 30, 3, 36, 54, 14, 0, 11, 48, 65, 56, 40, 0, 0, 0, 6, 80, 62, 55]
+  const CELL = 52
+  const canvas = document.getElementById('gl'), hud = document.getElementById('hud')
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' })
+
+  const VS = `#version 300 es
+  in vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }`
+  const FS = `#version 300 es
+  precision highp float;
+  out vec4 o;
+  uniform vec2 uRes;          // css px
+  uniform float uDpr, uScroll, uOx, uTime, uStill, uWave, uWaveA, uGlow;
+  uniform vec4 uSrc[3];       // a source's box in page px: x, y, w, h
+  uniform float uSrcR[3];     // its corner radius (half its width for a disc)
+  uniform vec4 uSrcCol[3];    // rgb, power
+  uniform vec4 uPtr;          // the touch light: x, y (page px), power
+  uniform vec4 uSky;          // skyline: first column, base row, columns
+  uniform float uH[21];       // tiles per column (changes / 20)
+  uniform vec4 uQuiet;        // the hero copy's box: light is held down under it
+  uniform vec2 uHero;         // the portrait's centre, where the light starts
+  const float C = 52.0;
+  const vec3 BG = vec3(0.0588, 0.0902, 0.1647);
+  const vec3 CYAN = vec3(0.133, 0.827, 0.933);
+
+  float hash(vec2 c, float k) { return fract(sin(dot(c, vec2(127.1, 311.7)) + k * 74.7) * 43758.5453); }
+  vec3 ramp(float h, vec3 hot) {
+    vec3 navy = vec3(0.086, 0.157, 0.353), blue = vec3(0.145, 0.388, 0.922);
+    return h < 0.5 ? mix(navy, blue, h * 2.0) : mix(blue, hot, (h - 0.5) * 2.0);
+  }
+  float sdBox(vec2 p, vec2 b) { vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+
+  // What a cell emits: rgb is its light, a is how far the tile is raised (0..1).
+  vec4 emis(vec2 c) {
+    vec2 cc = (c + 0.5) * C + vec2(uOx, 0.0);
+    float i = c.x - uSky.x, k = uSky.y - 1.0 - c.y;
+    if (i >= 0.0 && i < uSky.z && k >= 0.0) {
+      float hgt = uH[int(i)];
+      float lvl = clamp(hgt - k, 0.0, 1.0);
+      if (lvl <= 0.0) return vec4(0.0);
+      float top = step(hgt - k, 1.0001);
+      float today = step(uSky.z - 1.5, i);
+      float rel = k / max(1.0, ceil(hgt) - 1.0);
+      float heat = mix(0.12 + 0.3 * rel, 0.62, top);
+      heat = mix(heat, mix(0.4 + 0.4 * rel, 1.0, top), today);
+      float born = smoothstep(0.0, 140.0, uWave - distance(cc, uHero)); // lit as the light reaches it
+      float a = mix(0.8, 0.45 + 0.55 * lvl, top) * born;
+      if (today > 0.5 && top > 0.5 && uStill < 0.5) a *= 0.82 + 0.18 * sin(uTime * 1.9);
+      return vec4(ramp(heat, CYAN) * a * mix(0.5, 1.15, heat), (0.35 + 0.65 * rel) * born);
+    }
+    // Elsewhere: today's sparse wandering cells, one in ten, slow.
+    if (hash(c, 4.0) > 0.1) return vec4(0.0);
+    float ph = uStill > 0.5 ? 0.3 : fract(uTime / (8.0 + 8.0 * hash(c, 1.0)) + hash(c, 2.0));
+    float a = smoothstep(0.0, 0.12, ph) * (1.0 - smoothstep(0.45, 0.57, ph));
+    return vec4(ramp(0.1 + 0.25 * hash(c, 3.0), CYAN) * a * 0.55, 0.3 * a);
+  }
+
+  void main() {
+    vec2 p = vec2(gl_FragCoord.x, uRes.y * uDpr - gl_FragCoord.y) / uDpr + vec2(0.0, uScroll);
+    vec2 g = (p - vec2(uOx, 0.0)) / C, c = floor(g), f = fract(g);
+    vec2 de = min(f, 1.0 - f) * C;
+    float e = min(de.x, de.y);
+    // The tile's surface: flat on top, bevelled for 6px into the groove.
+    vec2 dir = de.x < de.y ? vec2(f.x < 0.5 ? -1.0 : 1.0, 0.0) : vec2(0.0, f.y < 0.5 ? -1.0 : 1.0);
+    float bev = 1.0 - smoothstep(0.0, 6.0, e);
+    vec3 n = normalize(vec3(dir * bev * 1.1, 1.0));
+    float line = 1.0 - smoothstep(0.5, 1.3, e);
+    vec3 col = BG + vec3(0.05) * line; // today's grid line, unlit
+
+    vec4 own = emis(c);
+    vec3 lit = vec3(0.0);
+    vec2 away = vec2(0.0); float mainAtt = 0.0;
+    for (int s = 0; s < 3; s++) {
+      float pw = uSrcCol[s].a;
+      if (pw <= 0.0) continue;
+      vec4 r = uSrc[s];
+      vec2 hc = r.xy + r.zw * 0.5;
+      vec2 dd = abs(p - hc) - (r.zw * 0.5 - uSrcR[s]);
+      float d = max(length(max(dd, 0.0)) + min(max(dd.x, dd.y), 0.0) - uSrcR[s], 0.0);
+      vec2 gd = length(max(dd, 0.0)) > 0.0 ? normalize(max(dd, 0.0)) * sign(p - hc) : vec2(0.0);
+      vec3 L = normalize(vec3(-gd * d, 64.0));            // toward the nearest point of the source
+      float att = pw / (1.0 + d * d / (150.0 * 150.0));   // inverse-square falloff
+      float dif = max(dot(n, L), 0.0);
+      float spec = pow(max(dot(n, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), 18.0) * bev;
+      lit += uSrcCol[s].rgb * att * (0.15 * dif * dif + 0.6 * spec + 0.3 * line * dif);
+      if (att > mainAtt) { mainAtt = att; away = gd; }
+    }
+    // The touch light: a small point light just above the surface.
+    if (uPtr.z > 0.0) {
+      vec2 v = uPtr.xy - p; float d = length(v);
+      vec3 L = normalize(vec3(v, 46.0));
+      float att = uPtr.z / (1.0 + d * d / (130.0 * 130.0));
+      float dif = max(dot(n, L), 0.0);
+      float spec = pow(max(dot(n, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), 18.0) * bev;
+      lit += vec3(0.55, 0.9, 1.0) * att * (0.3 * dif * dif + 0.8 * spec + 0.4 * line * dif);
+    }
+    // Switching on: a ring of light leaves the portrait and crosses the grid once.
+    float ring = exp(-pow((distance(p, uHero) - uWave) / 60.0, 2.0)) * uWaveA;
+    lit += CYAN * ring * (0.07 + 0.55 * bev + 0.3 * line);
+
+    // Glow from the lit tiles around this one, and the shadows raised tiles cast.
+    float shadow = 0.0;
+    vec3 spill = vec3(0.0);
+    if (uGlow > 0.5) {
+      for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+        if (dx == 0 && dy == 0) continue;
+        vec2 nc = c + vec2(float(dx), float(dy));
+        vec4 E = emis(nc);
+        if (E.a <= 0.0) continue;
+        vec2 cc = (nc + 0.5) * C + vec2(uOx, 0.0);
+        vec2 v = cc - p;
+        float dist = max(sdBox(v, vec2(C * 0.5 - 1.0)), 0.0);
+        float sp = exp(-dist * dist / (2.0 * 17.0 * 17.0));
+        spill += E.rgb * sp * (0.2 + 0.75 * max(dot(n, normalize(vec3(v, 26.0))), 0.0) * bev + 0.25 * line);
+        float sh = 1.0 - smoothstep(-3.0, 4.0, sdBox(p - away * E.a * 15.0 - cc, vec2(C * 0.5)));
+        shadow = max(shadow, sh * E.a * clamp(mainAtt * 1.6, 0.0, 1.0));
+      }
+    }
+    float ownOn = step(0.001, own.a);
+    shadow *= 1.0 - ownOn;
+    // Under the hero's copy the light is held to 40%, so the words always win.
+    float hush = 1.0 - 0.6 * (1.0 - smoothstep(-30.0, 30.0, sdBox(p - (uQuiet.xy + uQuiet.zw * 0.5), uQuiet.zw * 0.5)));
+    col *= 1.0 - 0.42 * shadow;
+    col += (lit * (1.0 - 0.7 * shadow) + spill) * hush;
+    // This tile's own face: glass lit from inside, brighter toward its rim.
+    float rim = 1.0 - smoothstep(1.0, 11.0, e);
+    col += own.rgb * (0.5 + 0.55 * rim) * (1.0 - line * 0.5);
+    col += (hash(gl_FragCoord.xy, 9.0) - 0.5) / 255.0; // dither: dark gradients band without it
+    o = vec4(col, 1.0);
+  }`
+
+  let W, H, dpr, cap, ox, sources = [], quiet = [0, 0, 0, 0], hero = [0, 0], sky = [0, 0, 0]
+  let prog, U = {}, glow = 1, ptr = { x: 0, y: 0, p: 0, hold: false }
+  const t0 = performance.now()
+
+  function setup() {
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s }
+    prog = gl.createProgram()
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog)
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog))
+    gl.useProgram(prog)
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+    const loc = gl.getAttribLocation(prog, 'a')
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+    for (const n of ['uRes', 'uDpr', 'uScroll', 'uOx', 'uTime', 'uStill', 'uWave', 'uWaveA', 'uGlow', 'uSrc', 'uSrcR', 'uSrcCol', 'uPtr', 'uSky', 'uH', 'uQuiet', 'uHero']) U[n] = gl.getUniformLocation(prog, n)
+  }
+
+  function measure() {
+    W = innerWidth; H = innerHeight
+    const phone = W < 700
+    cap = cap ?? Math.min(devicePixelRatio || 1, phone ? 1.5 : 2)
+    dpr = cap
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr)
+    gl.viewport(0, 0, canvas.width, canvas.height)
+    const box = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height] }
+    sources = [...document.querySelectorAll('[data-emit]')].filter((el) => el.offsetParent).map((el) => {
+      const b = box(el), kind = el.dataset.emit
+      const disc = kind === 'disc'
+      const col = disc ? [0.42, 0.8, 1] : kind ? kind.split(' ').map((v) => v / 255) : [0.13, 0.83, 0.93]
+      return { b, r: disc ? b[2] / 2 : 24, col, disc }
+    })
+    const face = sources.find((s) => s.disc)
+    hero = [face.b[0] + face.b[2] / 2, face.b[1] + face.b[3] / 2]
+    const c = box(document.getElementById('copy'))
+    quiet = [c[0] - 16, c[1] - (phone ? 150 : 120), c[2] + 32, c[3] + (phone ? 160 : 130)]
+    // The skyline stands on the hero's bottom line, centred, in whole cells.
+    const n = phone ? 7 : 21
+    ox = (((W - n * CELL) / 2) % CELL) - CELL // the lattice is placed so the skyline is centred
+    const hb = box(document.getElementById('hero'))
+    sky = [Math.round(((W - n * CELL) / 2 - ox) / CELL), Math.floor((hb[1] + hb[3] - 36) / CELL), n]
+  }
+
+  function draw(now) {
+    const t = FROZEN ?? (now - t0) / 1000
+    const sy = scrollY, read = sy + H * 0.45
+    // Switching on: the sources ramp up over 1.2s as a ring leaves the portrait.
+    const on = STILL ? 1 : Math.min(1, Math.max(0, (t - 0.15) / 1.2))
+    const wave = STILL ? 1e5 : Math.max(0, t - 0.15) * 1150
+    for (const s of sources) {
+      const d = Math.abs(Math.max(s.b[1], Math.min(read, s.b[1] + s.b[3])) - read)
+      const k = Math.max(0, Math.min(1, 1 - d / (H * 0.55)))
+      s.p = STILL ? 0.6 : (0.06 + 0.94 * k * k * (3 - 2 * k)) * on * on
+      if (s.disc) s.p *= 1.25
+    }
+    const top = [...sources].sort((a, b) => b.p - a.p).slice(0, 3)
+    while (top.length < 3) top.push({ b: [0, 0, 0, 0], r: 0, col: [0, 0, 0], p: 0 })
+    if (!ptr.hold && !STILL && FROZEN === null) ptr.p *= 0.94
+    const days = (W < 700 ? DAYS.slice(-7) : DAYS).map((v) => v / 20)
+    while (days.length < 21) days.push(0)
+    gl.uniform2f(U.uRes, W, H)
+    gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uScroll, sy); gl.uniform1f(U.uOx, ox)
+    gl.uniform1f(U.uTime, t); gl.uniform1f(U.uStill, STILL ? 1 : 0)
+    gl.uniform1f(U.uWave, wave); gl.uniform1f(U.uWaveA, STILL ? 0 : Math.max(0, 1 - Math.max(0, t - 0.15) / 1.7))
+    gl.uniform1f(U.uGlow, glow)
+    gl.uniform4fv(U.uSrc, top.flatMap((s) => s.b))
+    gl.uniform1fv(U.uSrcR, top.map((s) => s.r))
+    gl.uniform4fv(U.uSrcCol, top.flatMap((s) => [...s.col, s.p]))
+    gl.uniform4f(U.uPtr, ptr.x, ptr.y, STILL ? 0 : ptr.p, 0)
+    gl.uniform4f(U.uSky, sky[0], sky[1], sky[2], 0)
+    gl.uniform1fv(U.uH, days)
+    gl.uniform4f(U.uQuiet, ...quiet)
+    gl.uniform2f(U.uHero, hero[0], hero[1])
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+  }
+
+  // Frame time, and the step-down: over 20ms for 30 frames in a row, drop the
+  // pixel ratio, then the glow pass. (Stage 2 would end at concept A's DOM cells.)
+  let slow = 0, lastNow = 0, ema = 0
+  const px = new Uint8Array(4)
+  const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+  function loop(now) {
+    const a = performance.now()
+    draw(now)
+    sync()
+    const cost = performance.now() - a
+    const gap = lastNow ? now - lastNow : 16.7
+    lastNow = now
+    ema = ema ? ema * 0.9 + cost * 0.1 : cost
+    slow = Math.max(cost, gap) > 20 ? slow + 1 : 0
+    if (slow >= 30 && !q.has('nostep')) {
+      slow = 0
+      if (cap > 1) { cap = Math.max(1, cap - 0.5); measure() } else if (glow) glow = 0
+    }
+    if (q.has('hud')) { hud.style.display = 'block'; hud.textContent = `draw ${ema.toFixed(1)}ms · frame gap ${gap.toFixed(0)}ms · dpr ${dpr} · glow ${glow ? 'on' : 'off'}` }
+    requestAnimationFrame(loop)
+  }
+
+  function start() {
+    if (!gl) { canvas.remove(); return }
+    try { setup() } catch (e) { hud.style.display = 'block'; hud.textContent = String(e.message); return }
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); canvas.style.display = 'none' })
+    measure()
+    if (q.has('y')) scrollTo(0, +q.get('y'))
+    if (q.has('tap')) { const [x, y] = q.get('tap').split(',').map(Number); ptr = { x, y: y + scrollY, p: 1, hold: true } }
+    addEventListener('resize', () => { measure(); if (STILL || FROZEN !== null) draw(0) })
+    if (q.has('bench')) {
+      // Time 24 frames at full strength: each one drawn, then one pixel read back, which
+      // blocks until the frame is really finished (gl.finish() alone returns at once).
+      const times = []
+      for (let i = 0; i < 24; i++) { const a = performance.now(); draw(t0 + 3000 + i * 16); sync(); times.push(performance.now() - a) }
+      times.sort((a, b) => a - b)
+      window.__bench = { w: W, h: H, dpr, pixels: canvas.width * canvas.height, median: +times[12].toFixed(2), p95: +times[22].toFixed(2), renderer: (() => { const x = gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'unknown' })() }
+      return
+    }
+    if (STILL || FROZEN !== null) {
+      // The still: one drawn frame, redrawn only when the page scrolls under it.
+      draw(0)
+      addEventListener('scroll', () => draw(0), { passive: true })
+      return
+    }
+    const move = (e) => { ptr.x = e.clientX; ptr.y = e.clientY + scrollY }
+    addEventListener('pointerdown', (e) => { move(e); ptr.p = 1; ptr.hold = true })
+    addEventListener('pointermove', (e) => { move(e); if (e.pointerType === 'mouse') ptr.p = Math.max(ptr.p, 0.55) })
+    addEventListener('pointerup', () => (ptr.hold = false))
+    addEventListener('pointercancel', () => (ptr.hold = false))
+    requestAnimationFrame(loop)
+  }
+  start()
+</script>

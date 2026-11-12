@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>BOLD - The grid, truly lit</title>
+<link rel="stylesheet" href="kit.css" />
+<style>
+  .shot { border-radius: 14px; border: 1px solid rgba(255,255,255,0.12); display: block; }
+  .tag { display: inline-block; margin-left: 12px; padding: 3px 10px; border-radius: 99px; background: #fbbf24; color: #0f172a; font: 700 12px var(--mono); letter-spacing: 0.14em; vertical-align: 6px; }
+  .zoom { width: 356px; height: 356px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.12); background-repeat: no-repeat; }
+  .strip img { width: 296px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12); display: block; }
+  .strip { display: flex; gap: 10px; }
+  .strip div span { display: block; margin-top: 6px; font: 11px var(--mono); color: #64748b; }
+</style>
+<body>
+  <div class="board">
+    <header>
+      <h1><small>Hero and page light · the ambitious end of the range</small>The grid, truly lit <span class="tag">BOLD</span></h1>
+      <p class="job">
+        <b>The idea:</b> the same 52px grid, but it is a surface now. Each cell is a bevelled tile, the portrait is a real light with falloff,
+        and the lit cells are glass tiles whose glow spills onto their neighbours. The lit tiles are the build log (concept B).
+        Every frame here is the feel test running in WebGL2, not a mock.
+        <b>The job:</b> the first two seconds are the thing you look at, on purpose: the light switches on at him and crosses the grid once.
+      </p>
+    </header>
+    <div class="row">
+      <div>
+        <div class="cap">1 · At rest, desktop 1440 x 900 <span>the portrait lights the tiles around it; today's column breathes</span></div>
+        <img class="shot" src="../feel/frames/lg-5.png" width="1152" />
+      </div>
+      <div>
+        <div class="cap">3 · Phone 390 x 844</div>
+        <img class="shot" src="../feel/frames/lgp-5.png" width="333" />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <div class="cap">2 · Mid-interaction <span>scrolled to Wren: the card is the light now, in its ember</span></div>
+        <img class="shot" src="../feel/frames/lg-7.png" width="556" />
+      </div>
+      <div>
+        <div class="cap">4 · Reduced motion <span>one drawn frame, held</span></div>
+        <img class="shot" src="../feel/lit-grid-still.png" width="556" />
+      </div>
+      <div>
+        <div class="cap">Close up, 1:1 <span>a touch is a second light</span></div>
+        <div class="zoom" style="background-image:url(../feel/frames/lg-6.png);background-position:-1010px -420px"></div>
+      </div>
+    </div>
+    <div class="cap">Switching on, over time <span>0.3s · 0.55s · 0.9s · 1.4s · at rest. The ring leaves the portrait at 1,150px a second and each tile lights as it passes.</span></div>
+    <div class="strip" style="margin-bottom:28px">
+      <div><img src="../feel/frames/lg-1.png" /></div><div><img src="../feel/frames/lg-2.png" /></div><div><img src="../feel/frames/lg-3.png" /></div><div><img src="../feel/frames/lg-4.png" /></div><div><img src="../feel/frames/lg-5.png" /></div>
+    </div>
+    <div class="row">
+      <div class="notes">
+        <h3>What is computed, what it costs, where it fails</h3>
+        <ul>
+          <li><b>In one fragment shader:</b> a normal per pixel from the tile bevels; up to three shaped lights (a disc, rounded rectangles) with inverse-square falloff, diffuse on the tops and specular on the bevels; glow from the 8 neighbouring tiles; soft shadows cast by raised tiles; a dither so the dark gradients do not band.</li>
+          <li><b>His material only:</b> the grid, the lit cells, the portrait, the build log's real numbers, each project's own colour. No textures, no models, no library. With the canvas removed it is concept A.</li>
+          <li><b>Cost:</b> about 5 KB of shader and runtime, gzipped, and 0 KB of assets. It does not need the 60 KB and 300 KB this board was allowed. It does take the page's one WebGL context for the whole page.</li>
+          <li><b>Frame time, honestly:</b> only measured in headless Chromium, which draws WebGL in software: 1,016ms a frame at 1440 x 900 at pixel ratio 2, 140ms at phone size at 1.5, 68ms at 1. Those say what the shader costs per pixel, not what a GPU does. No real GPU number exists yet.</li>
+          <li><b>Where a mid-range phone could fail:</b> 740,000 pixels, each sampling 9 tiles and 3 lights, every frame of a scroll. If it misses 20ms for 30 frames it drops the pixel ratio to 1, then the glow pass, then falls back to concept A. Also, a fixed canvas redrawn from script can lag a fast fling by a frame, so the grid would swim under the cards; stage 2 would have to move the canvas with the page.</li>
+          <li><b>Text:</b> light is held to 40% under the hero copy, cards stay opaque, and the brightest tiles stand clear of every word. The whoami card needs a darker fill than today's 30% black to stay easy to read.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</body>
