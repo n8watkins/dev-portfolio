@@ -15,7 +15,7 @@
   html, body { margin: 0; background: #0a1020; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
   body:not(.bare) { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
   #card { position: relative; overflow: hidden; border-radius: 24px; border: 1px solid rgba(255,255,255,.2);
-    background: linear-gradient(135deg, #0c3a5c 0%, #0b1b36 38%, #0a1428 100%); user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: crosshair; }
+    background: linear-gradient(135deg, #0c3a5c 0%, #0b1b36 38%, #0a1428 100%); user-select: none; -webkit-tap-highlight-color: transparent; touch-action: pan-y; cursor: crosshair; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .band { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; pointer-events: none;
     background: linear-gradient(to top, #0d304c 22%, rgba(13,48,76,.7) 42%, rgba(13,48,76,0) 78%); }
@@ -31,9 +31,9 @@
   .chip { position: absolute; font: 600 12px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; padding: 7px 9px; border-radius: 7px; white-space: nowrap; pointer-events: none;
     color: #e0f2fe; background: rgba(3,37,108,.92); border: 1px solid rgba(125,211,252,.45); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
   .tag { position: absolute; font: 600 11px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; padding: 5px 7px; border-radius: 6px; white-space: nowrap; pointer-events: none;
-    color: #cffafe; background: rgba(8,20,39,.88); border: 1px solid rgba(34,211,238,.4); transform: translate(10px, -50%); opacity: 0; transition: opacity .25s; }
-  .tag.left { transform: translate(calc(-100% - 10px), -50%); }
+    color: #cffafe; background: rgba(8,20,39,.88); border: 1px solid rgba(34,211,238,.4); left: 0; top: 0; opacity: 0; transition: opacity .25s; }
   .tag.on { opacity: 1; }
+  .tag.hov { color: #fff; border-color: rgba(224,242,254,.8); transition: none; }
   .tag.you { color: #fff; border-color: #e0f2fe; background: rgba(3,37,108,.95); }
   .tag em { font-style: normal; color: #7dd3fc; }
   .touch { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); background: rgba(255,255,255,.18); pointer-events: none; display: none; }
@@ -64,6 +64,7 @@
 <nav id="nav"></nav>
 <p id="hint"></p>
 <script src="geo-sketch.js"></script>
+<script src="map-interact.js"></script>
 <script>
 const Q = new URLSearchParams(location.search)
 const MODE = Q.get('mode') || 'arcs'
@@ -71,6 +72,9 @@ const W = +(Q.get('w') || 450), H = +(Q.get('h') || 404)
 const RM = Q.get('rm') === '1'
 const FREEZE = Q.has('t') ? +Q.get('t') : null
 const TAP = Q.get('tap') ? Q.get('tap').split(',').map(Number) : null
+const HOVER = Q.get("hover") ? Q.get("hover").split(",").map(Number) : null
+const TAP2 = Q.get("tap2") ? Q.get("tap2").split(",").map(Number) : null
+let tap2Done = false
 const YOU = Q.get('you') || 'Austin'
 if (Q.get('bare') === '1') document.body.classList.add('bare')
 const card = document.getElementById('card')
@@ -81,7 +85,7 @@ for (const [m, label] of [['arcs', 'B: one place at a time'], ['you', 'C: to you
   const a = document.createElement('a'); a.textContent = label
   const q = new URLSearchParams(Q); q.set('mode', m); a.href = '?' + q; if (m === MODE) a.className = 'on'; nav.append(a)
 }
-document.getElementById('hint').textContent = 'Tap or click anywhere on the card. Add &rm=1 for the reduced-motion still, &w=358&h=380 for the phone card.'
+document.getElementById('hint').textContent = 'Point at the map, then click. On a phone, tap, or drag a finger across the map and let go. Add &rm=1 for the reduced-motion still, &w=358&h=380 for the phone card.'
 
 // ---- seeded random, so a frozen frame is the same every time
 let seed = 20261111
@@ -137,71 +141,50 @@ const bag = (() => { let left = []; return () => { if (!left.length) { left = [.
 
 // ---- state
 let T = 0
-const rings = []           // mode A: {t0}
-const arcs = []            // modes B, C: {p, t0, tag, you}
-const FLIGHT = 1.25, TAG_FOR = 2.0, GHOSTS = 16
-let nextRing = 0.5, nextArc = MODE === 'you' ? 3.4 : 0.5, youDone = false, range = 0, lift = 0
-const tagsEl = document.getElementById('tags'), cap = document.getElementById('cap')
+const arcs = []            // {p, t0, flight, user, you, still}
+const GHOSTS = 16
+let youDone = false, lift = 0
+const cap = document.getElementById('cap')
 const pin = document.getElementById('pin'), chip = document.getElementById('chip'), touch = document.getElementById('touch')
 pin.style.left = LA[0] + 'px'; pin.style.top = LA[1] + 'px'
 chip.style.left = Math.max(8, LA[0] - 52) + 'px'; chip.style.top = LA[1] + 13 + 'px'
-const fmt = (m) => Math.round(m / 10) * 10 >= 1000 ? (Math.round(m / 10) * 10).toLocaleString('en-US') : String(Math.round(m / 10) * 10)
-
-function launch(p, you) {
-  const a = { p, t0: T, you: !!you, el: document.createElement('div') }
-  a.el.className = 'tag' + (you ? ' you' : '')
-  a.el.innerHTML = (you ? '<em>you</em> · ' : '') + p.n + ' <em>· ' + fmt(p.mi) + ' mi</em>'
-  if (p.x > W * 0.58) a.el.classList.add('left')
-  a.el.style.left = p.x + 'px'; a.el.style.top = p.y + 'px'
-  tagsEl.append(a.el); arcs.push(a); lift = 0.6
-  // keep the tag inside the card, whichever side has the room
-  const tw = a.el.offsetWidth + 14
-  const fitsRight = p.x + tw <= W - 8, fitsLeft = p.x - tw >= 8
-  a.el.classList.toggle('left', !fitsRight && fitsLeft)
-  if (!fitsRight && !fitsLeft) { // neither side: sit under the point, clamped to the card
-    a.el.style.transform = 'translate(-50%, 12px)'
-    a.el.style.left = Math.max(tw / 2 + 2, Math.min(W - tw / 2 - 2, p.x)) + 'px'
-  }
-}
-function tapAt(x, y) {
-  if (MODE === 'rings') { rings.push({ t0: T }); lift = 0.6; return }
-  let best = targets[0], bd = 1e9
-  for (const p of targets) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = p } }
-  launch(best)
-  nextArc = T + 3.2
-  hint.classList.add('gone')
-}
-// the invitation: a short hint that goes away for good after the first tap
+const fmt = (m) => (Math.round(m / 10) * 10).toLocaleString('en-US')
+// the invitation: a short hint that goes away for good after the first hover or tap
 const hint = document.createElement('div'); hint.className = 'hint'
-hint.innerHTML = '<i></i>' + (matchMedia('(hover: hover)').matches ? 'Click the map' : 'Tap the map')
-if (MODE !== 'rings') card.append(hint)
-card.addEventListener('pointerdown', (e) => { const r = card.getBoundingClientRect(); tapAt(e.clientX - r.left, e.clientY - r.top) })
+const canHover = matchMedia('(hover: hover)').matches
+hint.innerHTML = '<i></i>' + (canHover ? 'Point, then click' : 'Tap the map')
+card.append(hint)
+// anything a visitor can point at: every listed place that is a real move away
+const pickable = places.filter((p) => p.mi > 200)
+const nearestPlace = (x, y) => { let best = pickable[0], bd = 1e9; for (const p of pickable) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = p } } return best }
+const rectOf = (el) => { const a = el.getBoundingClientRect(), b = card.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height } }
+const I = window.MapInteract({
+  card, W, H, now: () => T, nearest: nearestPlace, screenOf: (p) => [p.x, p.y], bag,
+  launch: (p, user, flight) => { const a = { p, t0: T, flight, user }; arcs.push(a); lift = user ? 0.5 : 0; return a },
+  avoid: () => [rectOf(pin), rectOf(chip)].concat(hint.classList.contains('gone') ? [] : [rectOf(hint)]),
+  onFirstInput: () => hint.classList.add('gone'),
+  frozen: RM || FREEZE !== null,
+})
+if (MODE === 'you') I.nextAuto = 3.4
 let tapDone = false
+const youTag = document.createElement('div'); youTag.className = 'tag you'; card.append(youTag)
 
 function step(dt) {
   T += dt
   lift = Math.max(0, lift - dt)
-  if (TAP && !tapDone && T >= TAP[2]) { tapDone = true; const [x, y] = proj(TAP); tapAt(x, y); touch.style.display = 'block'; touch.style.left = x + 'px'; touch.style.top = y + 'px' }
+  if (HOVER) I.setHover(nearestPlace(...proj(HOVER)))
+  if (TAP && !tapDone && T >= TAP[2]) { tapDone = true; const [x, y] = proj(TAP); I.commit(nearestPlace(x, y)); touch.style.display = 'block'; touch.style.left = x + 'px'; touch.style.top = y + 'px' }
+  if (TAP2 && !tap2Done && T >= TAP2[2]) { tap2Done = true; I.commit(nearestPlace(...proj(TAP2))) }
   for (const c of cells) { c.heat = Math.max(0, c.heat - dt * 2.6); c.hold = Math.max(0, c.hold - dt * 0.45) }
-  if (MODE === 'rings') {
-    if (T >= nextRing) { rings.push({ t0: T }); nextRing = T + 4.8 }
-    range = 0
-    for (const r of rings) {
-      const front = (T - r.t0) * 760 // miles per second
-      if (front < 3100) range = Math.max(range, front)
-      for (const c of cells) { const d = Math.abs(c.d - front); if (d < 80) { c.heat = Math.max(c.heat, (1 - d / 80) ** 1.5 * (c.us ? 1 : 0.35)); if (c.city && c.us) c.hold = 1 } }
-    }
-    while (rings.length && T - rings[0].t0 > 5) rings.shift()
-  } else {
-    if (MODE === 'you' && !youDone && T >= 0.6) { youDone = true; launch(places.find((p) => p.n === YOU) || targets[0], true); }
-    if (T >= nextArc) { launch(bag()); nextArc = T + (MODE === 'you' ? 3.0 : 2.3) }
-    for (const a of arcs) { const u = (T - a.t0) / FLIGHT; if (u >= 1 && u < 1.2) { a.p.cell.heat = 1; a.p.cell.hold = 1 } }
-    const ghosts = arcs.filter((a) => !a.you)
-    while (ghosts.length > GHOSTS + 1) { const dead = ghosts.shift(); dead.el.remove(); arcs.splice(arcs.indexOf(dead), 1) }
-  }
+  if (MODE === 'you' && !youDone && T >= 0.6) { youDone = true; const p = places.find((q) => q.n === YOU) || targets[0]; arcs.push({ p, t0: T, flight: 1.25, you: true }); youTag.innerHTML = '<em>you</em> · ' + p.n + ' <em>· ' + fmt(p.mi) + ' mi</em>'; youTag.style.transform = `translate(${Math.min(p.x + 12, W - 180)}px, ${p.y + 10}px)` }
+  I.step()
+  for (const a of arcs) { const u = (T - a.t0) / a.flight; if (u >= 1 && u < 1.25) { a.p.cell.heat = 1; a.p.cell.hold = 1 } }
+  const ghosts = arcs.filter((a) => !a.you)
+  while (ghosts.length > GHOSTS + 1) arcs.splice(arcs.indexOf(ghosts.shift()), 1)
 }
 
-const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u))
+const easeAuto = (u) => (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u))
+const easeUser = (u) => 1 - (1 - u) ** 2.2 // a visitor's arc is already moving on its first frame
 function arcPoint(a, u) { // a bow that always lifts north, like a flight path
   const [ax, ay] = LA, bx = a.p.x, by = a.p.y, len = Math.hypot(bx - ax, by - ay)
   const mx = (ax + bx) / 2, my = (ay + by) / 2 - len * 0.24
@@ -239,37 +222,46 @@ function render() {
     } else ctx.fillStyle = `rgba(56,189,248,${a})`
     ctx.fillRect(c.cx - s / 2, c.cy - s / 2, s, s)
   }
-  if (MODE === 'rings') {
-    const list = RM ? [700, 1500, 2300].map((m) => ({ m, a: 0.3 })) : rings.map((r) => { const m = (T - r.t0) * 760; return { m, a: Math.max(0, 0.42 * (1 - m / 3300)) } })
-    for (const r of list) { ctx.strokeStyle = `rgba(125,211,252,${r.a})`; ctx.lineWidth = 1.25; ctx.setLineDash(RM ? [3, 5] : []); ctx.beginPath(); ctx.arc(LA[0], LA[1], r.m * PX_MI, 0, 7); ctx.stroke() }
-    ctx.setLineDash([])
-    cap.innerHTML = 'LOS ANGELES → ' + (RM || !range || range > 2700 ? '<b>ANYWHERE</b>' : '<b>' + fmt(range) + ' MI</b>')
-  } else {
-    if (RM && !arcs.length) { // the still: a fan across the whole country
-      for (let k = 0; k < GHOSTS; k++) arcs.push({ p: bag(), t0: -99, still: true })
-      if (MODE === 'you') launch(places.find((p) => p.n === YOU) || targets[0], true)
-    }
-    for (const a of arcs) {
-      const u = (T - a.t0) / FLIGHT
-      if (a.still) { drawArc(a, 1, 0.3, 1.1, false); const c = a.p.cell; ctx.fillStyle = 'rgba(207,250,254,.9)'; ctx.fillRect(c.cx - s / 2, c.cy - s / 2, s, s) }
-      else if (RM || a.you && u >= 1) drawArc(a, 1, 0.9, 1.8, false)
-      else if (u < 1) drawArc(a, ease(Math.max(0, u)), 1, 2, true)
-      else drawArc(a, 1, Math.max(0.24, 0.9 - (u - 1) * 0.5), 1.2, false)
-      if (a.el) a.el.classList.toggle('on', RM ? a.you : a.you ? u >= 1 : u >= 0.95 && T - a.t0 < FLIGHT + TAG_FOR && (MODE !== 'you'))
-    }
-    cap.innerHTML = 'LOS ANGELES → <b>' + (MODE === 'you' ? 'WHEREVER YOU ARE' : 'ANYWHERE') + '</b>'
+  if (RM && !arcs.length) { // the still: a fan across the whole country
+    for (let k = 0; k < GHOSTS; k++) arcs.push({ p: bag(), t0: -99, flight: 1, still: true })
+    if (MODE === 'you') { const p = places.find((q) => q.n === YOU) || targets[0]; arcs.push({ p, t0: -99, flight: 1, you: true }); youTag.innerHTML = '<em>you</em> · ' + p.n + ' <em>· ' + fmt(p.mi) + ' mi</em>'; youTag.style.transform = `translate(${Math.min(p.x + 12, W - 180)}px, ${p.y + 10}px)` }
   }
+  for (const a of arcs) {
+    const u = (T - a.t0) / a.flight
+    if (a.still) { drawArc(a, 1, 0.3, 1.1, false); const c = a.p.cell; ctx.fillStyle = 'rgba(207,250,254,.9)'; ctx.fillRect(c.cx - s / 2, c.cy - s / 2, s, s) }
+    else if (a.you && u >= 1) drawArc(a, 1, 0.9, 1.8, false)
+    else if (u < 1) drawArc(a, (a.user ? easeUser : easeAuto)(Math.max(0, u)), 1, 2, true)
+    else drawArc(a, 1, Math.max(0.24, 0.9 - (T - a.t0 - a.flight) * 0.45), 1.2, false)
+  }
+  youTag.classList.toggle('on', arcs.some((a) => a.you && T - a.t0 >= a.flight))
+  // hover: the place lights at once and a faint dashed line previews the trip
+  if (I.hover) {
+    const p = I.hover, c = p.cell
+    ctx.setLineDash([3, 4]); drawArc({ p }, 1, 0.5, 1.1, false); ctx.setLineDash([])
+    ctx.fillStyle = 'rgba(34,211,238,.28)'; ctx.fillRect(c.cx - s / 2 - 3, c.cy - s / 2 - 3, s + 6, s + 6)
+    ctx.fillStyle = '#fff'; ctx.fillRect(c.cx - s / 2, c.cy - s / 2, s, s)
+    ctx.strokeStyle = 'rgba(224,242,254,.9)'; ctx.lineWidth = 1.25; ctx.beginPath(); ctx.arc(c.cx, c.cy, s + 3, 0, 7); ctx.stroke()
+  }
+  // the one remembered click: its place blinks until the current arc lands
+  if (I.queued) {
+    const c = I.queued.cell, k = Math.min(1, (T - I.ackT) / 0.35)
+    ctx.strokeStyle = `rgba(103,232,249,${0.95 - 0.5 * k})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(c.cx, c.cy, s + 2 + 7 * (1 - k) + 1.5 * Math.sin(T * 9), 0, 7); ctx.stroke()
+    ctx.fillStyle = 'rgba(207,250,254,.95)'; ctx.fillRect(c.cx - s / 2, c.cy - s / 2, s, s)
+  }
+  cap.innerHTML = 'LOS ANGELES → <b>' + (MODE === 'you' ? 'WHEREVER YOU ARE' : 'ANYWHERE') + '</b>'
   // Los Angeles: the brightest cell on the map
   const pulse = RM ? 0.5 : 0.5 + 0.5 * Math.sin(T * 2.2)
   ctx.fillStyle = `rgba(34,211,238,${0.16 + 0.14 * pulse})`; ctx.beginPath(); ctx.arc(LA[0], LA[1], 9 + 4 * pulse, 0, 7); ctx.fill()
   ctx.strokeStyle = 'rgba(125,211,252,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(LA[0] - 10, LA[1] - 18); ctx.lineTo(LA[0], LA[1]); ctx.stroke()
   ctx.fillStyle = '#fff'; ctx.fillRect(LA[0] - s / 2 - 0.5, LA[1] - s / 2 - 0.5, s + 1, s + 1)
   pin.classList.toggle('lift', lift > 0)
+  if (!RM) I.label()
 }
 
+window.__map = () => ({ T: +T.toFixed(2), user: I.launches.user, auto: I.launches.auto, flying: !!I.current, queued: I.queued ? I.queued.n : null, hover: I.hover ? I.hover.n : null })
 if (RM) { render() }
 else if (FREEZE !== null) { while (T < FREEZE) step(1 / 60); render() }
-else { let last = 0; const loop = (now) => { requestAnimationFrame(loop); const dt = Math.min((now - last) / 1000 || 0, 0.05); last = now; if (document.hidden) return; step(dt); render() }; requestAnimationFrame(loop) }
+else { let last = 0; const loop = (now) => { requestAnimationFrame(loop); const dt = Math.min((now - last) / 1000 || 0, 0.25); last = now; if (document.hidden) return; step(dt); render() }; requestAnimationFrame(loop) }
 document.fonts.ready.then(() => document.body.setAttribute('data-ready', '1'))
 </script>
 </body>

@@ -156,11 +156,48 @@ Stretch: C on top of B, only with a yes from Nathan.
 - Auto arcs now only go to places more than 500 miles away, which ends the label sitting on the pin.
 - Still rough: a label can touch the pin on the phone card when the place is in the Midwest, and in the bold sketch an older label can sit near a tapped one for a moment.
 
+### Second round, after the owner tried both sketches live (2026-11-11)
+
+Applied to map B and to the bold map, through one shared sketch file (`preview/feel/map-interact.js`):
+
+- Hover is the main interaction on desktop.
+  The nearest place lights at once, its name and distance show, and a faint dashed line previews the trip.
+  In the bold map the columns under the pointer also rise and catch their own light.
+  Hover alone fires nothing.
+- A click commits: the arc is already moving on its first frame and lands in 0.62 seconds.
+- No spamming.
+  While an arc flies, one more click is remembered (the latest wins) and flies when the current arc lands; its place blinks so the click does not feel dropped.
+  A run of clicks less than 0.4 seconds apart can never buy more than those two arcs, however long it goes on.
+- On a phone a tap fires under the same rule, and a finger dragged sideways acts like hover and fires on release.
+  A vertical swipe still scrolls the page and fires nothing.
+- Left alone, the map sends its own arcs, slower and calmer (1.9 seconds in the air, one every 4.6 seconds).
+  They stop the moment the visitor hovers or touches and come back after 6 quiet seconds.
+- The bold map has one fixed camera, the higher view the owner chose; the scroll tilt and the slider are gone.
+- The bold map now draws Canada, Mexico and the islands dim and low, fading into the sea at the edge of the data, so the country sits in the world.
+- One label at a time in both maps, placed by trying eight spots round the place and taking the first that is inside the card and clear of the pin, the Los Angeles chip and the hint.
+- The sketches now run on real time.
+  Before, a slow device ran in slow motion (the clock was capped at 50 ms a frame), which the software-drawn bold map showed up at once.
+
+Checked live, not frozen, at both card sizes, with real mouse and touch input: `preview/feel/live/bold-desktop-interact-sheet.png`, `bold-phone-interact-sheet.png`, `mapb-desktop-interact-sheet.png`, `mapb-phone-interact-sheet.png` (ten labelled frames each; single frames beside them).
+The burst of ten launched exactly two arcs in all four runs.
+On map B the ten went in 25 ms apart (about 270 ms in all).
+On the bold map they were sent within one frame, because software WebGL on a loaded machine starved the page's timers (a 25 ms timer took about 500 ms); that is a limit of the test machine, not of the rule.
+
+What still feels wrong to me:
+
+- Hover only reaches listed places (about 70), so pointing at empty country snaps some way off.
+  A longer list fixes it; it is data.
+- I have still not seen the bold map move at full frame rate; every look was software-drawn, a few frames a second.
+  "Instant" hover is true in the code path (the next frame) but I cannot vouch for the feel.
+- Map B has no landing wave, only a lit cell, so next to the bold map its landing is flat.
+- A resting mouse keeps its hover label up for as long as it rests, which can hide a landing label.
+- The earlier frame-time figures were taken before these changes; the scene is the same size, so I did not re-measure.
+
 ## Bold option (map only, added on request)
 
 Board: `preview/concepts/map-bold.png`.
 Feel test: `preview/feel/map-bold.html` (real WebGL2, hand-written, no library; add `&stats=1` for frame times).
-Strips: `preview/feel/strip-map-bold.png`, `preview/feel/strip-map-bold-phone.png`, `preview/feel/strip-map-bold-scroll.png`.
+Strips: `preview/feel/strip-map-bold.png` (hover, click, land, one remembered click), `preview/feel/strip-map-bold-phone.png`, `preview/feel/strip-map-bold-idle.png`.
 Reduced-motion still: `preview/feel/still-map-bold-reduced-motion.png`.
 
 ### What it is
@@ -174,7 +211,7 @@ The light is worked out in the shader:
 - Each arc's head is a point light, computed per pixel, so the columns under it brighten as it crosses the country.
 - A landing lifts the columns in a ring that spreads and dies away (a small wave in the vertex shader), and the sea's grid catches the same light.
 - His face rides the top of a pillar of light over the Los Angeles column.
-- The camera tips with the page scroll (from a higher view to a lower one), so the depth shows by thumb alone; a tap still sends an arc.
+- One fixed camera, the higher view the owner chose for the most context (the scroll-driven tilt was removed at his request); hovering lifts the columns under the pointer and puts a light on them.
 - Distance fog fades Canada and Mexico into the card's navy.
 
 It is not a globe and not a stock relief map: it is the site's lit grid cells, raised.

@@ -10,13 +10,13 @@
   cell, its height from real elevation), lit from the west by a low sun and by
   each arc's flying head; a landing sends a wave through the columns.
   Query: ?w=450 h=404  rm=1  t=9.5 (freeze)  tap=lon,lat,at  bare=1
-         scroll=0..1 (camera pitch; the card's place in the viewport)  stats=1
+         hover=lon,lat (a pointer resting there)  stats=1
 -->
 <style>
   @font-face { font-family: Inter; src: url(../../app/fonts/inter-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; }
   html, body { margin: 0; background: #0a1020; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
   body:not(.bare) { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
-  #card { position: relative; overflow: hidden; border-radius: 24px; border: 1px solid rgba(255,255,255,.2); background: #0b1b36; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: crosshair; }
+  #card { position: relative; overflow: hidden; border-radius: 24px; border: 1px solid rgba(255,255,255,.2); background: #0b1b36; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: pan-y; cursor: crosshair; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .band { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; pointer-events: none; background: linear-gradient(to top, #0d304c 24%, rgba(13,48,76,.72) 46%, rgba(13,48,76,0)); }
   .title { position: absolute; left: 22px; bottom: 30px; font-weight: 700; font-size: 34px; letter-spacing: -0.01em; color: #e5e7eb; pointer-events: none; }
@@ -29,7 +29,7 @@
   .chip, .tag { position: absolute; left: 0; top: 0; font: 600 12px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; white-space: nowrap; pointer-events: none; }
   .chip { padding: 7px 9px; border-radius: 7px; color: #e0f2fe; background: rgba(3,37,108,.92); border: 1px solid rgba(125,211,252,.45); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
   .tag { font-size: 11px; padding: 5px 7px; border-radius: 6px; color: #cffafe; background: rgba(8,20,39,.88); border: 1px solid rgba(34,211,238,.4); opacity: 0; transition: opacity .25s; }
-  .tag.on { opacity: 1; } .tag em { font-style: normal; color: #7dd3fc; }
+  .tag.on { opacity: 1; } .tag.hov { color: #fff; border-color: rgba(224,242,254,.8); transition: none; } .tag em { font-style: normal; color: #7dd3fc; }
   .touch { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); background: rgba(255,255,255,.18); pointer-events: none; display: none; }
   .hint { position: absolute; right: 14px; top: 12px; display: flex; align-items: center; gap: 7px; padding: 6px 10px 6px 8px; border-radius: 99px; font: 600 11px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #e0f2fe; background: rgba(8,20,39,.82); border: 1px solid rgba(125,211,252,.45); pointer-events: none; white-space: nowrap; transition: opacity .4s, transform .4s; }
   .hint em { font-style: normal; color: #7dd3fc; }
@@ -56,16 +56,18 @@
   <div class="title">Ready to relocate</div>
   <div id="stats"></div>
 </div>
-<div id="ui">scroll position <input id="sc" type="range" min="0" max="1" step="0.01" value="0.5" style="width:260px"></div>
-<p>Tap or click anywhere on the map. The slider stands in for the page scroll: the camera tips as the card moves up the screen. Add &amp;stats=1 for frame times, &amp;rm=1 for the still, &amp;w=358&amp;h=380 for the phone card.</p>
+<p>Point at the map, then click. On a phone, tap, or drag a finger across the map and let go. Add &amp;stats=1 for frame times, &amp;rm=1 for the still, &amp;w=358&amp;h=380 for the phone card.</p>
 <script src="geo-sketch.js"></script>
+<script src="map-interact.js"></script>
 <script src="relief-sketch.js"></script>
 <script>
 const Q = new URLSearchParams(location.search)
 const W = +(Q.get('w') || 450), H = +(Q.get('h') || 404)
 const RM = Q.get('rm') === '1', FREEZE = Q.has('t') ? +Q.get('t') : null, STATS = Q.get('stats') === '1'
 const TAP = Q.get('tap') ? Q.get('tap').split(',').map(Number) : null
-let scroll = Q.has('scroll') ? +Q.get('scroll') : 0.5
+const HOVER = Q.get("hover") ? Q.get("hover").split(",").map(Number) : null
+const TAP2 = Q.get("tap2") ? Q.get("tap2").split(",").map(Number) : null
+let tap2Done = false
 if (Q.get('bare') === '1') document.body.classList.add('bare')
 const card = document.getElementById('card'); card.style.width = W + 'px'; card.style.height = H + 'px'
 if (W < 400) card.classList.add('small')
@@ -96,7 +98,7 @@ for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
   if (!us && !nb) continue
   const m = metres(i, j)
   // real relief, exaggerated: a slab above the sea plus about one cell per 1000 m
-  const c = { i, j, X: x - CX, Z: y - CZ, us, Hh: us ? 0.4 + (m / 1000) * 1.05 : 0.16 + (m / 1000) * 0.4, city: 0, shadow: 0, rand: rnd() }
+  const c = { i, j, X: x - CX, Z: y - CZ, us, Hh: us ? 0.4 + (m / 1000) * 1.05 : 0.14 + (m / 1000) * 0.2, city: 0, shadow: 0, rand: rnd() }
   cells.push(c); grid[j * COLS + i] = c
 }
 // cast shadows from a low sun in the west, worked out once per cell
@@ -123,7 +125,7 @@ const clip = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * 
 // centre them above the title. Here the fit is solved through the camera.
 let VP = null, EYE = [0, 0, 0], DIST = 100
 function camera(T) {
-  const elev = (58 - 20 * scroll) * rad, yaw = RM ? 0 : Math.sin(T * 0.21) * 2.6 * rad
+  const elev = 58 * rad, yaw = 0 // one fixed view, the one that shows the most context
   const tgt = [(bx0 + bx1) / 2, 0, (bz0 + bz1) / 2]
   const P = persp(30 * rad, W / H, 1, 600)
   const build = (dist, y) => { EYE = [tgt[0] + dist * Math.sin(y) * Math.cos(elev), dist * Math.sin(elev), tgt[2] + dist * Math.cos(y) * Math.cos(elev)]; return mul(P, lookAt(EYE, tgt)) }
@@ -148,8 +150,11 @@ const gl = cv.getContext('webgl2', { antialias: true, alpha: false, preserveDraw
 if (!gl) { document.body.setAttribute('data-nogl', '1'); throw new Error('no WebGL2: the site would show map B on a 2D canvas instead') }
 const prog = (vs, fs) => { const p = gl.createProgram(); for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type); gl.shaderSource(s, '#version 300 es\nprecision highp float;\n' + src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s) } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p }
 const COMMON = `
-uniform float uT; uniform vec3 uRip[4]; uniform vec4 uHead[4]; uniform vec3 uEye; uniform vec2 uFog;
+uniform float uT; uniform vec3 uRip[4]; uniform vec4 uHead[4]; uniform vec3 uEye; uniform vec2 uFog; uniform vec3 uHov; uniform vec4 uPlane;
 const vec3 FOG = vec3(0.043, 0.106, 0.212);
+const vec3 SEA = vec3(0.028, 0.075, 0.150);
+// the world beyond the data fades into the sea instead of ending at a hard edge
+float inside(vec2 xz) { return smoothstep(0., 7., min(min(xz.x - uPlane.x, uPlane.y - xz.x), min(xz.y - uPlane.z, uPlane.w - xz.y))); }
 float ripple(vec2 xz) { float r = 0.; for (int k = 0; k < 4; k++) { float age = uT - uRip[k].z; if (age < 0. || age > 4.5) continue; float x = (distance(xz, uRip[k].xy) - age * 10.) / 1.5; r += exp(-x * x) * exp(-age * 0.85) * smoothstep(0., .12, age); } return r; }
 vec3 heads(vec3 w, vec3 n, float wrap) { vec3 sum = vec3(0.); for (int k = 0; k < 4; k++) { vec3 d = uHead[k].xyz - w; float att = uHead[k].w / (1. + dot(d, d) * 0.085); sum += vec3(0.35, 0.9, 1.) * att * max(dot(n, normalize(d)), wrap); } return sum; }
 float fog(vec3 w) { return smoothstep(uFog.x, uFog.y, distance(w, uEye)); }
@@ -162,6 +167,8 @@ out vec3 vW; out vec3 vN; out vec4 vCell; out vec3 vMore; out vec3 vL; out float
 void main() {
   float rip = ripple(aCell.xy);
   float h = aCell.z + rip * (aCell.w > .5 ? 0.85 : 0.3);   // the wave lifts the columns as it passes
+  h += uHov.z * aCell.w * 0.9 * (1. - smoothstep(0.4, 1.9, distance(aCell.xy, uHov.xy)));  // and they rise under the pointer
+  h *= mix(inside(aCell.xy), 1., aCell.w);
   vW = vec3(aCell.x + aPos.x * 0.84, aPos.y * h, aCell.y + aPos.z * 0.84);
   vN = aNor; vCell = aCell; vMore = aMore; vL = aPos; vRip = rip;
   gl_Position = uVP * vec4(vW, 1.);
@@ -169,7 +176,8 @@ void main() {
 in vec3 vW; in vec3 vN; in vec4 vCell; in vec3 vMore; in vec3 vL; in float vRip; out vec4 o; ${COMMON}
 void main() {
   float us = vCell.w, top = step(.5, vN.y), tall = clamp((vCell.z - 0.4) / 3.0, 0., 1.);
-  vec3 base = mix(vec3(0.030, 0.085, 0.165), mix(vec3(0.045, 0.200, 0.370), vec3(0.30, 0.58, 0.76), tall), us);
+  // the neighbours (Canada, Mexico, the islands): dimmed and low, so the country sits in the world
+  vec3 base = mix(vec3(0.048, 0.132, 0.238), mix(vec3(0.045, 0.200, 0.370), vec3(0.30, 0.58, 0.76), tall), us);
   vec3 sun = normalize(vec3(-0.80, 0.50, 0.34));            // a low sun in the west: the light comes from Los Angeles' side
   float lit = max(dot(vN, sun), 0.) * (1. - vMore.y * 0.8);
   vec3 col = base * (0.42 + lit * vec3(0.95, 1.25, 1.45));
@@ -181,6 +189,7 @@ void main() {
   col += top * us * min(city, 1.) * vec3(0.30, 0.78, 0.95) * 0.75 * tw;
   if (city > 1.5) col = mix(col, vec3(0.9, 1., 1.), top * 0.95 + 0.25);
   col += vec3(0.25, 0.85, 1.) * vRip * (0.25 + 0.45 * top) * (0.35 + 0.65 * us);
+  col = mix(SEA, col, mix(inside(vCell.xy), 1., us));
   o = vec4(mix(col, FOG, fog(vW)), 1.);
 }`)
 // the sea: the site's grid, catching the same light
@@ -230,35 +239,45 @@ gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 
 const dyn = (sizes) => { const vao = gl.createVertexArray(), buf = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buf); const stride = sizes.reduce((a, b) => a + b, 0) * 4; let off = 0; sizes.forEach((s, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, s, gl.FLOAT, false, stride, off); off += s * 4 }); return { vao, buf } }
 const rib = dyn([4, 2]), glow = dyn([4, 2])
 
-// ---- the timeline: map B's idea, unchanged
+// ---- the timeline: map B's idea, with the shared interaction (map-interact.js)
 let T = 0
-const arcs = [], rips = [], FLIGHT = 1.35, TAG_FOR = 2.0, GHOSTS = 14
-let nextArc = 0.6, lift = 0, tapDone = false
+const arcs = [], rips = [], GHOSTS = 14
+let lift = 0, tapDone = false
 const LA_TOP = () => [LAc.X, LAc.Hh + 0.2, LAc.Z]
-const tagsEl = document.getElementById('tags'), pin = document.getElementById('pin'), chip = document.getElementById('chip'), touch = document.getElementById('touch')
-const fmt = (m) => (Math.round(m / 10) * 10).toLocaleString('en-US')
-function launch(p, still) {
-  const a = { p, t0: still ? -99 : T, still, landed: !!still, el: null }
-  if (!still) { a.el = document.createElement('div'); a.el.className = 'tag'; a.el.innerHTML = p.n + ' <em>· ' + fmt(p.mi) + ' mi</em>'; tagsEl.append(a.el); lift = 0.6 }
-  arcs.push(a)
-}
+const pin = document.getElementById('pin'), chip = document.getElementById('chip'), touch = document.getElementById('touch')
 const arcPoint = (a, u) => { const s = LA_TOP(), e = [a.p.cell.X, a.p.cell.Hh + 0.15, a.p.cell.Z], len = Math.hypot(e[0] - s[0], e[2] - s[2]), v = 1 - u; return [s[0] * v + e[0] * u, s[1] * v + e[1] * u + (len * 0.2 + 1.5) * 4 * u * v, s[2] * v + e[2] * u] }
-function tapAt(px, py) { let best = targets[0], bd = 1e9; for (const p of targets) { const s = toPx([p.cell.X, p.cell.Hh, p.cell.Z]), d = (s[0] - px) ** 2 + (s[1] - py) ** 2; if (d < bd) { bd = d; best = p } } for (const o of arcs) o.muted = true; launch(best); nextArc = T + 3.2; hint.classList.add('gone') }
-// the invitation: a short hint that goes away for good after the first tap
+// the invitation: a short hint that goes away for good after the first hover or tap
 const hint = document.createElement('div'); hint.className = 'hint'
-hint.innerHTML = '<i></i>' + (matchMedia('(hover: hover)').matches ? 'Click the map' : 'Tap the map')
+hint.innerHTML = '<i></i>' + (matchMedia('(hover: hover)').matches ? 'Point, then click' : 'Tap the map')
 card.append(hint)
-card.addEventListener('pointerdown', (e) => { const r = card.getBoundingClientRect(); tapAt(e.clientX - r.left, e.clientY - r.top) })
+camera(0) // the camera is fixed, so one solve places everything
+const pickable = places.filter((p) => p.mi > 200 && p.cell !== LAc)
+for (const p of pickable) p.px = toPx([p.cell.X, p.cell.Hh, p.cell.Z])
+const nearestPlace = (x, y) => { let best = pickable[0], bd = 1e9; for (const p of pickable) { const d = (p.px[0] - x) ** 2 + (p.px[1] - y) ** 2; if (d < bd) { bd = d; best = p } } return best }
+const rectOf = (el) => { const a = el.getBoundingClientRect(), b = card.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height } }
+const I = window.MapInteract({
+  card, W, H, now: () => T, nearest: nearestPlace, screenOf: (p) => p.px, bag,
+  launch: (p, user, flight) => { const a = { p, t0: T, flight, user, landed: false }; arcs.push(a); lift = user ? 0.5 : 0; return a },
+  avoid: () => [rectOf(pin), rectOf(chip)].concat(hint.classList.contains('gone') ? [] : [rectOf(hint)]),
+  onFirstInput: () => hint.classList.add('gone'),
+  frozen: RM || FREEZE !== null,
+})
+let hovAmt = 0, hovAt = [0, 0]
 function step(dt) {
   T += dt; lift = Math.max(0, lift - dt)
-  if (TAP && !tapDone && T >= TAP[2]) { tapDone = true; camera(T); const [x, y] = cellOf(TAP), c = nearest(x - CX, y - CZ), s = toPx([c.X, c.Hh, c.Z]); tapAt(s[0], s[1]); touch.style.display = 'block'; touch.style.left = s[0] + 'px'; touch.style.top = s[1] + 'px' }
-  if (T >= nextArc) { launch(bag()); nextArc = T + 2.4 }
-  for (const a of arcs) if (!a.landed && T - a.t0 >= FLIGHT) { a.landed = true; rips.push([a.p.cell.X, a.p.cell.Z, T]); if (rips.length > 4) rips.shift() }
+  if (HOVER) { const [x, y] = cellOf(HOVER), c = nearest(x - CX, y - CZ), s = toPx([c.X, c.Hh, c.Z]); I.setHover(nearestPlace(s[0], s[1])) }
+  if (TAP && !tapDone && T >= TAP[2]) { tapDone = true; const [x, y] = cellOf(TAP), c = nearest(x - CX, y - CZ), s = toPx([c.X, c.Hh, c.Z]); I.commit(nearestPlace(s[0], s[1])); touch.style.display = 'block'; touch.style.left = s[0] + 'px'; touch.style.top = s[1] + 'px' }
+  if (typeof TAP2 !== "undefined" && TAP2 && !tap2Done && T >= TAP2[2] && typeof cellOf === "function") { tap2Done = true; const [x2, y2] = cellOf(TAP2), c2 = nearest(x2 - CX, y2 - CZ), s2 = toPx([c2.X, c2.Hh, c2.Z]); I.commit(nearestPlace(s2[0], s2[1])) }
+  I.step()
+  for (const a of arcs) if (!a.landed && !a.still && T - a.t0 >= a.flight) { a.landed = true; rips.push([a.p.cell.X, a.p.cell.Z, T]); if (rips.length > 4) rips.shift() }
   const live = arcs.filter((a) => !a.still)
-  while (live.length > GHOSTS + 1) { const dead = live.shift(); dead.el.remove(); arcs.splice(arcs.indexOf(dead), 1) }
+  while (live.length > GHOSTS + 1) arcs.splice(arcs.indexOf(live.shift()), 1)
+  // the columns under the pointer rise at once (and settle when it leaves)
+  if (I.hover) { hovAt = [I.hover.cell.X, I.hover.cell.Z]; hovAmt = HOVER ? 1 : Math.min(1, hovAmt + dt * 14) } else hovAmt = Math.max(0, hovAmt - dt * 5)
 }
 
-const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u))
+const easeAuto = (u) => (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u))
+const easeUser = (u) => 1 - (1 - u) ** 2.2 // a visitor's arc is already moving on its first frame
 function ribbon(out, pts, width, alphaAt) { // a polyline as a soft quad strip, in clip space
   const c = pts.map((p) => clip(VP, p))
   for (let k = 0; k < c.length - 1; k++) {
@@ -275,7 +294,6 @@ const U = (p, n) => gl.getUniformLocation(p, n)
 let cpuMs = 0, rafMs = 0, frames = 0
 function render() {
   const t0 = performance.now()
-  camera(T)
   const heads = new Float32Array(16), ripU = new Float32Array(12).fill(-99), ribV = [], glowV = []
   let hk = 0
   const la = LA_TOP()
@@ -283,17 +301,26 @@ function render() {
   ribbon(ribV, [la, [la[0], la[1] + 2.5, la[2]], [la[0], la[1] + 5.2, la[2]]], 3.2, (u) => 0.75 * (1 - u * 0.75))
   glowV.push(la[0], la[1], la[2], 1, 46, RM ? 0.8 : 0.7 + 0.2 * Math.sin(T * 2.2))
   for (const a of arcs) {
-    const u = (T - a.t0) / FLIGHT, N = 30
-    const upTo = a.still || u >= 1 ? 1 : ease(Math.max(0, u))
-    const pts = []; for (let k = 0; k <= N; k++) pts.push(arcPoint(a, (k / N) * upTo))
+    const u = a.still ? 9 : (T - a.t0) / a.flight, since = T - a.t0 - a.flight, N = 30
     const flying = !a.still && u < 1
-    const al = a.still ? 0.3 : flying ? 1 : Math.max(0.2, 0.95 - (u - 1) * 0.55)
+    const upTo = flying ? (a.user ? easeUser : easeAuto)(Math.max(0, u)) : 1
+    const pts = []; for (let k = 0; k <= N; k++) pts.push(arcPoint(a, (k / N) * upTo))
+    const al = a.still ? 0.3 : flying ? 1 : Math.max(0.2, 0.95 - since * 0.5)
     ribbon(ribV, pts, flying ? 2.4 : 1.5, (s) => al * (flying ? 0.2 + 0.8 * s : 1))
     const end = [a.p.cell.X, a.p.cell.Hh + 0.2, a.p.cell.Z]
-    if (flying) { const h = arcPoint(a, upTo); if (hk < 4) heads.set([h[0], h[1], h[2], 2.6], hk++ * 4); glowV.push(h[0], h[1], h[2], 1, 34, 1.5) }
-    else { const f = a.still ? 0.5 : Math.max(0.3, 1.6 - (u - 1) * 1.4); glowV.push(end[0], end[1], end[2], 1, a.still ? 12 : 12 + 22 * Math.max(0, 1.5 - u), f); if (!a.still && u < 2.2 && hk < 4) heads.set([end[0], end[1] + 1.2, end[2], 1.8 * Math.max(0, 2.2 - u)], hk++ * 4) }
-    if (a.el) { const s = toPx(end); a.el.classList.toggle('on', !a.muted && u >= 0.95 && T - a.t0 < FLIGHT + TAG_FOR); const tw = a.el.offsetWidth + 12, right = s[0] + tw <= W - 8; a.el.style.transform = `translate(${right ? s[0] + 10 : Math.max(6, s[0] - tw)}px, ${s[1] - 12}px)` }
+    if (flying) { const h = arcPoint(a, upTo); if (hk < 3) heads.set([h[0], h[1], h[2], 2.6], hk++ * 4); glowV.push(h[0], h[1], h[2], 1, 34, 1.5) }
+    else { const f = a.still ? 0.5 : Math.max(0.3, 1.6 - since * 1.1); glowV.push(end[0], end[1], end[2], 1, a.still ? 12 : 12 + 22 * Math.max(0, 1 - since), f); if (!a.still && since < 1.4 && hk < 3) heads.set([end[0], end[1] + 1.2, end[2], 1.6 * (1.4 - since)], hk++ * 4) }
   }
+  // hover: the place lights at once, with its own light on the columns round it, and a faint line previews the trip
+  if (I.hover) {
+    const p = I.hover, top = [p.cell.X, p.cell.Hh + 1.1, p.cell.Z], pts = []
+    for (let k = 0; k <= 30; k++) pts.push(arcPoint({ p }, k / 30))
+    ribbon(ribV, pts, 1.6, (s) => 0.62 * (Math.floor(s * 30) % 2 ? 0.25 : 1))
+    glowV.push(top[0], top[1], top[2], 1, 30, 1.25)
+    heads.set([top[0], top[1] + 0.9, top[2], 1.9], 12)
+  }
+  // the one remembered click: its place blinks until the current arc lands
+  if (I.queued) { const c = I.queued.cell, k = Math.min(1, (T - I.ackT) / 0.35); glowV.push(c.X, c.Hh + 0.4, c.Z, 1, 22 + 26 * (1 - k) + 5 * Math.sin(T * 9), 1.1) }
   for (const p of places) if (p.cell.city < 1.5) glowV.push(p.cell.X, p.cell.Hh + 0.1, p.cell.Z, 1, 9 + 8 * p.cell.city, 0.20 + 0.25 * p.cell.city)
   rips.forEach((r, k) => ripU.set(r, k * 3))
 
@@ -303,7 +330,7 @@ function render() {
   // test against stale depth (the live-only bug of 2026-11-11).
   gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND)
   gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0.043, 0.106, 0.212, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-  for (const p of [seaP, boxP]) { gl.useProgram(p); gl.uniformMatrix4fv(U(p, 'uVP'), false, VP); gl.uniform1f(U(p, 'uT'), T); gl.uniform3fv(U(p, 'uRip'), ripU); gl.uniform4fv(U(p, 'uHead'), heads); gl.uniform3fv(U(p, "uEye"), EYE); gl.uniform2f(U(p, "uFog"), DIST + 16, DIST + 50) }
+  for (const p of [seaP, boxP]) { gl.useProgram(p); gl.uniformMatrix4fv(U(p, 'uVP'), false, VP); gl.uniform1f(U(p, 'uT'), T); gl.uniform3fv(U(p, 'uRip'), ripU); gl.uniform4fv(U(p, 'uHead'), heads); gl.uniform3fv(U(p, 'uEye'), EYE); gl.uniform2f(U(p, 'uFog'), DIST + 40, DIST + 110); gl.uniform3f(U(p, 'uHov'), hovAt[0], hovAt[1], hovAmt); gl.uniform4f(U(p, 'uPlane'), -CX, CX, -CZ, CZ) }
   gl.useProgram(seaP); gl.bindVertexArray(seaVao); gl.drawArrays(gl.TRIANGLES, 0, 6)
   gl.useProgram(boxP); gl.bindVertexArray(boxVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 24, cells.length)
   gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE)
@@ -315,23 +342,24 @@ function render() {
   const top = toPx([la[0], la[1] + 5.2, la[2]]), foot = toPx(la)
   pin.style.transform = `translate(${top[0]}px, ${top[1] - 14}px)`; pin.classList.toggle('lift', lift > 0)
   chip.style.transform = `translate(${Math.max(8, foot[0] - 50)}px, ${foot[1] + 12}px)`
+  if (!RM) I.label()
   if (STATS) { gl.finish(); cpuMs += performance.now() - t0; frames++ }
 }
 
+window.__map = () => ({ T: +T.toFixed(2), user: I.launches.user, auto: I.launches.auto, flying: !!I.current, queued: I.queued ? I.queued.n : null, hover: I.hover ? I.hover.n : null })
 const statsEl = document.getElementById('stats')
 function start() {
-  if (RM) { for (let k = 0; k < GHOSTS; k++) launch(bag(), true); render(); return }
+  if (RM) { for (let k = 0; k < GHOSTS; k++) arcs.push({ p: bag(), t0: -99, flight: 1, still: true, landed: true }); render(); return }
   if (FREEZE !== null) { while (T < FREEZE) step(1 / 60); render(); return }
   let last = 0, shown = 0
   const loop = (now) => {
-    requestAnimationFrame(loop); const raw = now - last, dt = Math.min(raw / 1000 || 0, 0.05); last = now
+    requestAnimationFrame(loop); const raw = now - last, dt = Math.min(raw / 1000 || 0, 0.25); last = now // real time, so a slow device drops frames instead of running in slow motion
     if (document.hidden) return
     step(dt); render()
     if (STATS && raw < 500) { rafMs += raw; if (frames - shown >= 30) { const ext = gl.getExtension('WEBGL_debug_renderer_info'); window.__stats = { frames, cpuMs: cpuMs / frames, rafMs: rafMs / frames, renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown', cells: cells.length, px: cv.width + 'x' + cv.height }; statsEl.style.display = 'block'; statsEl.textContent = `draw ${(cpuMs / frames).toFixed(1)} ms\nframe ${(rafMs / frames).toFixed(1)} ms`; shown = frames } }
   }
   requestAnimationFrame(loop)
 }
-const sc = document.getElementById('sc'); sc.value = scroll; sc.oninput = () => { scroll = +sc.value; if (RM || FREEZE !== null) render() }
 document.fonts.ready.then(() => { start(); document.body.setAttribute('data-ready', '1') })
 </script>
 </body>
