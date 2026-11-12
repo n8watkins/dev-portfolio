@@ -139,6 +139,72 @@ Recommended: B.
 Safe: A.
 Stretch: C on top of B, only with a yes from Nathan.
 
+## Bold option (map only, added on request)
+
+Board: `preview/concepts/map-bold.png`.
+Feel test: `preview/feel/map-bold.html` (real WebGL2, hand-written, no library; add `&stats=1` for frame times).
+Strips: `preview/feel/strip-map-bold.png`, `preview/feel/strip-map-bold-phone.png`, `preview/feel/strip-map-bold-scroll.png`.
+Reduced-motion still: `preview/feel/still-map-bold-reduced-motion.png`.
+
+### What it is
+
+Map B's idea, unchanged: Los Angeles to anywhere, one place at a time, the same caption, labels, pin and tap.
+What changes is the ground.
+Each grid cell becomes a column whose height is the real mean elevation of that cell, so the Sierra and the Rockies stand up and the plains lie flat.
+The light is worked out in the shader:
+
+- A low sun in the west, on Los Angeles' side, lights the west faces; the shadow each range throws east is worked out once per cell.
+- Each arc's head is a point light, computed per pixel, so the columns under it brighten as it crosses the country.
+- A landing lifts the columns in a ring that spreads and dies away (a small wave in the vertex shader), and the sea's grid catches the same light.
+- His face rides the top of a pillar of light over the Los Angeles column.
+- The camera tips with the page scroll (from a higher view to a lower one), so the depth shows by thumb alone; a tap still sends an arc.
+- Distance fog fades Canada and Mexico into the card's navy.
+
+It is not a globe and not a stock relief map: it is the site's lit grid cells, raised.
+
+### The bake (described, not run)
+
+A script under `scripts/lab/` reads public-domain elevation (NOAA ETOPO or USGS SRTM) and Natural Earth outlines, projects both with the same US conic projection, and writes one small RGBA texture, one texel per cell (96 x 82): height, land type, city light and the cast shadow.
+About 15 KB.
+No Blender.
+For the sketch only, heights came from open elevation tiles through a throwaway script kept outside the repo (`preview/feel/relief-sketch.js`, 5.7 KB gzipped).
+
+### Cost
+
+- Code: about 9 KB gzipped (the whole sketch file, with its page and styles, is 10.5 KB gzipped).
+- Assets: about 15 KB.
+- That is far under the 60 KB and 300 KB allowance, and I do not ask for more.
+  More bytes would buy finer terrain, and finer terrain would stop being the site's grid.
+- It claims the page's one WebGL context while the card is on screen, and must hand it back to the hero and take it again cleanly.
+
+### Frame times, and where they came from
+
+- Everything I could measure was drawn in software: headless Chromium uses SwiftShader, on a machine that was under heavy load from other work (load average 18).
+- In software: 128 ms per frame for the desktop card at pixel ratio 1, 424 ms at pixel ratio 2, 383 ms for the phone card at its 1.5 cap, 194 ms for the phone card with the CPU slowed 4x.
+  These are worst-case and noisy; they mostly measure SwiftShader filling pixels with 4x anti-aliasing.
+- The JavaScript side (camera, arcs, ribbons, buffer uploads) took 0.2 to 1.0 ms per frame, and 2.4 ms with the CPU slowed 4x.
+- I have no number from a real GPU, and I will not guess one.
+  The load is small by design: 4,564 instanced columns (about 110,000 vertices), three light sums per pixel, no ray marching, no post-processing.
+
+### Where it could fail on a mid-range phone, and the fallback
+
+- A phone with no usable GPU path (or a browser drawing WebGL in software) would behave like my numbers above: unusable.
+  The budget rule catches it: 30 frames over 20 ms and it steps down (pixel ratio 1, then no anti-aliasing), and if that is not enough it becomes map B on a 2D canvas.
+- The context handover with the hero is the real risk: two sections wanting the one context during a fast scroll.
+- A lost context (tab switch, memory pressure) falls back to the still.
+- Low-power mode halves the frame rate; the motion is slow enough to survive that.
+- The fallback is not extra work: bold and map B share the projection, the place list, the timeline, the labels and the tap.
+  Only the renderer differs, so building bold means building map B first.
+
+### The strongest objection, and my verdict
+
+Objection: at 450 pixels wide the mountains are a few pixels tall; is this depth, or map B with a tilt?
+Answer: in stills the relief is subtle, and the east is flat because it is flat.
+What earns it is in motion: the light crossing the columns and the wave after a landing.
+
+Verdict: as a picture it beats map B, and it is the "cooler map" without leaving the site's language.
+I would build map B first and bold on top of it as the stretch, and keep bold only if it holds 60 frames a second on a real mid-range phone and the context handover with the hero is clean; I have only seen it move in software, so that proof does not exist yet.
+
 ## The dino
 
 ### Ideas
