@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Hero A - First light</title>
+<link rel="stylesheet" href="kit.css" />
+<body>
+  <div class="board">
+    <header>
+      <h1><small>Hero concept A · safe pick</small>First light</h1>
+      <p class="job">
+        <b>The idea:</b> the portrait is where the page's light starts. The lit cells stop wandering at random and pool around him,
+        hot cyan next to the ring and cooling to today's navy embers by the edges.
+        <b>The job:</b> the eye lands on the person first, then follows the light down the page.
+      </p>
+    </header>
+    <div class="row">
+      <div>
+        <div class="cap">1 · At rest, desktop 1440 x 900 <span>same layout as today; one line of copy changed; ring and cells now register</span></div>
+        <div id="f1"></div>
+      </div>
+      <div>
+        <div class="cap">3 · Phone 390 x 844</div>
+        <div id="f3"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <div class="cap">2 · Mid-interaction <span>a tap on the grid: one ring of cells, 2 cells per 120ms, gone in under a second</span></div>
+        <div id="f2"></div>
+      </div>
+      <div>
+        <div class="cap">4 · Reduced motion <span>the same pool, held still; whoami already typed</span></div>
+        <div id="f4"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="notes">
+        <h3>What changes</h3>
+        <ul>
+          <li><b>Cells pool, not scatter.</b> Up to 36 cells as today, but placed by distance from the portrait. Three tones in one ramp: navy, blue, cyan.</li>
+          <li><b>The ring glows.</b> A 1.5px sky hairline and two soft shadows. CSS only, on the first paint, so the largest paint does not move.</li>
+          <li><b>Under copy, cells stay navy.</b> Hot cells are kept off the text column, so nothing fights the words.</li>
+          <li><b>Phone hero: 1,153px down to about 600px.</b> Portrait beside the name, the two sites as compact chips. Everything is above the fold, even with Safari's bars (dashed line).</li>
+          <li><b>Touch:</b> a tap on open grid sends one ring of cells outward. No hover needed anywhere.</li>
+          <li><b>Cost:</b> about 2 KB of script replacing HeroGrid's wander logic, no canvas, no WebGL. Risk: low.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <script src="kit.js"></script>
+  <script>
+    const eyebrow = '<div class="eyebrow mono"><span class="dot"></span>Los Angeles · <b>412 changes shipped</b> in November</div>'
+    function desktop(id, scale, extra) {
+      const f = frame(document.getElementById(id), 1440, 900, scale, heroDesktop({ eyebrow, lit: true }))
+      const p = boxIn(f.stage, f.content.querySelector('[data-portrait]'))
+      const left = boxIn(f.stage, f.content.querySelector('.left'), 20)
+      const cells = pool(1440, 900, {
+        ex: p[0] + p[2] / 2, ey: p[1] + p[3] / 2, r0: p[2] / 2, reach: 2.4, seed: 21,
+        block: [[p[0] + 30, p[1] + 30, p[2] - 60, p[3] - 60]], quiet: [left, [0, 0, 1440, 104]],
+      })
+      extra && extra(cells, f, p)
+      paint(f.canvas, 1440, 900, cells)
+      return f
+    }
+    desktop('f1', 0.8)
+    desktop('f4', 0.52)
+    desktop('f2', 0.52, (cells, f) => {
+      // A ripple ring around a tap at open grid, right of the portrait.
+      const ox = ((1440 / 2) % CELL) - CELL
+      const tc = Math.floor((1262 - ox) / CELL), tr = Math.floor(690 / CELL)
+      for (let dc = -3; dc <= 3; dc++)
+        for (let dr = -3; dr <= 3; dr++) {
+          const d = Math.max(Math.abs(dc), Math.abs(dr))
+          if (d === 2) cells.push({ c: tc + dc, r: tr + dr, heat: 0.78 })
+          if (d === 1) cells.push({ c: tc + dc, r: tr + dr, heat: 0.3, a: 0.6 })
+        }
+      f.content.insertAdjacentHTML('beforeend', '<div class="tapdot" style="left:1262px;top:716px"></div>')
+    })
+    const ph = frame(document.getElementById('f3'), 390, 844, 0.853, heroPhone({
+      lit: true,
+      eyebrow: '<div class="eyebrow mono"><span class="dot"></span>Los Angeles · <b>412 changes shipped</b> in Nov</div>',
+      after: '<div class="peek" style="position:static;margin-top:44px"><div class="k">Selected projects</div><div class="t" style="font-size:28px">Three AI products you can try now</div></div>',
+    }), 'phone')
+    const pp = boxIn(ph.stage, ph.content.querySelector('[data-portrait]'))
+    paint(ph.canvas, 390, 844, pool(390, 844, {
+      ex: pp[0] + pp[2] / 2, ey: pp[1] + pp[3] / 2, r0: pp[2] / 2, reach: 1.6, seed: 5, base: 0.05,
+      block: [[pp[0] + 12, pp[1] + 12, pp[2] - 24, pp[3] - 24]], quiet: [[150, 60, 240, 130], [0, 196, 390, 400]],
+    }), { sideFade: false })
+    ph.content.insertAdjacentHTML('beforeend', '<div class="fold" style="top:664px"><span>visible in Safari (664)</span></div>')
+  </script>
+</body>

@@ -1,0 +1,125 @@
+<!doctype html>
+<!--
+  FEEL TEST, stage 1: the shipping skyline (hero concept B).
+  A throwaway sketch, never site code. Open it and watch the first two seconds;
+  then hover or tap a column. Reload to see the build-up again.
+
+  One column per day, one lit cell per 20 changes shipped, today on the right.
+  The counts are real: n8builds.dev/builds/months.json, 2026-10-22 to 2026-11-11.
+  A narrow screen shows the last 7 days.
+
+  Query: ?t=1.2 (freeze at that second, for stills), ?still=1 (reduced motion), ?pick=18.
+-->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Feel test: shipping skyline</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html { background: #0f172a; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
+  .hero { position: relative; height: 100vh; min-height: 620px; max-height: 900px; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .copy { position: absolute; left: max(16px, calc(50% - 546px)); top: 16%; }
+  .cap { font: 500 13px ui-monospace, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #94a3b8; }
+  .cap b { color: #7dd3fc; }
+  h1 { margin-top: 18px; font-size: clamp(40px, 6vw, 60px); font-weight: 600; color: #fff; }
+  h1 em { font-style: normal; color: #00bcff; }
+  p { margin-top: 10px; font-size: 22px; }
+  #tip { position: absolute; display: none; font: 13px ui-monospace, Menlo, monospace; background: #020617; border: 1px solid rgba(125, 211, 252, 0.45); padding: 7px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -100%); pointer-events: none; }
+  #tip b { color: #67e8f9; }
+</style>
+<div class="hero">
+  <canvas id="c"></canvas>
+  <div class="copy">
+    <div class="cap" id="cap"></div>
+    <h1>Hi, I'm <em>Nathan</em></h1>
+    <p>Full-Stack Developer</p>
+  </div>
+  <div id="tip"></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search)
+  const STILL = q.has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches
+  const FROZEN = q.has('t') ? +q.get('t') : null
+  const ALL = [33, 32, 11, 30, 3, 36, 54, 14, 0, 11, 48, 65, 56, 40, 0, 0, 0, 6, 80, 62, 55]
+  const CELL = 52, PER = 20
+  const canvas = document.getElementById('c'), g = canvas.getContext('2d'), tip = document.getElementById('tip')
+  const NAVY = [22, 40, 90], BLUE = [37, 99, 235], CYAN = [34, 211, 238]
+  const lerp = (a, b, t) => a + (b - a) * t
+  const clamp = (v) => Math.max(0, Math.min(1, v))
+  let W, H, days, x0, base, pick = q.has('pick') ? +q.get('pick') : -1
+  const t0 = performance.now()
+
+  function measure() {
+    const dpr = Math.min(devicePixelRatio || 1, 2)
+    W = canvas.clientWidth; H = canvas.clientHeight
+    canvas.width = W * dpr; canvas.height = H * dpr
+    g.setTransform(dpr, 0, 0, dpr, 0, 0)
+    days = W < 700 ? ALL.slice(-7) : ALL
+    x0 = Math.round((W - days.length * CELL) / 2)
+    base = Math.floor((H - 40) / CELL) * CELL
+    const sum = days.reduce((a, b) => a + b, 0)
+    document.getElementById('cap').innerHTML = `<b>${sum} changes shipped</b> in the last ${days.length} days`
+  }
+  const label = (i) => new Date(Date.UTC(2026, 10, 11 - (days.length - 1 - i))).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
+
+  function frame(now) {
+    const t = STILL ? 99 : FROZEN ?? (now - t0) / 1000
+    g.clearRect(0, 0, W, H)
+    g.strokeStyle = 'rgba(255,255,255,0.055)'
+    g.beginPath()
+    for (let x = x0 % CELL; x <= W; x += CELL) { g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, H) }
+    for (let y = base % CELL; y <= H; y += CELL) { g.moveTo(0, y + 0.5); g.lineTo(W, y + 0.5) }
+    g.stroke()
+    days.forEach((n, i) => {
+      const full = Math.floor(n / PER), rest = (n % PER) / PER, h = full + (rest ? 1 : 0)
+      const today = i === days.length - 1, on = i === pick
+      for (let k = 0; k < h; k++) {
+        const top = k === h - 1
+        // Build-up: columns start left to right, each cell lands after the one under it.
+        const born = 0.25 + i * (1.1 / days.length) + k * 0.09
+        let a = clamp((t - born) / 0.28)
+        if (a <= 0) continue
+        let heat = top ? 0.62 : 0.1 + 0.3 * (k / Math.max(1, h - 1))
+        if (today) heat = top ? 1 : 0.35 + 0.4 * (k / Math.max(1, h - 1))
+        if (on) heat = top ? 1 : 0.6
+        // A cell lands a little hot, then settles.
+        const flash = clamp(1 - (t - born) / 0.5)
+        heat = Math.min(1, heat + 0.4 * flash)
+        if (top && rest) a *= 0.45 + 0.55 * rest
+        else if (!top && !today && !on) a *= 0.8
+        // Today's top cell breathes, slowly. Nothing else moves at rest.
+        if (today && top && !STILL && t > 2.4) a *= 0.78 + 0.22 * Math.sin((t - 2.4) * 1.9)
+        const rgb = (heat < 0.5 ? NAVY.map((v, j) => lerp(v, BLUE[j], heat * 2)) : BLUE.map((v, j) => lerp(v, CYAN[j], (heat - 0.5) * 2))).map(Math.round)
+        const alpha = a * (heat < 0.5 ? lerp(0.8, 0.34, heat * 2) : 0.32)
+        const x = x0 + i * CELL + 1, y = base - (k + 1) * CELL + 1
+        if (heat > 0.55) { g.shadowColor = `rgba(${rgb},${0.5 * a})`; g.shadowBlur = 24 } else g.shadowBlur = 0
+        g.fillStyle = `rgba(${rgb},${alpha})`
+        g.fillRect(x, y, CELL - 1, CELL - 1)
+        g.shadowBlur = 0
+        if (heat > 0.55) { g.strokeStyle = `rgba(${rgb},${0.5 * a})`; g.strokeRect(x + 0.5, y + 0.5, CELL - 2, CELL - 2) }
+      }
+    })
+    g.strokeStyle = 'rgba(125,211,252,0.35)'
+    g.beginPath(); g.moveTo(x0, base + 0.5); g.lineTo(x0 + days.length * CELL, base + 0.5); g.stroke()
+    g.font = '10.5px ui-monospace, Menlo, monospace'
+    g.fillStyle = '#64748b'; g.fillText(label(0).split(', ')[1].toUpperCase(), x0 + 2, base + 16)
+    g.fillStyle = '#67e8f9'; g.fillText('TODAY', x0 + days.length * CELL - 38, base + 16)
+    if (pick >= 0 && pick < days.length) {
+      tip.style.display = 'block'
+      tip.style.left = Math.min(W - 130, Math.max(130, x0 + pick * CELL + 26)) + 'px'
+      tip.style.top = base - (Math.ceil(days[pick] / PER) + 0.3) * CELL + 'px'
+      tip.innerHTML = `${label(pick)} · <b>${days[pick]} changes shipped</b>`
+    } else tip.style.display = 'none'
+    if (FROZEN === null && !STILL) requestAnimationFrame(frame)
+  }
+  const choose = (e) => {
+    const i = Math.floor((e.clientX - x0) / CELL)
+    pick = i >= 0 && i < days.length && e.clientY > base - 5 * CELL ? i : -1
+    if (STILL || FROZEN !== null) frame(0)
+  }
+  canvas.parentElement.addEventListener('pointermove', choose)
+  canvas.parentElement.addEventListener('pointerdown', choose)
+  addEventListener('resize', () => { measure(); frame(0) })
+  measure()
+  requestAnimationFrame(frame)
+</script>

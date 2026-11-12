@@ -1,0 +1,195 @@
+<!doctype html>
+<!--
+  FEEL TEST, stage 1: one light from the hero to the footer.
+  A throwaway sketch. Open it in a browser and scroll; tap or click the open grid.
+  It is never site code.
+
+  The page below is a stand-in with the real section order I propose and rough
+  real heights. One fixed canvas sits behind it and draws the 52px lattice in
+  page coordinates. Anything marked data-emit is a light source; its colour is
+  the page's cyan unless it names an accent.
+
+  Query: ?still=1 (reduced motion), ?y=1200 (start scrolled), ?t=3.2 (freeze time, for stills).
+-->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Feel test: page light</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html { background: #0f172a; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
+  body { overflow-x: hidden; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; }
+  main { position: relative; z-index: 1; max-width: 1152px; margin: 0 auto; padding: 0 16px; }
+  section { padding: 56px 0 40px; }
+  .k { font-size: 12px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: #00bcff; }
+  h2 { margin-top: 12px; font-size: clamp(28px, 4vw, 36px); letter-spacing: -0.02em; color: #f1f5f9; }
+  .hero { min-height: 780px; display: flex; align-items: center; justify-content: center; gap: 56px; flex-wrap: wrap-reverse; padding-top: 110px; }
+  .hero h1 { font-size: clamp(40px, 6vw, 60px); font-weight: 600; color: #fff; }
+  .hero h1 em { font-style: normal; color: #00bcff; }
+  .hero p { margin-top: 12px; font-size: 22px; }
+  .hero .mono { margin-top: 18px; font: 13px ui-monospace, Menlo, monospace; color: #94a3b8; max-width: 420px; line-height: 1.8; }
+  .face { width: min(320px, 60vw); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #64748b, #1e293b 70%); box-shadow: 0 0 0 1.5px rgba(125, 211, 252, 0.55), 0 0 44px 2px rgba(34, 211, 238, 0.3), 0 0 120px 10px rgba(37, 99, 235, 0.28); }
+  .card { position: relative; margin-top: 44px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0b1324; padding: 18px; }
+  .card .clip { aspect-ratio: 21 / 9; border-radius: 14px; background: linear-gradient(135deg, rgb(var(--a) / 0.16), #111a2e 60%); border: 1px solid rgb(var(--a) / 0.3); display: grid; place-items: center; font: 12px ui-monospace, monospace; color: rgb(var(--a) / 0.9); }
+  .card h3 { margin-top: 18px; font-size: 24px; color: #f8fafc; }
+  .card p { margin-top: 8px; max-width: 640px; color: #94a3b8; line-height: 1.6; }
+  .card .btn { display: inline-block; margin-top: 16px; padding: 8px 16px; border-radius: 10px; background: rgb(var(--a)); color: #0f172a; font-weight: 700; font-size: 14px; }
+  .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 28px; margin-top: 36px; }
+  .bento div { min-height: 190px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.1); background: linear-gradient(135deg, #0c2a4d, #0b1324 70%); padding: 18px; font-weight: 700; font-size: 20px; display: flex; align-items: flex-end; }
+  .bento .a { grid-column: span 2; min-height: 380px; } .bento .b { grid-column: span 4; min-height: 380px; } .bento .c { grid-column: span 2; }
+  .row { position: relative; margin: 16px 0 0 40px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.06); background: #0f172a; padding: 18px; }
+  .row b { display: block; font-size: 20px; } .row span { color: #38bdf8; font-weight: 600; }
+  .row i { position: absolute; left: -40px; top: 16px; width: 19px; height: 19px; border-radius: 50%; background: #0ea5e9; border: 3px solid #0f172a; }
+  .contact { margin-top: 32px; border-radius: 24px; border: 1px solid rgba(56, 189, 248, 0.3); background: #0b1324; padding: 44px 16px; text-align: center; }
+  .mail { display: inline-block; padding: 12px 22px; border-radius: 99px; background: linear-gradient(90deg, #06b6d4, #2563eb); color: #fff; font-weight: 600; }
+  footer { padding: 60px 0 90px; color: #64748b; font-size: 14px; text-align: center; }
+  @media (max-width: 700px) { .bento { grid-template-columns: 1fr; gap: 20px; } .bento div { grid-column: auto !important; min-height: 180px !important; } .card .clip { aspect-ratio: 16 / 10; } .hero { min-height: 600px; gap: 20px; padding-top: 80px; } .face { width: 120px; } }
+</style>
+<canvas id="light"></canvas>
+<main>
+  <section class="hero">
+    <div>
+      <h1>Hi, I'm <em>Nathan</em></h1>
+      <p>Full-Stack Developer</p>
+      <div class="mono">I build AI products end to end.<br />Open to full-time, part-time or contract roles.</div>
+    </div>
+    <div class="face" data-emit></div>
+  </section>
+  <section>
+    <div class="k">Selected projects</div>
+    <h2>Three AI products you can try now</h2>
+    <div class="card" data-emit="255 125 77" style="--a: 255 125 77"><div class="clip">Wren clip</div><h3>Wren</h3><p>An AI assistant you can type or talk to, that researches the web for you and remembers what you save.</p><span class="btn">Live demo</span></div>
+    <div class="card" data-emit="229 9 20" style="--a: 229 9 20"><div class="clip">NetTrailers clip</div><h3>NetTrailers</h3><p>A streaming app with an AI-driven discovery engine that learns your taste.</p><span class="btn" style="color:#fff">Live demo</span></div>
+    <div class="card" data-emit="251 191 36" style="--a: 251 191 36"><div class="clip">Portfolio Rank clip</div><h3>Portfolio Rank</h3><p>2,000+ developer portfolios, ranked by head-to-head votes that Gemini helps judge.</p><span class="btn">Live demo</span></div>
+  </section>
+  <section>
+    <div class="k">About</div>
+    <h2>In Los Angeles, all in on AI</h2>
+    <div class="bento"><div class="a" data-emit>Los Angeles, CA</div><div class="b">My tech stack</div><div class="c">Resume</div><div class="c">Build log</div><div class="c">Dino high score</div></div>
+  </section>
+  <section>
+    <div class="k">Experience</div>
+    <h2>Where I've built</h2>
+    <div class="row"><i data-emit></i><span>2026 - present</span><b>Full Stack Engineer and AI Consultant</b></div>
+    <div class="row"><i></i><span>2023 - 2026</span><b>Full Stack Developer</b></div>
+    <div class="row"><i></i><span>2022 - 2023</span><b>Web Developer</b></div>
+    <div class="row"><i></i><span>2021 - 2022</span><b>Frontend Developer</b></div>
+  </section>
+  <section>
+    <div class="k">Contact</div>
+    <h2>Let's build something together</h2>
+    <div class="contact" data-emit><span class="mail">contact@n8builds.dev</span></div>
+  </section>
+  <footer>Copyright 2026 Nathan Watkins · Built in public at n8builds.dev</footer>
+</main>
+<script>
+  const q = new URLSearchParams(location.search)
+  const STILL = q.has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches
+  const FROZEN = q.has('t') ? +q.get('t') : null
+  const CELL = 52
+  const canvas = document.getElementById('light')
+  const g = canvas.getContext('2d')
+  const NAVY = [22, 40, 90], BLUE = [37, 99, 235], CYAN = [34, 211, 238]
+  const lerp = (a, b, t) => a + (b - a) * t
+  const clamp = (v) => Math.max(0, Math.min(1, v))
+  const smooth = (v) => { v = clamp(v); return v * v * (3 - 2 * v) }
+  const hash = (c, r, k = 0) => { const s = Math.sin(c * 127.1 + r * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s) }
+  let W, H, dpr, emitters = [], quiet = [], ripples = []
+
+  function measure() {
+    dpr = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.5 : 2)
+    W = innerWidth; H = innerHeight
+    canvas.width = W * dpr; canvas.height = H * dpr
+    emitters = [...document.querySelectorAll('[data-emit]')].map((el) => {
+      const r = el.getBoundingClientRect()
+      const tint = el.dataset.emit ? el.dataset.emit.split(' ').map(Number) : null
+      return { x: r.left, y: r.top + scrollY, w: r.width, h: r.height, tint }
+    })
+    // Copy that is not on a card: cells under it only ever reach navy.
+    quiet = [...document.querySelectorAll('h1, h2, .k, .hero p, .hero .mono, footer')].map((el) => {
+      const r = el.getBoundingClientRect()
+      return { x: r.left - 20, y: r.top + scrollY - 14, w: r.width + 40, h: r.height + 28 }
+    })
+  }
+
+  function frame(now) {
+    const t = FROZEN ?? now / 1000
+    const sy = scrollY
+    const ox = ((W / 2) % CELL) - CELL
+    // The lattice lives in page coordinates, so it scrolls with the content.
+    const oy = -(sy % CELL)
+    const row0 = Math.floor(sy / CELL)
+    const read = sy + H * 0.45 // the reading line
+    g.setTransform(dpr, 0, 0, dpr, 0, 0)
+    g.clearRect(0, 0, W, H)
+    g.strokeStyle = 'rgba(255,255,255,0.055)'
+    g.beginPath()
+    for (let x = ox; x <= W; x += CELL) { g.moveTo(Math.round(x) + 0.5, 0); g.lineTo(Math.round(x) + 0.5, H) }
+    for (let y = oy; y <= H; y += CELL) { g.moveTo(0, Math.round(y) + 0.5); g.lineTo(W, Math.round(y) + 0.5) }
+    g.stroke()
+
+    // How strongly each source is lit: full when the reading line is on it.
+    for (const e of emitters) {
+      const d = Math.abs(Math.max(e.y, Math.min(read, e.y + e.h)) - read)
+      e.s = STILL ? 0.6 : 0.08 + 0.92 * smooth(1 - d / (H * 0.5))
+    }
+    const cols = Math.ceil((W - ox) / CELL), rows = Math.ceil(H / CELL) + 1
+    for (let c = 0; c < cols; c++)
+      for (let i = 0; i < rows; i++) {
+        const r = row0 + i
+        const px = ox + c * CELL + CELL / 2, py = r * CELL + CELL / 2
+        let heat = 0, tint = null
+        for (const e of emitters) {
+          const dx = Math.max(e.x - px, 0, px - (e.x + e.w)), dy = Math.max(e.y - py, 0, py - (e.y + e.h))
+          const d = Math.hypot(dx, dy) / CELL
+          const h = e.s * Math.exp(-d / 1.3)
+          if (h > heat) { heat = h; tint = e.tint }
+        }
+        // Each cell keeps its own slow clock: it is lit for part of its cycle.
+        const speed = 0.1 + hash(c, r, 1) * 0.12
+        const phase = STILL ? hash(c, r, 2) : (t * speed + hash(c, r, 2)) % 1
+        const hush = quiet.some((k) => px > k.x && px < k.x + k.w && py > k.y && py < k.y + k.h)
+        if (hush) heat = Math.min(heat, 0.1)
+        const chance = (hush ? 0.03 : 0.045) + 0.5 * heat
+        let a = smooth((chance - phase) / 0.08 + 0.5) * smooth(phase / 0.06)
+        heat *= 0.5 + 0.5 * hash(c, r, 3)
+        // Taps: one ring of cells moving out, two cells per 120ms.
+        for (const rp of ripples) {
+          const ring = (t - rp.t) / 0.06
+          const d = Math.max(Math.abs(c - rp.c), Math.abs(r - rp.r))
+          const k = clamp(1 - Math.abs(d - ring) / 1.2) * clamp(1 - ring / 7)
+          if (k > 0.02) { heat = Math.max(heat, 0.85 * k); a = Math.max(a, k) }
+        }
+        if (a < 0.02) continue
+        const hot = tint || CYAN
+        const mid = tint ? tint.map((v, j) => lerp(BLUE[j], v, 0.6)) : BLUE
+        const hh = clamp(heat)
+        const rgb = (hh < 0.5 ? NAVY.map((v, j) => lerp(v, mid[j], hh * 2)) : mid.map((v, j) => lerp(v, hot[j], (hh - 0.5) * 2))).map(Math.round)
+        const alpha = a * (hh < 0.5 ? lerp(0.8, 0.34, hh * 2) : 0.32)
+        const x = ox + c * CELL + 1, y = oy + i * CELL + 1
+        if (hh > 0.55) { g.shadowColor = `rgba(${rgb},${0.5 * a})`; g.shadowBlur = 24 } else g.shadowBlur = 0
+        g.fillStyle = `rgba(${rgb},${alpha})`
+        g.fillRect(x, y, CELL - 1, CELL - 1)
+      }
+    g.shadowBlur = 0
+    ripples = ripples.filter((rp) => t - rp.t < 0.6)
+    if (FROZEN === null && !STILL) requestAnimationFrame(frame)
+  }
+
+  addEventListener('resize', () => { measure(); if (STILL) frame(0) })
+  addEventListener('scroll', () => { if (STILL || FROZEN !== null) frame(0) }, { passive: true })
+  addEventListener('pointerdown', (e) => {
+    if (STILL) return
+    const ox = ((W / 2) % CELL) - CELL
+    ripples.push({ c: Math.floor((e.clientX - ox) / CELL), r: Math.floor((e.clientY + scrollY) / CELL), t: performance.now() / 1000 })
+  })
+  measure()
+  if (q.has('y')) scrollTo(0, +q.get('y'))
+  // ?tap=x,y,age: a tap that many seconds old, for the stills.
+  if (q.has('tap')) {
+    const [x, y, age] = q.get('tap').split(',').map(Number)
+    const ox = ((W / 2) % CELL) - CELL
+    ripples.push({ c: Math.floor((x - ox) / CELL), r: Math.floor((y + scrollY) / CELL), t: (FROZEN ?? 0) - age })
+  }
+  requestAnimationFrame(frame)
+</script>

@@ -1,0 +1,132 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Hero C - Two portraits, one lattice</title>
+<link rel="stylesheet" href="kit.css" />
+<style>
+  .detail { width: 300px; flex: none; }
+  .detail .portrait { width: 262px; height: 262px; margin: 0 auto 10px; }
+  .detail p { font-size: 13px; line-height: 1.5; color: #94a3b8; margin-bottom: 18px; }
+</style>
+<body>
+  <div class="board">
+    <header>
+      <h1><small>Hero concept C · stretch pick</small>Two portraits, one lattice</h1>
+      <p class="job">
+        <b>The idea:</b> the photo and the watercolor are the same person, and the grid's light is what turns one into the other.
+        A front of lit cells crosses the portrait and repaints it, cell by cell, every few seconds or on a tap.
+        <b>The job:</b> one object says "engineer" and "maker" at once, and the watercolor stops appearing twice on one screen.
+      </p>
+    </header>
+    <div class="row">
+      <div>
+        <div class="cap">1 · At rest, desktop 1440 x 900 <span>holding on the watercolor; the pool of cells is concept A's</span></div>
+        <div id="f1"></div>
+      </div>
+      <div>
+        <div class="cap">3 · Phone <span>tap the portrait to repaint it</span></div>
+        <div id="f3"></div>
+      </div>
+      <div class="detail">
+        <div class="cap">Portrait, close up</div>
+        <div class="portrait lit"><canvas id="d1"></canvas></div>
+        <p>Mid-pass, 45%. The front is one cell deep and uses the page's own cyan. Cells are 26px, half a grid cell, so the portrait sits on the same lattice as the page.</p>
+        <div class="portrait lit"><canvas id="d2"></canvas></div>
+        <p>Reduced motion: no pass. The photo rests, and a small switch under it swaps to the watercolor at once. (First try was a stepped half-and-half split; a face cut in two read as a rendering bug, so it was dropped.)</p>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <div class="cap">2 · Mid-interaction <span>the pass takes 1.4s; the cells beside the portrait flare as the front leaves it</span></div>
+        <div id="f2"></div>
+      </div>
+      <div>
+        <div class="cap">4 · Reduced motion <span>the photo, still, with a switch to the watercolor</span></div>
+        <div id="f4"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="notes">
+        <h3>What changes</h3>
+        <ul>
+          <li><b>Replaces the 3s cross-fade</b> the rotator does today. The first paint is still the plain photo as an img, so the largest paint does not move. The canvas mounts over it afterwards.</li>
+          <li><b>One WebGL2 shader,</b> two textures, a per-cell threshold and a glow at the front. This is the hero's one live context; it is released when the hero leaves the screen.</li>
+          <li><b>Found while mocking:</b> the two portraits do not line up (the painting is a three-quarter view, 5% larger). Unaligned, the pass mangles the face. Here the painting is scaled 1.12x and shifted so the eyes match.</li>
+          <li><b>The About portrait goes.</b> With both portraits living in the hero, the About block no longer needs its own copy.</li>
+          <li><b>Touch:</b> tap the portrait to run the pass. Otherwise it runs every 7s, three times, then rests.</li>
+          <li><b>Fallback:</b> no WebGL, or a lost context, shows the photo with the lit ring, which is concept A.</li>
+          <li><b>Cost:</b> about 3 KB of script; the two portraits re-cut to 640px (about 90 KB together, both already ship today). Risk: medium. A face cut into squares can look like a glitch if the pass is slow, so it must be quick.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <script src="kit.js"></script>
+  <script>
+    const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src })
+    const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s) }
+    /** The portrait at `p` (0 = photo, 1 = watercolor), repainted cell by cell from the top right. */
+    function portrait(canvas, size, p, photo, water, split) {
+      const d = 2
+      canvas.width = canvas.height = size * d
+      const g = canvas.getContext('2d')
+      g.scale(d, d)
+      g.drawImage(photo, 0, 0, size, size)
+      const n = Math.round(size / (26 * size / 320))
+      const s = size / n
+      const front = p * 1.5 - 0.25
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < n; j++) {
+          const t = split ? (i + j) / (2 * n - 2) : ((n - 1 - i) + j) / (2 * n - 2) + (hash(i, j) - 0.5) * 0.3
+          const lim = split ? 0.5 : front
+          if (t < lim) {
+            // The watercolor is drawn 1.12x and shifted so its eyes sit on the photo's eyes.
+            const K = 1.12, TX = -0.097, TY = 0.014
+            const u = Math.max(0, (i * s / size - TX) / K), v = Math.max(0, (j * s / size - TY) / K)
+            g.drawImage(water, u * water.width, v * water.height, (s / size / K) * water.width, (s / size / K) * water.height, i * s, j * s, s + 0.5, s + 0.5)
+          }
+          if (!split && Math.abs(t - lim) < 0.07) {
+            g.fillStyle = 'rgba(34,211,238,0.42)'
+            g.fillRect(i * s, j * s, s, s)
+            g.strokeStyle = 'rgba(165,243,252,0.8)'
+            g.lineWidth = 1
+            g.strokeRect(i * s + 0.5, j * s + 0.5, s - 1, s - 1)
+          }
+        }
+    }
+    ;(async () => {
+      const [photo, water] = await Promise.all([load('assets/photo.jpg'), load('assets/water.jpg')])
+      const eyebrow = '<div class="eyebrow mono"><span class="dot"></span>Los Angeles · <b>412 changes shipped</b> in November</div>'
+      function desktop(id, scale, p, split, flare, chip) {
+        const f = frame(document.getElementById(id), 1440, 900, scale, heroDesktop({ eyebrow, lit: true, portrait: 'canvas' }))
+        const el = f.content.querySelector('[data-portrait]')
+        portrait(el.querySelector('canvas'), 320, p, photo, water, split)
+        const b = boxIn(f.stage, el)
+        const left = boxIn(f.stage, f.content.querySelector('.left'), 20)
+        const cells = pool(1440, 900, { ex: b[0] + 160, ey: b[1] + 160, r0: 160, reach: 2.4, seed: 21, block: [[b[0] + 30, b[1] + 30, 260, 260]], quiet: [left, [0, 0, 1440, 104]] })
+        if (flare) {
+          // The front has just left the portrait's lower left: the cells there flare.
+          const ox = ((1440 / 2) % CELL) - CELL
+          for (const [dx, dy] of [[-20, 250], [-70, 200], [30, 300], [-20, 320], [90, 330]])
+            cells.push({ c: Math.floor((b[0] + dx - ox) / CELL), r: Math.floor((b[1] + dy) / CELL), heat: 0.95 })
+        }
+        if (chip) f.content.insertAdjacentHTML('beforeend', `<div class="callout" style="left:${b[0] + 92}px;top:${b[1] + 338}px;font-size:15px;padding:8px 14px;border-radius:99px">&#9680; See the watercolor</div>`)
+        paint(f.canvas, 1440, 900, cells)
+      }
+      desktop('f1', 0.62, 1)
+      desktop('f2', 0.52, 0.5, false, true)
+      desktop('f4', 0.52, 0, false, false, true)
+      portrait(document.getElementById('d1'), 262, 0.45, photo, water)
+      portrait(document.getElementById('d2'), 262, 0, photo, water)
+      const ph = frame(document.getElementById('f3'), 390, 844, 0.66, heroPhone({
+        lit: true, portrait: 'canvas',
+        eyebrow: '<div class="eyebrow mono"><span class="dot"></span>Los Angeles · <b>412 changes shipped</b> in Nov</div>',
+        after: '<div class="peek" style="position:static;margin-top:44px"><div class="k">Selected projects</div><div class="t" style="font-size:28px">Three AI products you can try now</div></div>',
+      }), 'phone')
+      const pe = ph.content.querySelector('[data-portrait]')
+      portrait(pe.querySelector('canvas'), 108, 0.55, photo, water)
+      const pp = boxIn(ph.stage, pe)
+      paint(ph.canvas, 390, 844, pool(390, 844, { ex: pp[0] + 54, ey: pp[1] + 54, r0: 54, reach: 1.6, seed: 5, base: 0.05, block: [[pp[0] + 12, pp[1] + 12, 84, 84]], quiet: [[150, 60, 240, 130], [0, 196, 390, 400]] }), { sideFade: false })
+      ph.content.insertAdjacentHTML('beforeend', `<div class="tapdot" style="left:${pp[0] + 70}px;top:${pp[1] + 74}px"></div><div class="fold" style="top:664px"><span>visible in Safari (664)</span></div>`)
+      document.body.dataset.ready = '1'
+    })()
+  </script>
+</body>
