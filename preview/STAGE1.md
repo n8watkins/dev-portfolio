@@ -186,6 +186,98 @@ Hostile review: "Are those real ranks? I will not ship invented numbers."
 Answer: they are the clip's own. The names are the portfolios in the clip, each starts at 1200 as the clip shows, and a win is +16 as the clip says. In the build they are read from the take the clip was cut from.
 What is mine is the order among equal scores, and the feel test says so on screen.
 
+## Bold option: "Switched on" (added after review)
+
+Board: `preview/concepts/s4-bold-switched-on.png`.
+Feel test: `preview/feel/bold-switched-on.html`, with `bold-switched-on-strip.png` (1440 wide), `bold-switched-on-phone-strip.png` (390 wide) and `bold-switched-on-reduced.png` (the reduced-motion still and the no-WebGL fallback).
+It sits on top of board 1 and replaces nothing: the three shapes, the readout, the copy, the buttons and the real clip are all still there.
+
+### What it is
+
+The moment you reach a card, the page's own grid switches that card's clip on, in the product's manner, for about 1.6 seconds. Then the real clip takes over and the shader stops.
+
+- Wren: the answer frame is written out tile by tile in reading order, in bursts, the way an answer streams. A few grid cells beside it stay brighter afterwards: remembered.
+- NetTrailers: the strip is dealt out left to right in poster-wide groups, like a row arriving.
+- PortfolioRank: the two sides race up as bars. The left side (the pick in the frame) wins on a spring and goes past the top of the frame for a moment, then settles.
+- In all three, each tile turns from edge-on to flat as it lights, with a glint at mid-turn, and the grid cells around the card pick up the poster's own colours in the same order.
+
+How it is built: one WebGL2 canvas and one fragment shader for the whole section.
+The canvas is moved into whichever card is in focus, between the card's glass and its content, so it scrolls with the card and never lags behind a thumb.
+The poster is the texture. The light on the surrounding cells is the same texture read at a small mip level, so the GPU does the averaging and nothing is read back.
+After 2.4 seconds drawing stops. When you move on, the finished light is kept as a plain image and the canvas goes to the next card.
+It plays once per card. Tapping the readout plays it again.
+
+### The five tests
+
+- Swap: pass. His lit grid, each product's verb, each clip's own poster and colours.
+- Job: you feel the verb (written, dealt, ranked) before the clip has shown a frame.
+- Still: pass. The rest frame and the reduced-motion frame are the same designed still.
+- Thumb: pass. Reaching the card starts it, a tap on the readout replays it, nothing needs a pointer.
+- Quiet, as relaxed: for 1.6 seconds it is the thing you look at. It ends before the clip starts, it never covers the clip while the clip plays, and under the copy the light is a fifth as strong. Text was readable in every frame I took.
+
+### Frame time
+
+Measured in headless Chromium, which draws WebGL in software (the renderer string was SwiftShader). Treat every number as a worst case.
+Two other lanes were running their own browsers on the same machine during the run, which makes these worse still.
+
+| Size | Canvas | CPU | Frame pacing, average (worst card) | Each frame forced to finish, average (worst card) |
+| --- | --- | --- | --- | --- |
+| 1440 wide, pixel ratio 1 | up to 1440 x 859 | 1x | 44 ms | 74 ms |
+| 1440 wide, pixel ratio 1 | up to 1440 x 859 | 4x slower | 96 ms | 82 ms |
+| 390 wide, pixel ratio 1.5 | up to 585 x 1058 | 1x | 32 ms | 42 ms |
+| 390 wide, pixel ratio 1.5 | up to 585 x 1058 | 4x slower | 60 ms | 59 ms |
+
+In software this misses the 20 ms budget everywhere, so on a machine with no GPU the step-down must fire.
+On a real GPU the shader is small (two texture reads a pixel, no loops), and I expect it far inside the budget, but I have not measured that and will not claim it.
+The full numbers are in `preview/feel/frames/bold-meta.json`.
+
+### Where it could fail on a mid-range phone, and what it falls back to
+
+- The texture upload. A 960x600 poster with its mip levels is uploaded per card. Done at the moment of arrival it would hitch, so it must happen when the section nears the screen.
+- Keeping the still. Turning the finished canvas into an image costs tens of milliseconds on a slow phone and could stutter a scroll. If it does, the kept still becomes a quarter-size image, or a CSS tint.
+- A fast flick. A card can cross the middle of the screen in under a second. Rule: if the card leaves focus mid-performance, jump to the rest frame; if the scroll is fast, skip the performance and show the still.
+- Context loss, common when a tab is sent to the background on a low-memory phone. The kept stills are images, so they survive. The card in focus falls back to its poster.
+- A slow or software GPU. If the first four frames average over 24 ms, the performance is abandoned and the card goes straight to its rest frame. Before that, the canvas can be drawn at half size: the tiles are 26px blocks, so only the poster text softens.
+- On a phone the light outside the card is a thin band, because the gutter is 11px. The clip itself has to be the stage there, and it is.
+- Fallback in every case: the poster, the clip, the copy and the buttons exactly as the site is today. The fallback frame is in `bold-switched-on-reduced.png`.
+
+### Height
+
+The sketch also tightens board 1's cards, and this part does not depend on the shader.
+
+| | Today | Board 1 | Bold sketch |
+| --- | --- | --- | --- |
+| Desktop cards (Wren, NetTrailers, PortfolioRank) | 709, 709, 737 = 2,155px | about 1,730px | 445, 659, 438 = 1,542px (28% shorter than today) |
+| Phone cards | 617, 622, 670 = 1,909px | taller than today | 583, 617, 583 = 1,783px (7% shorter than today) |
+
+How: NetTrailers' strip is 2.6:1 with its copy in two columns under one header row; on a phone the subtitle line is dropped (the readout says the same thing better, and the subtitle is not on the brief's keep list), the ladder is dropped (the readout carries the score), and spacing is tighter.
+The phone saving is small. The copy is most of a phone card's height and I was not allowed to hide it. I did not find an honest way to make the phone section much shorter.
+
+### Hostile review
+
+"A loading animation with extra steps. And it delays my clip by two seconds."
+It does delay the clip, by 1.6 seconds, once per card.
+What he gets for it: the first thing a visitor sees on each card is that product's verb, not whatever frame the loop was on.
+It is weakest on NetTrailers, where "dealt as posters" reads close to a plain wipe, and it will stay weak until that clip is re-shot with a real row of posters filling the frame.
+If the delay is felt, cut it to 1.0 second before cutting the idea.
+
+### Cost
+
+About 4 KB gzipped (estimate): one shader and about 150 lines of runtime.
+No new assets: the texture is the poster the card already loads.
+Of the 60 KB and 300 KB this board was allowed, that is about 7% and nothing. I did not find a use for the rest that I would defend.
+One WebGL2 context, held only while this section is on screen, drawing for 2.4 seconds per card and then idle.
+It needs lane A to release the page's context while Projects is in view.
+
+### My verdict
+
+It does not beat my pick as a foundation, and it is not meant to: without board 1 under it there is nothing to switch on.
+As an addition it is worth building: it is the one thing in this lane a visitor could not have seen on another portfolio, it costs 4 KB, and when it fails it leaves exactly my pick behind.
+So my recommendation changes to: build board 1 with the tighter cards from this sketch, then add "Switched on" behind a single switch, and judge it on a real phone before it merges.
+The lamps layer (board 2) is now redundant: this does the same job on the GPU and with a reason to exist.
+
+One more question for Nathan: may the subtitle line be dropped on a phone?
+
 ## Feel tests
 
 Standalone HTML sketches. Open the file in a browser to see it move. Each has a strip of five frames beside it. None of this becomes site code.

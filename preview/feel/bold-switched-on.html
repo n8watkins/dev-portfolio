@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Feel test (bold): switched on</title>
+<!-- A throwaway sketch for stage 1. Never site code. Open this file in a browser.
+     ?shot=1 holds everything still for screenshots, ?bench=1 times the effect. -->
+<style>
+@font-face { font-family: 'Inter'; src: url('../../app/fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+html { background: #0f172a; }
+body {
+  color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  background-color: #0f172a;
+  background-image: linear-gradient(to right, rgba(148,163,184,.055) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,.055) 1px, transparent 1px);
+  background-size: 52px 52px;
+}
+.page { max-width: 1440px; margin: 0 auto; padding: 28px 160px 200px; }
+.note { font: 500 12.5px/1.6 ui-monospace, Menlo, monospace; color: #7f8ea8; background: #0f172a; padding: 8px 0; margin-bottom: 26px; }
+.note b { color: #38bdf8; font-weight: 600; }
+.hud { position: fixed; right: 12px; bottom: 12px; z-index: 9; font: 11px/1.5 ui-monospace, Menlo, monospace; color: #94a3b8; background: rgba(7,16,29,.88); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 6px 9px; max-width: 70vw; }
+.shot .hud, .shot .note { display: none; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #38bdf8; }
+h2 { margin-top: 12px; font-size: 36px; line-height: 1.1; font-weight: 700; letter-spacing: -.025em; color: #f1f5f9; } h2 span { color: #38bdf8; }
+.blurb { margin-top: 18px; max-width: 760px; font-size: 18px; line-height: 28px; color: #94a3b8; }
+.cards { margin-top: 110px; display: flex; flex-direction: column; gap: 110px; }
+
+/* A card is three layers: its glass, the one shared canvas (while it is in focus) or its baked still, and its content. */
+.wrap { --a: 255 125 77; position: relative; }
+.glass { position: absolute; inset: 0; border-radius: 24px; border: 1px solid rgba(255,255,255,.1); background: #151d30; box-shadow: 0 20px 25px -5px rgba(0,0,0,.3); }
+.glass::after { content: ''; position: absolute; inset: 0; border-radius: 24px; background: radial-gradient(60% 50% at var(--wx, 0%) 50%, rgb(var(--a) / .16), transparent 100%); }
+.fx { position: absolute; pointer-events: none; display: block; }
+.card { position: relative; padding: 16px; }
+.clip { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid rgb(var(--a) / .28); }
+.clip .media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 0); transition: opacity .28s linear; display: block; }
+.wrap.hold .media { opacity: 0; }
+.wrap.playing .poster { opacity: 0; }
+.shot .media { transition: none; }
+.clip .ctl { position: absolute; right: 10px; bottom: 10px; width: 32px; height: 32px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(7,16,29,.78); display: grid; place-items: center; }
+.ctl i { display: block; width: 10px; height: 12px; border-left: 3px solid #e2e8f0; border-right: 3px solid #e2e8f0; }
+.tag { position: absolute; z-index: 2; right: 12px; top: 10px; font: 10px/1 ui-monospace, Menlo, monospace; color: #0f172a; background: #fde68a; padding: 3px 7px; border-radius: 6px; }
+.id { display: flex; align-items: center; gap: 12px; }
+.id img { width: 52px; height: 52px; border-radius: 13px; flex: none; }
+h3 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; color: #f8fafc; } h3 b { color: #fbbf24; }
+.sub { font-size: 14px; font-weight: 600; color: rgb(var(--s)); }
+.sum { margin-top: 12px; font-size: 16px; line-height: 1.6; color: #9cadc5; }
+.hl { margin-top: 10px; font-size: 14.5px; line-height: 1.6; color: #cbd5e1; } .hl b { color: rgb(var(--s)); font-weight: 600; }
+.credit { margin-top: 6px; font-size: 13.5px; color: #94a3b8; } .credit u { color: rgb(var(--s)); font-weight: 600; text-underline-offset: 4px; }
+.btns { display: flex; gap: 8px; flex: none; }
+.btn { border-radius: 12px; padding: 10px 16px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.go { background: var(--btn); color: var(--ink); } .quiet { border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); }
+.readout { margin-top: 10px; padding: 8px 12px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(7,16,29,.6); font: 12.5px/1.55 ui-monospace, Menlo, monospace; color: #e2e8f0; width: 100%; text-align: left; cursor: pointer; display: block; }
+.readout div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k { color: rgb(var(--s)); text-transform: uppercase; letter-spacing: .12em; font-size: 10.5px; font-weight: 700; margin-right: 8px; }
+.up { color: #6ee7b7; } .down { color: #fda4af; }
+
+.w-wren { --a: 255 125 77; --s: 253 186 116; --btn: #ff7d4d; --ink: #0f172a; --pos: 14% 0; }
+.w-nt { --a: 229 9 20; --s: 248 113 113; --btn: #dc2626; --ink: #fff; }
+.w-pr { --a: 251 191 36; --s: 252 211 77; --btn: #fbbf24; --ink: #0f172a; --wx: 100%; }
+.c-wren { display: grid; grid-template-columns: 520px minmax(0, 1fr); gap: 32px; }
+.c-wren .clip { aspect-ratio: 3 / 2; }
+.c-wren .side, .c-pr .side { display: flex; flex-direction: column; padding: 10px 10px 4px 0; min-width: 0; }
+.c-wren .side .btns, .c-pr .side .btns { margin-top: auto; padding-top: 16px; }
+.c-nt { padding: 0; }
+.c-nt .clip { aspect-ratio: 2.6 / 1; border-radius: 23px 23px 0 0; border: 0; border-bottom: 1px solid rgb(var(--a) / .3); }
+.c-nt .readout { margin: 12px 16px 0; width: calc(100% - 32px); }
+.c-nt .readout div { display: inline; } .c-nt .readout div + div::before { content: '\2192'; color: rgb(var(--s)); margin: 0 10px; }
+.c-nt .head { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 16px 24px 0; }
+.c-nt .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 0 24px 22px; } .c-nt .cols .hl { margin-top: 12px; font-size: 15px; }
+.c-pr { display: grid; grid-template-columns: minmax(0, 1fr) 640px; gap: 28px; }
+.c-pr .side { padding: 10px 0 4px 10px; }
+.duel { display: grid; grid-template-columns: minmax(0, 1fr) 176px; gap: 12px; } .c-pr .clip { aspect-ratio: 4 / 3; }
+.ladder { font: 11.5px/1 ui-monospace, Menlo, monospace; display: flex; flex-direction: column; gap: 6px; }
+.ladder .cap { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #94a3b8; padding: 2px 4px 4px; }
+.ladder .r { display: grid; grid-template-columns: 14px 1fr auto; gap: 6px; align-items: center; height: 40px; padding: 0 9px; border-radius: 10px; border: 1px solid rgba(255,255,255,.08); background: #0b1424; color: #cbd5e1; }
+.ladder .r b { font: 600 12px/1 'Inter'; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ladder .r i { color: #64748b; font-style: normal; }
+.ladder .win { border-color: rgb(var(--a) / .75); background: #2a2413; }
+
+/* Phone: the compact card. No subtitle (the readout says it), no ladder (the readout has the score), tighter spacing. */
+@media (max-width: 700px) {
+  .page { padding: 20px 11px 120px; }
+  h2 { font-size: 28px; } .blurb { font-size: 15.5px; line-height: 1.6; margin-top: 12px; }
+  .cards { margin-top: 56px; gap: 56px; }
+  .card { padding: 10px; } .c-wren, .c-pr { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .c-wren .clip, .c-pr .clip, .c-nt .clip { aspect-ratio: 16 / 9; }
+  .right { order: -1; } .duel { display: block; } .ladder, .sub { display: none; }
+  .readout { margin-top: 8px; padding: 6px 10px; font-size: 11.5px; }
+  .c-nt .readout { margin: 8px 10px 0; width: calc(100% - 20px); } .c-nt .readout div { display: block; } .c-nt .readout div + div::before { content: none; }
+  .c-wren .side, .c-pr .side { padding: 12px 4px 2px; }
+  .id img { width: 36px; height: 36px; border-radius: 9px; } h3 { font-size: 22px; }
+  .sum { font-size: 14.5px; line-height: 1.55; margin-top: 8px; } .hl, .c-nt .cols .hl { font-size: 13.5px; line-height: 1.55; margin-top: 8px; }
+  .credit { font-size: 12.5px; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; text-align: center; } .btn { padding: 9px 12px; }
+  .c-wren .side .btns, .c-pr .side .btns { padding-top: 12px; }
+  .c-nt .head { padding: 12px 14px 0; } .c-nt .head .btns { display: none; } .c-nt .cols { grid-template-columns: 1fr; gap: 0; padding: 0 14px 12px; }
+  .c-nt .foot { display: grid !important; padding: 0 14px 14px; }
+}
+.c-nt .foot { display: none; }
+</style>
+</head>
+<body>
+<div class="page">
+<p class="note"><b>Feel test, bold: "Switched on".</b> One WebGL2 canvas, one fragment shader, moved to whichever card you have reached. For about 1.8 seconds the page grid switches that card's clip on in the product's own manner: Wren's is written line by line in bursts, NetTrailers' is dealt out as a row of posters, PortfolioRank's two sides race up as bars and the winner springs past the top. The cells around the card take the poster's own light (read from the texture's small mip levels on the GPU). Then the real clip takes over, the shader stops, and the light is kept as a still image. Tap a readout to play it again. Reduced motion: no performance, the finished still only. NetTrailers uses a stand-in still. The readouts here are static.</p>
+<p class="eyebrow">Selected projects</p>
+<h2>Building for the <span>AI-native web</span></h2>
+<p class="blurb">AI is changing what software can do and how it gets made. Each project here puts AI to work: Wren, an assistant that researches and remembers, a recommender that learns your taste, and a leaderboard that Gemini helps rank.</p>
+<div class="cards">
+
+<div class="wrap w-wren" data-key="wren" data-mode="0" data-accent="1,.49,.30" data-pos="0.14">
+  <div class="glass"></div>
+  <article class="card c-wren">
+    <div>
+      <div class="clip"><video class="media" muted playsinline loop preload="auto" src="../../public/projects/clips/wren.mp4" poster="assets/wren-poster.jpg"></video><img class="media poster" src="assets/wren-poster.jpg" alt="" /><span class="ctl"><i></i></span></div>
+      <button class="readout"><div><span class="k">you</span>What should I look for in an e-bike under $1,500?</div><div><span class="k">wren</span>answered as it wrote: motor, battery, brakes</div></button>
+    </div>
+    <div class="side">
+      <div class="id"><img src="../../public/projects/icons/wren.svg" alt="" /><div><h3>Wren</h3><p class="sub">An AI assistant that researches and remembers</p></div></div>
+      <p class="sum">An AI assistant you can type or talk to, that researches the web for you and remembers what you save. Try it as a guest, no sign-up: it answers as it writes.</p>
+      <p class="hl"><b>What's interesting: </b>Each person gets their own Durable Object on Cloudflare, with their chats, memory and daily meter in its own SQLite database, so one person's data can't be reached through another's id.</p>
+      <div class="btns"><span class="btn go">Live demo</span><span class="btn quiet">Full story</span></div>
+    </div>
+  </article>
+</div>
+
+<div class="wrap w-nt" data-key="nt" data-mode="1" data-accent=".94,.27,.27" data-pos="0.5">
+  <div class="glass"></div>
+  <article class="card c-nt">
+    <div class="clip"><img class="media poster" src="assets/nt-poster-standin.jpg" alt="" /><span class="tag">stand-in still: clip to be re-shot</span><span class="ctl"><i></i></span></div>
+    <button class="readout"><div><span class="k">mood</span>a rainy Sunday heist with a twist</div><div><span class="k">row</span>Plot Twists &amp; Bad Boys: Knives Out, The Sting, Ocean's Eleven +9</div></button>
+    <div class="head"><div class="id"><img src="../../public/projects/icons/net-trailer.png" alt="" /><div><h3>NetTrailers</h3><p class="sub">AI-Powered Netflix Clone</p></div></div><div class="btns"><span class="btn go">Live demo</span><span class="btn quiet">Full story</span></div></div>
+    <div class="cols">
+      <p class="sum">A Netflix-style streaming app with an AI brain: describe your mood in plain language and Gemini turns it into picks, while a recommender learns your taste and explains each one.</p>
+      <p class="hl"><b>What's interesting: </b>A Gemini analyzer turns a plain-language mood into a media type, genres and a vibe, behind a router that falls back to another model when one is busy, and every pick says why it surfaced.</p>
+    </div>
+    <div class="btns foot"><span class="btn go">Live demo</span><span class="btn quiet">Full story</span></div>
+  </article>
+</div>
+
+<div class="wrap w-pr" data-key="pr" data-mode="2" data-accent=".98,.75,.14" data-pos="0.5">
+  <div class="glass"></div>
+  <article class="card c-pr">
+    <div class="side">
+      <div class="id"><img src="../../public/projects/icons/portfolio-rank.png" alt="" /><div><h3>Portfolio <b>Rank</b></h3><p class="sub">The Developer Portfolio Leaderboard</p></div></div>
+      <p class="sum">2,000+ developer portfolios from Emma Bostian's open list, ranked by head-to-head votes instead of A to Z. Vote on a matchup, or add your own portfolio and see how it compares.</p>
+      <p class="hl"><b>What's interesting: </b>Gemini judges portfolios head to head, so the leaderboard means something before anyone votes; then ELO takes over, with one vote per person per matchup enforced in the database.</p>
+      <p class="credit">Built on <u>Emma Bostian's developer-portfolios</u> list.</p>
+      <div class="btns"><span class="btn go">Live demo</span><span class="btn quiet">Full story</span></div>
+    </div>
+    <div class="right">
+      <div class="duel">
+        <div class="clip"><video class="media" muted playsinline loop preload="auto" src="../../public/projects/clips/portfolio-rank.mp4" poster="assets/pr-poster.jpg"></video><img class="media poster" src="assets/pr-poster.jpg" alt="" /><span class="ctl"><i></i></span></div>
+        <div class="ladder"><div class="cap"><span>This session</span><span>ELO</span></div><div class="r"><i>1</i><b>Kunal Passan</b>1216</div><div class="r"><i>2</i><b>Jack Phat</b>1216</div><div class="r win"><i>3</i><b>Azaan Suhail</b>1216</div><div class="r"><i>4</i><b>Yeshwanth Krishna</b>1184</div><div class="r"><i>5</i><b>Hamish Williams</b>1184</div></div>
+      </div>
+      <button class="readout"><div><span class="k">vote</span>Azaan Suhail over Yeshwanth Krishna</div><div><span class="k">elo</span>1216 <span class="up">+16</span> &nbsp;1184 <span class="down">-16</span></div></button>
+    </div>
+  </article>
+</div>
+
+</div>
+</div>
+<div class="hud" id="hud">...</div>
+<script src="assets/bold-posters.js"></script>
+<script id="frag" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform vec2 uRes;      // canvas size, device px
+uniform vec4 uCard;     // the card's box in the canvas, device px (x, y from the top, w, h)
+uniform vec4 uPane;     // the clip's box
+uniform vec4 uCrop;     // where the poster sits in the clip: offset xy, shown size wh (object-fit: cover)
+uniform vec2 uOrigin;   // the page grid's offset at the canvas's corner
+uniform float uT;       // seconds since the card was reached
+uniform float uDpr;
+uniform float uReach;   // how far the light carries, css px
+uniform int uMode;      // 0 Wren, 1 NetTrailers, 2 PortfolioRank
+uniform vec3 uAccent;
+uniform sampler2D uTex;
+out vec4 o;
+
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float sdBox(vec2 p, vec2 c, vec2 b, float r) { vec2 q = abs(p - c) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+// An underdamped spring in closed form: 0, then past 1, then 1.
+float spring(float s) { if (s <= 0.) return 0.; float w = 10.5, z = .36, wd = w * sqrt(1. - z * z); return 1. - exp(-z * w * s) * (cos(wd * s) + z * w / wd * sin(wd * s)); }
+vec3 poster(vec2 panePx, float lod) { return textureLod(uTex, (panePx - uCrop.xy) / uCrop.zw, lod).rgb; }
+
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 pc = uPane.xy + uPane.zw * .5, cc = uCard.xy + uCard.zw * .5;
+  float dPane = sdBox(p, pc, uPane.zw * .5, 16. * uDpr);
+  float dCard = sdBox(p, cc, uCard.zw * .5, 24. * uDpr);
+  float winner = spring(uT * 1.15 - .08);
+  vec3 col = vec3(0.); float a = 0.;
+
+  if (dPane < .5) {
+    // ---- inside the clip: the poster arrives as tiles, each one turning to face you
+    float cs = 26. * uDpr;
+    vec2 q = p - uPane.xy, c = floor(q / cs), f = fract(q / cs);
+    vec2 n = ceil(uPane.zw / cs);
+    float prog, edge;
+    if (uMode == 2) {
+      // two sides race up as bars; the left one (the pick in the poster) wins
+      float side = step(n.x * .5, c.x);
+      float H = mix(winner, spring(uT * 1.02 - .08) * .58, side);
+      H = H * (.93 + .14 * hash(vec2(c.x, 3.))) + smoothstep(1.1, 1.55, uT) * 1.3;
+      float d = H - (n.y - c.y - .5) / n.y;
+      prog = clamp(d * n.y * .8, 0., 1.);
+      edge = d > 0. ? exp(-d * n.y * .55) : 0.;
+    } else {
+      float r;
+      if (uMode == 0) { // written in reading order, in bursts, the way an answer streams
+        float u = (c.y * n.x + c.x) / (n.x * n.y);
+        r = .08 + 1.25 * (.62 * u + .38 * floor(u * 9. + hash(vec2(c.y, 1.)) * .6) / 9.);
+      } else { // dealt out left to right as poster-shaped groups
+        float w = max(2., floor(n.x / 7. + .5)), k = floor(c.x / w);
+        r = .08 + k * (1.05 / ceil(n.x / w)) + (c.y / n.y) * .2 + hash(vec2(k, 9.)) * .04;
+      }
+      prog = clamp((uT - r) / .2, 0., 1.);
+      edge = uT > r ? exp(-(uT - r) * 4.5) : 0.;
+    }
+    float face = sin(prog * 1.5708);                    // the tile's turn: edge-on to flat
+    float fy = (f.y - .5) / max(face, .001) + .5;
+    float done = smoothstep(1.55, 1.85, uT);
+    vec3 dark = vec3(.027, .063, .114);
+    float line = (1. - smoothstep(0., 1.5 * uDpr / cs, min(min(f.x, 1. - f.x), min(f.y, 1. - f.y)))) * (1. - done);
+    if (prog > 0. && fy > 0. && fy < 1.) {
+      vec3 img = poster((c + vec2(f.x, mix(fy, f.y, done))) * cs, 0.);
+      float glint = pow(sin(prog * 3.14159), 3.);
+      col = img * (.5 + .5 * prog) + uAccent * edge * .55 + vec3(1.) * glint * .22;
+      if (uMode == 2) col += uAccent * .3 * exp(-pow((uT - .62) * 5., 2.)) * (1. - step(n.x * .5, c.x));
+      col = mix(col, dark, line * .7);
+    } else col = dark + vec3(.03, .045, .07) * line;
+    a = smoothstep(.5, -.5, dPane);
+    col *= a;
+  } else {
+    // ---- outside the clip: the page grid takes the poster's light, in the same order
+    float G = 52. * uDpr;
+    vec2 g = floor((p + uOrigin) / G), gf = fract((p + uOrigin) / G);
+    vec2 centre = (g + .5) * G - uOrigin;
+    float d = max(sdBox(centre, pc, uPane.zw * .5, 0.), 0.);
+    float dir;
+    if (uMode == 0) dir = clamp((centre.y - uPane.y) / uPane.w, -.3, 1.) * .55 + clamp((centre.x - uPane.x) / uPane.z, -.3, 1.6) * .3;
+    else if (uMode == 1) dir = clamp((centre.x - uCard.x) / uCard.z, -.2, 1.2);
+    else dir = clamp(1. - (centre.y - uCard.y) / uCard.w, -.2, 1.2) * .8 + step(pc.x, centre.x) * .2;
+    float ro = .12 + dir * 1.05 + d / (1500. * uDpr);
+    float h = hash(g);
+    float lit = step(h, .3);
+    float keep = (uMode == 0 && h < .07) ? .75 : .4;   // Wren keeps a few: remembered
+    float pulse = smoothstep(ro, ro + .14, uT) * (keep + 1.1 * exp(-max(uT - ro, 0.) * 3.2));
+    if (uMode == 2 && centre.y < uPane.y && centre.x < pc.x && centre.x > uPane.x)  // the winner's bar goes past the top
+      pulse += lit * max(winner - 1., 0.) * 9. * exp(-(uPane.y - centre.y) / (70. * uDpr));
+    float fall = exp(-d / (uReach * uDpr));
+    vec2 near = clamp(centre, uPane.xy, uPane.xy + uPane.zw) - uPane.xy;
+    vec3 light = poster(near, 5.5);
+    light = max(mix(light, uAccent, .35) / max(1., dot(light, vec3(.3, .6, .1)) * 1.7), uAccent * .3);
+    float cell = step(1.5 * uDpr / G, min(gf.x, gf.y));
+    float under = dCard < 0. ? .2 : 1.;                 // under the copy it is a fifth as strong
+    float cellA = lit * pulse * fall * cell * under * .75;
+    float energy = smoothstep(0., .25, uT) * (1. - .78 * smoothstep(1.2, 2.3, uT));
+    float halo = exp(-dPane / (20. * uDpr)) * energy * (dCard < 0. ? .5 : .8);
+    vec3 haloCol = max(poster(clamp(p, uPane.xy, uPane.xy + uPane.zw) - uPane.xy, 4.5), uAccent * .5);
+    a = clamp(cellA + halo * .55, 0., 1.);
+    col = light * cellA + haloCol * halo * .55;
+  }
+  o = vec4(col, a);
+}
+</script>
+<script>
+const qs = new URLSearchParams(location.search)
+const shot = qs.has('shot'), bench = qs.has('bench')
+if (shot) document.body.classList.add('shot')
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+const phone = matchMedia('(max-width: 700px)').matches
+const DPR = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2)
+const OUT = phone ? { x: 11, y: 44 } : { x: 160, y: 100 }
+const REST = 9, LENGTH = 2.4, HANDOVER = 1.6
+const hud = document.getElementById('hud')
+
+const canvas = document.createElement('canvas')
+canvas.className = 'fx'
+const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true })
+let prog, U = {}
+if (gl) {
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s }
+  prog = gl.createProgram()
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){ vec2 v = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(v * 2. - 1., 0., 1.); }'))
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, document.getElementById('frag').textContent))
+  gl.linkProgram(prog)
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog))
+  gl.useProgram(prog)
+  for (const n of ['uRes', 'uCard', 'uPane', 'uCrop', 'uOrigin', 'uT', 'uDpr', 'uReach', 'uMode', 'uAccent', 'uTex']) U[n] = gl.getUniformLocation(prog, n)
+  gl.bindVertexArray(gl.createVertexArray())
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fallback('context lost') })
+}
+function fallback(why) { document.body.classList.add('no-gl'); hud.textContent = `fallback: ${why}. Posters and clips only.`; canvas.remove(); document.querySelectorAll('.wrap').forEach((w) => w.classList.remove('hold')) }
+if (!gl) fallback('no WebGL2')
+
+const cards = [...document.querySelectorAll('.wrap')].map((wrap) => ({
+  wrap, key: wrap.dataset.key, mode: +wrap.dataset.mode, accent: wrap.dataset.accent.split(',').map(Number), pos: +wrap.dataset.pos,
+  clip: wrap.querySelector('.clip'), video: wrap.querySelector('video'), poster: wrap.querySelector('.poster'), played: false, tex: null, bake: null,
+}))
+function showMedia(c, on) { c.wrap.classList.toggle('hold', !on); if (!on) c.wrap.classList.remove('playing') }
+function play(c) { for (const o of cards) if (o.video && o !== c) o.video.pause(); if (c.video && !shot) { c.video.play().then(() => c.wrap.classList.add('playing')).catch(() => {}) } }
+async function texture(c) {
+  if (c.tex || !gl) return
+  const im = new Image(); im.src = window.POSTERS[c.key]; await im.decode()
+  c.tex = gl.createTexture(); c.size = [im.naturalWidth, im.naturalHeight]
+  gl.bindTexture(gl.TEXTURE_2D, c.tex)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im)
+  gl.generateMipmap(gl.TEXTURE_2D)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+}
+let current = null
+function attach(c) {
+  // Move the one canvas to this card: over its glass, under its content.
+  if (c.bake) { c.bake.remove(); c.bake = null }
+  c.wrap.insertBefore(canvas, c.wrap.querySelector('.card'))
+  const w = c.wrap.offsetWidth + OUT.x * 2, h = c.wrap.offsetHeight + OUT.y * 2
+  canvas.style.cssText = `left:${-OUT.x}px;top:${-OUT.y}px;width:${w}px;height:${h}px`
+  canvas.width = Math.round(w * DPR); canvas.height = Math.round(h * DPR)
+  const wb = c.wrap.getBoundingClientRect(), pb = c.clip.getBoundingClientRect()
+  const pane = [(pb.left - wb.left + OUT.x) * DPR, (pb.top - wb.top + OUT.y) * DPR, pb.width * DPR, pb.height * DPR]
+  const s = Math.max(pane[2] / c.size[0], pane[3] / c.size[1]), dw = c.size[0] * s, dh = c.size[1] * s
+  gl.viewport(0, 0, canvas.width, canvas.height)
+  gl.uniform2f(U.uRes, canvas.width, canvas.height)
+  gl.uniform4f(U.uCard, OUT.x * DPR, OUT.y * DPR, c.wrap.offsetWidth * DPR, c.wrap.offsetHeight * DPR)
+  gl.uniform4f(U.uPane, ...pane)
+  gl.uniform4f(U.uCrop, (pane[2] - dw) * c.pos, 0, dw, dh)
+  const docX = wb.left + scrollX - OUT.x, docY = wb.top + scrollY - OUT.y
+  gl.uniform2f(U.uOrigin, (((docX % 52) + 52) % 52) * DPR, (((docY % 52) + 52) % 52) * DPR)
+  gl.uniform1f(U.uDpr, DPR); gl.uniform1f(U.uReach, phone ? 60 : 150); gl.uniform1i(U.uMode, c.mode); gl.uniform3f(U.uAccent, ...c.accent)
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, c.tex); gl.uniform1i(U.uTex, 0)
+  current = c
+}
+function draw(t) { gl.uniform1f(U.uT, t); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3) }
+function bake(c) {
+  // Keep the finished light as a plain image, so the canvas is free for the next card.
+  draw(REST)
+  const im = new Image(); im.className = 'fx'; im.style.cssText = canvas.style.cssText; im.src = canvas.toDataURL('image/webp', 0.9)
+  c.wrap.insertBefore(im, c.wrap.querySelector('.card')); c.bake = im; canvas.remove(); current = null
+}
+let run = null, deltas = []
+async function perform(c, opts = {}) {
+  if (!gl || document.body.classList.contains('no-gl')) { showMedia(c, true); play(c); return }
+  if (run) { cancelAnimationFrame(run.raf); run.done() }
+  if (current && current !== c) bake(current)
+  await texture(c); attach(c)
+  if (reduce) { showMedia(c, true); draw(REST); c.played = true; return }
+  showMedia(c, false); if (c.video) { c.video.pause(); c.video.currentTime = 0 }
+  let handed = false
+  c.played = true
+  return new Promise((done) => {
+    const t0 = performance.now(); let last = t0; deltas = []
+    const step = (now) => {
+      const t = (now - t0) / 1000
+      deltas.push(now - last); last = now
+      draw(Math.min(t, LENGTH))
+      if (opts.sync) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+      if (t >= HANDOVER && !handed) { handed = true; showMedia(c, true); play(c) }
+      if (t < LENGTH) run.raf = requestAnimationFrame(step)
+      else { run = null; draw(REST); done() }   // and then nothing runs: the clip has the floor
+    }
+    run = { raf: requestAnimationFrame(step), done }
+  })
+}
+function stats(a) { const s = a.slice(2).sort((x, y) => x - y); const avg = s.reduce((x, y) => x + y, 0) / s.length; return { frames: s.length, avg: +avg.toFixed(1), p95: +s[Math.floor(s.length * 0.95)].toFixed(1), max: +s.at(-1).toFixed(1) } }
+
+// The card nearest the middle of the screen is the one in focus.
+function focus() {
+  let best = null, bd = 1e9
+  for (const c of cards) { const r = c.wrap.getBoundingClientRect(); if (r.bottom < innerHeight * 0.25 || r.top > innerHeight * 0.75) continue; const d = Math.abs(r.top + r.height / 2 - innerHeight / 2); if (d < bd) { bd = d; best = c } }
+  return best
+}
+let pending = false
+function onScroll() {
+  if (shot || bench || pending) return
+  const c = focus()
+  if (!c || c === current) return
+  if (c.played && c.bake) { play(c); return }
+  pending = true
+  for (const o of cards) if (o.video) o.video.pause()
+  perform(c).then(() => { pending = false; if (deltas.length > 4) { const s = stats(deltas); hud.textContent = `${c.key}: ${s.frames} frames, ${s.avg} ms average, ${s.p95} ms at the 95th, canvas ${canvas.width}x${canvas.height}` } })
+}
+addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll)
+cards.forEach((c) => c.wrap.querySelector('.readout').addEventListener('click', () => { if (!pending) { pending = true; perform(c).then(() => { pending = false }) } }))
+if (!shot && !bench) setTimeout(onScroll, 300)
+
+// ---- for the strips and the board: hold a card at a time, or put all three at rest
+window.feel = {
+  ready: Promise.all(cards.map(texture)),
+  async at(key, t) {
+    const c = cards.find((x) => x.key === key)
+    if (current && current !== c) bake(current)
+    await texture(c)
+    scrollTo(0, c.wrap.getBoundingClientRect().top + scrollY - Math.max(OUT.y + 10, (innerHeight - c.wrap.offsetHeight) / 2))
+    attach(c); draw(t); showMedia(c, t >= HANDOVER)
+    await new Promise((r) => setTimeout(r, 350))
+    const b = c.wrap.getBoundingClientRect()
+    return { x: Math.max(0, b.left - OUT.x), y: Math.max(0, b.top - OUT.y), width: Math.min(innerWidth, b.width + OUT.x * 2), height: b.height + OUT.y * 2 }
+  },
+  async restAll() { for (const c of cards) { await this.at(c.key, REST); showMedia(c, true) } bake(current); scrollTo(0, 0); await new Promise((r) => setTimeout(r, 300)); return [...cards.map((c) => c.wrap.offsetHeight)] },
+  async bench(sync) { const out = {}; for (const c of cards) { scrollTo(0, c.wrap.getBoundingClientRect().top + scrollY - 120); await perform(c, { sync }); out[c.key] = { ...stats(deltas), canvas: `${canvas.width}x${canvas.height}` } } return out },
+  noGl() { fallback('forced, to show the fallback') },
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+{
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "heights-d": [
+    445,
+    659,
+    438
+  ],
+  "heights-p": [
+    583,
+    617,
+    583
+  ],
+  "bench": {
+    "d-cpu1x": {
+      "paced": {
+        "wren": {
+          "frames": 65,
+          "avg": 35.9,
+          "p95": 50,
+          "max": 50.1,
+          "canvas": "1440x645"
+        },
+        "nt": {
+          "frames": 53,
+          "avg": 44,
+          "p95": 50.1,
+          "max": 66.6,
+          "canvas": "1440x859"
+        },
+        "pr": {
+          "frames": 58,
+          "avg": 40.5,
+          "p95": 66.7,
+          "max": 66.8,
+          "canvas": "1440x638"
+        }
+      },
+      "synced": {
+        "wren": {
+          "frames": 42,
+          "avg": 56.3,
+          "p95": 83.3,
+          "max": 83.4,
+          "canvas": "1440x645"
+        },
+        "nt": {
+          "frames": 31,
+          "avg": 74.2,
+          "p95": 116.6,
+          "max": 116.7,
+          "canvas": "1440x859"
+        },
+        "pr": {
+          "frames": 45,
+          "avg": 52.6,
+          "p95": 83.3,
+          "max": 83.4,
+          "canvas": "1440x638"
+        }
+      }
+    },
+    "d-cpu4x": {
+      "paced": {
+        "wren": {
+          "frames": 24,
+          "avg": 95.8,
+          "p95": 150,
+          "max": 150,
+          "canvas": "1440x645"
+        },
+        "nt": {
+          "frames": 29,
+          "avg": 78.7,
+          "p95": 133.3,
+          "max": 150,
+          "canvas": "1440x859"
+        },
+        "pr": {
+          "frames": 30,
+          "avg": 76.7,
+          "p95": 116.6,
+          "max": 116.7,
+          "canvas": "1440x638"
+        }
+      },
+      "synced": {
+        "wren": {
+          "frames": 36,
+          "avg": 64.3,
+          "p95": 116.6,
+          "max": 116.7,
+          "canvas": "1440x645"
+        },
+        "nt": {
+          "frames": 29,
+          "avg": 82.2,
+          "p95": 149.9,
+          "max": 150,
+          "canvas": "1440x859"
+        },
+        "pr": {
+          "frames": 31,
+          "avg": 76.9,
+          "p95": 116.7,
+          "max": 116.7,
+          "canvas": "1440x638"
+        }
+      }
+    },
+    "p-cpu1x": {
+      "paced": {
+        "wren": {
+          "frames": 71,
+          "avg": 31.9,
+          "p95": 50,
+          "max": 66.7,
+          "canvas": "585x1007"
+        },
+        "nt": {
+          "frames": 101,
+          "avg": 23.6,
+          "p95": 33.4,
+          "max": 33.4,
+          "canvas": "585x1058"
+        },
+        "pr": {
+          "frames": 107,
+          "avg": 22.3,
+          "p95": 33.4,
+          "max": 49.9,
+          "canvas": "585x1007"
+        }
+      },
+      "synced": {
+        "wren": {
+          "frames": 92,
+          "avg": 25.9,
+          "p95": 33.4,
+          "max": 50.1,
+          "canvas": "585x1007"
+        },
+        "nt": {
+          "frames": 57,
+          "avg": 41.8,
+          "p95": 50.1,
+          "max": 66.7,
+          "canvas": "585x1058"
+        },
+        "pr": {
+          "frames": 58,
+          "avg": 41.1,
+          "p95": 50.1,
+          "max": 66.7,
+          "canvas": "585x1007"
+        }
+      }
+    },
+    "p-cpu4x": {
+      "paced": {
+        "wren": {
+          "frames": 44,
+          "avg": 52.3,
+          "p95": 83.3,
+          "max": 83.4,
+          "canvas": "585x1007"
+        },
+        "nt": {
+          "frames": 39,
+          "avg": 59.8,
+          "p95": 100,
+          "max": 100.1,
+          "canvas": "585x1058"
+        },
+        "pr": {
+          "frames": 45,
+          "avg": 50.7,
+          "p95": 66.7,
+          "max": 83.3,
+          "canvas": "585x1007"
+        }
+      },
+      "synced": {
+        "wren": {
+          "frames": 51,
+          "avg": 47.1,
+          "p95": 66.8,
+          "max": 83.4,
+          "canvas": "585x1007"
+        },
+        "nt": {
+          "frames": 42,
+          "avg": 55.9,
+          "p95": 66.8,
+          "max": 83.4,
+          "canvas": "585x1058"
+        },
+        "pr": {
+          "frames": 39,
+          "avg": 59,
+          "p95": 100.1,
+          "max": 116.6,
+          "canvas": "585x1007"
+        }
+      }
+    }
+  }
+}
