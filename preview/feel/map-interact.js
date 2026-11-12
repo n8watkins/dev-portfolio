@@ -1,42 +1,44 @@
 // Stage 1 sketch code shared by map-bold.html and its fallback map-feel.html. Not site code.
 //
-// The behaviour, as the owner asked for it (2026-11-11, fourth round):
+// The behaviour, as the owner asked for it (2026-11-11, sixth round):
 // - Nothing is fired by the visitor. A click or a tap launches nothing.
-// - The map traces its own routes, slowly: a line drawn gently from Los
-//   Angeles to a place, a quiet arrival, a hold, a slow fade. The next route
-//   starts to draw as the last one starts to fade, so one is nearly always in
-//   progress and never more than two are on the card. No single movement is fast.
+// - The map traces its own routes in a steady, gentle flow: a new one starts
+//   every EVERY seconds, each a thin low line drawn with a soft ease from Los
+//   Angeles to a place, a small soft light on arrival, then a fade. Several
+//   are alive at once, each at a different stage. Two never start together.
 // - Destinations come from a checked list (window.ROUTE_PLACES), shuffled, and
 //   the next one is never near the last.
-// - Hover (or a finger resting or dragging on a phone) is information only:
-//   the nearest place lights softly and shows its name, state and distance.
-//   While the visitor is looking, no new route starts; they resume after a
-//   few quiet seconds. A route already being drawn simply finishes.
-// - One label at a time, never on the pin.
-window.MapInteract = function ({ card, W, H, now, nearest, screenOf, launch, bag, avoid, frozen, firstAt, skip }) {
-  const DRAW = 3.6, HOLD = 3.0, FADE = 2.2, QUIET = 3, LINGER = 2.2 // the next starts at DRAW + HOLD: a route every 6.6 s
-  const I = { hover: null, current: null, arrived: null, lastInput: -99, nextAuto: firstAt == null ? 0.8 : firstAt, launches: 0, touching: false, DRAW, HOLD, FADE }
+// - One label at a time: the hovered place, else ONE arrival, which keeps its
+//   label for a few seconds (long enough to read) before the label moves to
+//   the then-newest arrival. Not every arrival is named: at this rate a label
+//   that changed with every arrival could not be read.
+// - Hover (or a finger resting or dragging on a phone) is information only,
+//   and the flow carries on underneath it.
+window.MapInteract = function ({ card, W, H, now, nearest, screenOf, launch, bag, avoid, frozen, firstAt, skip, every }) {
+  const EVERY = every || 1.2            // seconds between routes: the one number to change
+  const DRAW = 2.4, HOLD = 1.6, FADE = 2.0 // a route lives 6 s, so about five are on the card at once
+  const LABEL_FOR = 3.2, LINGER = 2.2
+  const I = { hover: null, routes: [], lastInput: -99, nextAuto: firstAt == null ? 0.8 : firstAt, launches: 0, touching: false, EVERY, DRAW, HOLD, FADE }
   const label = document.createElement('div'); label.className = 'tag'; card.append(label)
   const fmt = (m) => (Math.round(m / 10) * 10).toLocaleString('en-US')
-  let labelFor = null, leaveAt = -1, lastPick = null
-  // good spread: the next place is at least a fifth of the card away from the last one
-  // (and never the visitor's own place, which already has its line)
+  let labelFor = null, leaveAt = -1, lastPick = null, named = null, namedAt = -9
+  // good spread: the next place is at least a fifth of the card away from the last one,
+  // is not a place that already has a live route, and is never the visitor's own place
   const far = (p) => { if (!lastPick) return true; const a = screenOf(p), b = screenOf(lastPick); return Math.hypot(a[0] - b[0], a[1] - b[1]) >= W * 0.22 }
-  const pick = () => { let p = bag(); for (let k = 0; k < 16 && (p === (skip && skip()) || !far(p)); k++) p = bag(); lastPick = p; return p }
+  const pick = () => { let p = bag(); for (let k = 0; k < 24 && (p === (skip && skip()) || !far(p) || I.routes.some((r) => r.p === p)); k++) p = bag(); lastPick = p; return p }
   I.setHover = (p) => { I.hover = p; I.lastInput = now() }
   I.step = () => {
     const t = now()
     if (leaveAt >= 0 && t >= leaveAt) { leaveAt = -1; I.hover = null } // a lifted finger's label lingers a moment
-    if (I.current && t - I.current.t0 >= DRAW) { I.arrived = I.current } // the latest route to have reached its place
-    const quiet = !I.hover && !I.touching && t - I.lastInput > QUIET
-    if (quiet && t >= I.nextAuto) { I.current = launch(pick(), DRAW, HOLD, FADE); I.launches++; I.nextAuto = t + DRAW + HOLD }
-    if (!quiet) I.nextAuto = Math.max(I.nextAuto, t + 1)
+    while (I.routes.length && t - I.routes[0].t0 > DRAW + HOLD + FADE) I.routes.shift()
+    if (t >= I.nextAuto) { I.routes.push(launch(pick(), DRAW, HOLD, FADE)); I.launches++; I.nextAuto = Math.max(I.nextAuto + EVERY, t + EVERY * 0.5) }
   }
-  // ONE label: the place being looked at, else the place the current route has reached.
   I.label = () => {
-    const t = now(), a = I.arrived
+    const t = now()
+    // the arrival that holds the label: kept LABEL_FOR seconds, then handed to the newest arrival
+    if (!named || t - namedAt >= LABEL_FOR) { const arrived = I.routes.filter((r) => t - r.t0 >= DRAW && t - r.t0 < DRAW + HOLD * 0.6); const r = arrived[arrived.length - 1]; if (r && r !== named) { named = r; namedAt = t } else if (named && t - named.t0 > DRAW + HOLD + FADE * 0.6) named = null }
     let p = I.hover, kind = 'hover'
-    if (!p && a) { const age = t - a.t0; if (age < DRAW + HOLD + FADE * 0.5) { p = a.p; kind = 'route' } }
+    if (!p && named) { p = named.p; kind = 'route' }
     if (!p) { label.classList.remove('on'); labelFor = null; return }
     if (labelFor !== p) { labelFor = p; label.innerHTML = p.n + (p.s ? ', ' + p.s : '') + ' <em>· ' + fmt(p.mi) + ' mi</em>' }
     label.classList.toggle('hov', kind === 'hover')

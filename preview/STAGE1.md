@@ -302,6 +302,37 @@ Watched live for thirty seconds again at both sizes, same question: `preview/fee
 Nothing in those frames reads to me as a launch or a strike, and nothing moves fast: the quickest change on the card is still the hover light, a quarter of a second.
 The same caveat holds: all lines start from Los Angeles, and I have only seen software-drawn frames.
 
+### Sixth round: a steady flow (2026-11-11)
+
+The owner wants it much livelier: a new route about every second to second and a half, each fading out after it arrives.
+This replaces the fifth round's "never more than two on the card".
+
+- A new route starts every 1.2 seconds.
+  The interval is one constant (`EVERY` in `preview/feel/map-interact.js`), and the sketch takes `&every=1.0` or `&every=1.5` to try others.
+- Each route is a thin, low line drawn over 2.4 seconds with a soft ease (it was 3.6), with no bright head.
+  A small soft cyan light comes up over one second where it arrives, with the columns rising a little; it holds 1.6 seconds and fades over 2.
+  A route lives 6 seconds, so five are on the card at once, each at a different stage: two being drawn, the rest arrived or fading.
+- I tried 1.0, 1.2 and 1.5 seconds (`preview/feel/strip-map-bold-every.png`).
+  At 1.0 there are six routes and the first inch out of Los Angeles, where every route overlaps the line to you, starts to look like a bundle.
+  At 1.5 there are four, and it is the calmest, but there are moments with only one line being drawn.
+  1.2 gives five and always has a line in progress, so I settled on it; 1.5 is the fallback if 1.2 feels busy on a real screen.
+- Against reading as an attack at this rate: thin lines, low over the land, no heads, no flashes, no rings, a fixed interval so two never start in the same frame, and destinations from the checked list, shuffled, never near the last one and never a place that already has a live route.
+- Labels: one at a time.
+  I chose "one arrival, held": an arrival takes the label and keeps it for about 3.2 seconds, then the label moves to the then-newest arrival, so roughly one arrival in three is named.
+  A label that changed with every arrival (every 1.2 seconds, somewhere else on the card each time) could not be read and was the busiest thing on the card.
+  Hovering a place takes the label over.
+- The line to the visitor is still drawn first (3.6 seconds, unchanged), stays for good, and is the brightest and widest line on the card; the routes are thinner and dimmer and all of them fade.
+- Clicks and taps still do nothing.
+  Hover still shows a place's name, state and distance; the flow now carries on underneath it, because stopping a steady flow the moment the pointer moved felt abrupt.
+
+Watched live for thirty seconds at both sizes: `preview/feel/live/bold-routes-desktop-sheet.png` and `bold-routes-phone-sheet.png` (19 frames each), cases in `bold-cases-desktop-sheet.png` and `bold-cases-phone-sheet.png`.
+From 10 seconds on, five routes were on the card in every frame at both sizes, and 22 routes started in 30 seconds.
+
+My honest judgement: alive and calm, not busy, in these frames.
+The lines are faint enough that the map still reads as a map and the line to you still stands out.
+Two reservations: five lines fanning out of one point is closer to the picture he disliked than one slow route was, and only the thinness, the low arcs and the fading keep it on the right side; and near Los Angeles the routes bunch up over the line to you.
+As before, I have only seen software-drawn frames, so I cannot vouch for how smooth it feels.
+
 ## Bold option (map only, added on request)
 
 Board: `preview/concepts/map-bold.png`.

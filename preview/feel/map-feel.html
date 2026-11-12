@@ -167,8 +167,8 @@ const I = window.MapInteract({
   card, W, H, now: () => T, nearest: nearestPlace, screenOf: (p) => [p.x, p.y], bag,
   launch: (p, draw, hold, fade) => { const a = { p, t0: T, draw, hold, fade }; arcs.push(a); return a },
   avoid: () => [rectOf(pin), rectOf(chip)].concat(youTag.classList.contains('on') ? [rectOf(youTag)] : []),
-  frozen: RM || FREEZE !== null, skip: () => you && you.place,
-  firstAt: youArc ? 0.8 + DRAW + 1.2 : 0.8,
+  frozen: RM || FREEZE !== null, skip: () => you && you.place, every: +Q.get('every') || undefined,
+  firstAt: youArc ? 0.8 + DRAW + 0.6 : 0.6,
 })
 let hovAmt = 0, hovPlace = null, youPlaced = false
 
@@ -219,13 +219,13 @@ function render() {
   }
   if (RM && !arcs.length) for (let k = 0; k < 6; k++) arcs.push({ p: bag(), still: true })
   // the line to you: drawn first, slowly, then held for good
-  if (youArc) { const age = T - youArc.t0; drawArc(youArc, smoother(age / DRAW), 0.9, 1.9); lit(youArc.p.cell, smooth((age - DRAW) / 2), s); youTag.classList.toggle('on', age >= DRAW * 0.95) }
+  if (youArc) { const age = T - youArc.t0; drawArc(youArc, smoother(age / DRAW), 1, 2.2); lit(youArc.p.cell, smooth((age - DRAW) / 2), s); youTag.classList.toggle('on', age >= DRAW * 0.95) }
   else if (you) youTag.classList.add('on')
   // the routes: one at a time, drawn slowly, held, then faded
   for (const a of arcs) {
     const age = a.still ? 99 : T - a.t0, life = a.still ? 0.55 : 1 - smooth((age - a.draw - a.hold) / a.fade)
-    drawArc(a, a.still ? 1 : smoother(age / a.draw), 0.6 * life, 1.3)
-    lit(a.p.cell, (a.still ? 1 : smooth((age - a.draw) / 2)) * life, s)
+    drawArc(a, a.still ? 1 : smoother(age / a.draw), 0.62 * life, 1.2)
+    lit(a.p.cell, (a.still ? 1 : smooth((age - a.draw) / 1.0)) * life, s)
   }
   // looking at a place: it lights softly and a faint line fades in along its whole length
   if (hovAmt > 0 && hovPlace) { const k = smooth(hovAmt); drawArc({ p: hovPlace }, 1, 0.3 * k, 1.1); lit(hovPlace.cell, k, s); ctx.strokeStyle = `rgba(224,242,254,${0.8 * k})`; ctx.lineWidth = 1.25; ctx.beginPath(); ctx.arc(hovPlace.cell.cx, hovPlace.cell.cy, s + 3, 0, 7); ctx.stroke() }
@@ -246,7 +246,7 @@ function render() {
 
 window.__map = () => ({ T: +T.toFixed(2), you: you ? you.kind + ':' + you.place.n : 'none', routes: I.launches, visible: arcs.length, hover: I.hover ? named(I.hover) : null })
 if (RM) { render(); render() }
-else if (FREEZE !== null) { while (T < FREEZE) step(1 / 60); render(); render() }
+else if (FREEZE !== null) { while (T < FREEZE) { step(1 / 60); I.label() } render(); render() }
 else { let last = 0; const loop = (now) => { requestAnimationFrame(loop); const dt = Math.min((now - last) / 1000 || 0, 0.25); last = now; if (document.hidden) return; step(dt); render() }; requestAnimationFrame(loop) }
 document.fonts.ready.then(() => document.body.setAttribute('data-ready', '1'))
 </script>

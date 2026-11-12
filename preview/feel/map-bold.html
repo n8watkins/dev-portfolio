@@ -166,7 +166,7 @@ float inside(vec2 xz) { return smoothstep(0., 7., min(min(xz.x - uPlane.x, uPlan
 // uYou is the visitor's own place, which stays up.
 float arrive(vec2 xz) {
   float r = uYou.z * (1. - smoothstep(0.4, 2.2, distance(xz, uYou.xy)));
-  for (int k = 0; k < 4; k++) { float age = uT - uRip[k].z; if (age < 0. || age > 13.) continue; r += (1. - smoothstep(0.4, 2.2, distance(xz, uRip[k].xy))) * smoothstep(0., 2.2, age) * (1. - smoothstep(4.5, 7.2, age)); }
+  for (int k = 0; k < 4; k++) { float age = uT - uRip[k].z; if (age < 0. || age > 13.) continue; r += (1. - smoothstep(0.4, 2.2, distance(xz, uRip[k].xy))) * smoothstep(0., 1.0, age) * (1. - smoothstep(1.6, 3.6, age)); }
   return min(r, 1.);
 }
 vec3 heads(vec3 w, vec3 n, float wrap) { vec3 sum = vec3(0.); for (int k = 0; k < 4; k++) { vec3 d = uHead[k].xyz - w; float att = uHead[k].w / (1. + dot(d, d) * 0.085); sum += vec3(0.35, 0.9, 1.) * att * max(dot(n, normalize(d)), wrap); } return sum; }
@@ -294,8 +294,8 @@ const I = window.MapInteract({
   card, W, H, now: () => T, nearest: nearestPlace, screenOf: (p) => p.px || toPx(endOf(p)), bag,
   launch: (p, draw, hold, fade) => { const a = { p, end: endOf(p), t0: T, draw, hold, fade, landed: false }; arcs.push(a); return a },
   avoid: () => [rectOf(pin), rectOf(chip)].concat(youTag.classList.contains('on') ? [rectOf(youTag)] : []),
-  frozen: RM || FREEZE !== null, skip: () => you && you.place,
-  firstAt: youArc ? 0.8 + DRAW + 1.2 : 0.8, // the line to you is drawn first and has settled before any other route starts
+  frozen: RM || FREEZE !== null, skip: () => you && you.place, every: +Q.get('every') || undefined,
+  firstAt: youArc ? 0.8 + DRAW + 0.6 : 0.6, // the line to you is drawn first and has settled before any other route starts
 })
 // the "you" label: placed once, clear of the pin and the chip, inside the card
 function placeYou() {
@@ -355,7 +355,7 @@ function render() {
   let youOn = 0
   if (youArc) {
     const age = T - youArc.t0, upTo = smoother(age / DRAW)
-    if (upTo > 0) { line(youArc, upTo, 0.9, 2.0); line(youArc, upTo, 0.14, 5) }
+    if (upTo > 0) { line(youArc, upTo, 1.0, 2.3); line(youArc, upTo, 0.2, 6) }
     youOn = smooth((age - DRAW) / 2)
     settle(ribV, glowV, you.end, (age - DRAW) / 2, 1, true)
     youTag.classList.toggle('on', age >= DRAW * 0.95)
@@ -365,8 +365,8 @@ function render() {
     const age = a.still ? 99 : T - a.t0
     const upTo = a.still ? 1 : smoother(age / a.draw)
     const life = a.still ? 0.55 : 1 - smooth((age - a.draw - a.hold) / a.fade)
-    if (upTo > 0) line(a, upTo, 0.62 * life, 1.5)
-    settle(ribV, glowV, a.end, a.still ? 1 : (age - a.draw) / 2, life, false)
+    if (upTo > 0) line(a, upTo, 0.72 * life, 1.4)
+    settle(ribV, glowV, a.end, a.still ? 1 : (age - a.draw) / 1.0, life, false)
   }
   // looking at a place: it lights softly, the columns round it rise a little, and a
   // faint line to it fades in along its whole length at once. Nothing travels.
@@ -406,7 +406,7 @@ window.__map = () => ({ T: +T.toFixed(2), you: you ? you.kind + ':' + you.place.
 const statsEl = document.getElementById('stats')
 function start() {
   if (RM) { for (let k = 0; k < 6; k++) { const p = bag(); arcs.push({ p, end: endOf(p), still: true, landed: true }) } render(); render(); return }
-  if (FREEZE !== null) { while (T < FREEZE) step(1 / 60); render(); render(); return }
+  if (FREEZE !== null) { camera(0); while (T < FREEZE) { step(1 / 60); I.label() } render(); render(); return }
   let last = 0, shown = 0
   const loop = (now) => {
     requestAnimationFrame(loop); const raw = now - last, dt = Math.min(raw / 1000 || 0, 0.25); last = now // real time, so a slow device drops frames instead of running in slow motion
