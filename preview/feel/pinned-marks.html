@@ -1,0 +1,313 @@
+<!doctype html>
+<!--
+  LAB SKETCH: pinned marks. A standalone stand-in for the home page's Projects
+  section. Never site code.
+
+  The idea: the page's faint 52px grid lights up a few of its own squares into
+  one pixel mark per project (ranked bars, a play button, a wren). Each mark is
+  pinned in the open grid just above the right end of its card, standing on the
+  card's top edge. It builds once, cell by cell, as its project scrolls into
+  view, then holds still. Nothing follows or answers the pointer.
+
+  - The real icon stays beside each project's name; the mark never replaces it.
+  - Reduced motion: every mark is there, complete, with no build.
+  - Phone (under 700px): a smaller drawing of each mark, on the same 52px cells.
+
+  The strip at the top is lab chrome: Replay, and the marks' loudness.
+  Query: ?level=quiet|medium|bold, ?still=1 (as reduced motion).
+-->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pinned marks</title>
+<style>
+  @font-face { font-family: 'Inter'; src: url('../concepts/assets/inter.woff2') format('woff2'); font-weight: 100 900; }
+  * { box-sizing: border-box; margin: 0; }
+  :root { --cell: 52px; --ox: 0px; }
+  html { background: #0f172a; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  /* The site's grid (components/sections/HeroGrid.tsx): 52px cells, 1px lines at white 5.5%, a line through the middle of the screen. */
+  body {
+    position: relative; overflow-x: hidden; min-height: 100vh;
+    background-color: #0f172a;
+    background-image: linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px);
+    background-size: var(--cell) var(--cell);
+    background-position: var(--ox) 0;
+  }
+
+  /* ---- the marks ---------------------------------------------------------- */
+  #marks { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  .mark { position: absolute; }
+  /* A lit cell fills its square inside the lines, as the hero's lit cells do (x*52+1, 51px). */
+  /* A faint fill would only tint the navy (gold turns olive, red turns maroon), so each lit square also lights its own edge, which keeps the hue. */
+  .mark i { position: absolute; width: 51px; height: 51px; background: rgb(var(--a) / calc(var(--fill) * var(--t, 1))); box-shadow: inset 0 0 0 1px rgb(var(--a) / calc(var(--edge) * var(--t, 1))); opacity: 0; }
+  .mark i.hi { background: rgb(var(--hi) / var(--fill-hi)); box-shadow: inset 0 0 0 1px rgb(var(--hi) / calc(var(--fill-hi) * 1.6)); }
+  .mark.on i { animation: light 640ms cubic-bezier(.25, .6, .3, 1) var(--d) both; }
+  @keyframes light { from { opacity: 0; } to { opacity: 1; } }
+  .mark.done i { opacity: 1; animation: none; }
+  html[data-level='quiet'] { --fill: .035; --edge: .15; --fill-hi: .16; }
+  html[data-level='medium'] { --fill: .08; --edge: .34; --fill-hi: .32; }
+  html[data-level='bold'] { --fill: .2; --edge: .7; --fill-hi: .62; }
+
+  /* ---- the section, as on the site ---------------------------------------- */
+  main { position: relative; z-index: 1; max-width: 1152px; margin: 0 auto; padding: 96px 16px 160px; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #38bdf8; }
+  h2 { margin-top: 12px; font-size: 36px; line-height: 40px; font-weight: 700; letter-spacing: -.025em; color: #f1f5f9; }
+  h2 span { color: #38bdf8; }
+  .quiet { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); font-size: 14px; font-weight: 600; color: #e2e8f0; white-space: nowrap; }
+  .blurb { margin-top: 20px; max-width: 768px; font-size: 18px; line-height: 28px; color: #94a3b8; }
+  .proj { position: relative; }
+  .gap { height: 40px; }
+  .card { position: relative; overflow: hidden; border-radius: 24px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); padding: 16px; box-shadow: 0 20px 25px -5px rgba(0,0,0,.3), 0 8px 10px -6px rgba(0,0,0,.3); }
+  .card::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 50% at 0% 50%, rgb(var(--a) / .2), transparent 100%); }
+  .media { position: relative; aspect-ratio: 21 / 9; border-radius: 16px; border: 1px solid rgb(var(--a) / .25); background: linear-gradient(135deg, rgb(var(--a) / .1), #07101d 55%); display: grid; place-items: center; font: 12px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .08em; color: rgb(var(--a) / .55); }
+  .row { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding: 20px 12px 8px; }
+  .id { display: flex; align-items: center; gap: 12px; }
+  .icon { width: 56px; height: 56px; flex: none; border-radius: 16px; box-shadow: 0 10px 15px -3px rgba(0,0,0,.4); }
+  .icon.tile { display: grid; place-items: center; border: 1px solid rgba(255,255,255,.1); background: #0a1322; color: #f1f5f9; }
+  h3 { font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -.025em; color: #f8fafc; }
+  .sub { font-size: 14px; font-weight: 600; }
+  .copy { margin-top: 12px; max-width: 768px; font-size: 16px; line-height: 26px; color: #9cadc5; }
+  .btns { display: flex; gap: 8px; flex: none; }
+  .btn { display: inline-flex; align-items: center; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .btn.q { border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: #e2e8f0; }
+
+  /* ---- lab chrome (not part of the design) -------------------------------- */
+  #lab { position: fixed; z-index: 10; top: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; border-radius: 10px; border: 1px dashed rgba(251,191,36,.55); background: #020617; font: 12px ui-monospace, Menlo, Consolas, monospace; color: #fbbf24; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+  #lab b { font-weight: 700; letter-spacing: .12em; }
+  #lab button { font: inherit; color: #e2e8f0; background: #111827; border: 1px solid #334155; border-radius: 6px; padding: 4px 9px; cursor: pointer; }
+  #lab .seg { display: inline-flex; border: 1px solid #334155; border-radius: 6px; overflow: hidden; }
+  #lab .seg button { border: 0; border-radius: 0; background: transparent; color: #94a3b8; }
+  #lab .seg button + button { border-left: 1px solid #334155; }
+  #lab .seg button[aria-pressed='true'] { background: #fbbf24; color: #0f172a; font-weight: 700; }
+
+  @media (max-width: 699px) {
+    main { padding: 84px 8px 120px; }
+    .head { align-items: flex-start; flex-direction: column; }
+    h2 { font-size: 30px; line-height: 36px; }
+    .blurb { font-size: 16px; line-height: 26px; }
+    .gap { height: 32px; }
+    .card { padding: 12px; }
+    .media { aspect-ratio: 16 / 9; }
+    .row { flex-direction: column; align-items: stretch; gap: 20px; padding: 20px 4px 8px; }
+    .icon { width: 44px; height: 44px; }
+    h3 { font-size: 24px; line-height: 32px; }
+    .copy { font-size: 15.2px; line-height: 24px; }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; }
+    .btn { justify-content: center; }
+    #lab { top: 8px; gap: 6px; padding: 5px 6px 5px 8px; font-size: 11px; }
+    #lab .t { display: none; }
+  }
+</style>
+
+<div id="lab" aria-label="Lab controls">
+  <b>LAB</b><span class="t">pinned marks</span>
+  <button id="replay" type="button">Replay</button>
+  <span class="seg" role="group" aria-label="Mark intensity">
+    <button type="button" data-level="quiet">quiet</button><button type="button" data-level="medium">medium</button><button type="button" data-level="bold">bold</button>
+  </span>
+</div>
+
+<div id="marks" aria-hidden="true"></div>
+
+<main>
+  <div class="head" data-avoid>
+    <div>
+      <p class="eyebrow">Selected projects</p>
+      <h2>Building for the <span>AI-native web</span></h2>
+    </div>
+    <span class="quiet" data-avoid>Detailed view &rarr;</span>
+  </div>
+  <p class="blurb" data-avoid>AI is changing what software can do and how it gets made. Each project here puts AI to work: Wren, an assistant that researches and remembers, a recommender that learns your taste, and a leaderboard that Gemini helps rank.</p>
+
+  <div class="proj" data-mark="rank" style="--a: 251 191 36">
+    <div class="gap"></div>
+    <article class="card">
+      <div class="media">PORTFOLIO RANK CLIP</div>
+      <div class="row">
+        <div>
+          <div class="id">
+            <img class="icon" src="assets/pinned-marks/portfolio-rank.png" alt="" />
+            <div><h3>Portfolio <span style="color:#fbbf24">Rank</span></h3><p class="sub" style="color:#fcd34d">The Developer Portfolio Leaderboard</p></div>
+          </div>
+          <p class="copy">2,000+ developer portfolios from Emma Bostian's open list, ranked by head-to-head votes instead of A to Z. Vote on a matchup, or add your own portfolio and see how it compares.</p>
+        </div>
+        <div class="btns"><span class="btn" style="background:#fbbf24;color:#020617">Live demo</span><span class="btn q">Full story</span></div>
+      </div>
+    </article>
+  </div>
+
+  <div class="proj" data-mark="play" style="--a: 229 9 20">
+    <div class="gap"></div>
+    <article class="card">
+      <div class="media">NETTRAILERS CLIP</div>
+      <div class="row">
+        <div>
+          <div class="id">
+            <img class="icon" src="assets/pinned-marks/net-trailer.png" alt="" />
+            <div><h3>NetTrailers</h3><p class="sub" style="color:#f87171">AI-Powered Netflix Clone</p></div>
+          </div>
+          <p class="copy">A Netflix-style streaming app with an AI brain: describe your mood in plain language and Gemini turns it into picks, while a recommender learns your taste and explains each one.</p>
+        </div>
+        <div class="btns"><span class="btn" style="background:#dc2626;color:#fff">Live demo</span><span class="btn q">Full story</span></div>
+      </div>
+    </article>
+  </div>
+
+  <div class="proj" data-mark="wren" style="--a: 255 125 77">
+    <div class="gap"></div>
+    <article class="card">
+      <div class="media">WREN CLIP</div>
+      <div class="row">
+        <div>
+          <div class="id">
+            <!-- Wren's icon on the site: its bird (components/Projects/WrenMark.tsx) on a dark tile. -->
+            <span class="icon tile"><svg width="35" height="35" viewBox="0 0 32 32" aria-hidden="true"><defs><mask id="we" maskUnits="userSpaceOnUse" x="-4" y="-4" width="40" height="40"><rect x="-4" y="-4" width="40" height="40" fill="#fff"/><circle cx="23.2" cy="12.5" r=".85" fill="#000"/></mask><mask id="ww" maskUnits="userSpaceOnUse" x="-4" y="-4" width="40" height="40"><rect x="-4" y="-4" width="40" height="40" fill="#fff"/><path d="M10.4 18.4Q15.4 17.6 18.8 21.2" fill="none" stroke="#000" stroke-width="1.05" stroke-linecap="round"/></mask></defs><g fill="currentColor"><path d="M7.4 17.2L4.7 6.2Q4.5 4.7 5.9 4.8Q7 4.9 7.4 6L11 14.8Z"/><g mask="url(#ww)"><ellipse cx="15.2" cy="19.2" rx="9.4" ry="6.9" transform="rotate(-18 15.2 19.2)"/></g><path d="M13.8 25.2v3.6M17 25v3.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><g mask="url(#we)"><circle cx="22" cy="13.4" r="4.3"/><path d="M25.8 12.3L29.9 13.6L25.9 14.7Z" fill="#ff7d4d"/></g></g></svg></span>
+            <div><h3>Wren</h3><p class="sub" style="color:#fdba74">An AI assistant that researches and remembers</p></div>
+          </div>
+          <p class="copy">An AI assistant you can type or talk to, that researches the web for you and remembers what you save. Try it as a guest, no sign-up: it answers as it writes.</p>
+        </div>
+        <div class="btns"><span class="btn" style="background:#ff7d4d;color:#020617">Live demo</span><span class="btn q">Full story</span></div>
+      </div>
+    </article>
+  </div>
+</main>
+
+<script>
+  const CELL = 52
+  const q = new URLSearchParams(location.search)
+  const STILL = q.has('still') || matchMedia('(prefers-reduced-motion: reduce)').matches
+  const SIDE = q.get('side') === 'left' ? 'left' : 'right'
+
+  // The drawings, one character per cell. X is the mark's colour; m and d are
+  // the same colour at 75% and 55%; # is the bright highlight (an eye, the
+  // leader's dot); . is open grid.
+  const MARKS = {
+    // Portfolio Rank's own icon in squares: a podium, the leader in the middle with its dot.
+    rank: {
+      desk: ['...##...', '........', '...XX...', 'mm.XX...', 'mm.XX.dd', 'mm.XX.dd'],
+      phone: ['..#..', '.....', '..X..', 'm.X..', 'm.X.d', 'm.X.d'],
+      order: 'up', // the bars grow from the floor
+    },
+    play: {
+      desk: ['X.....', 'XXX...', 'XXXXX.', 'XXXXXX', 'XXXXX.', 'XXX...', 'X.....'],
+      phone: ['X...', 'XXX.', 'XXXX', 'XXX.', 'X...'],
+      order: 'right', // swept in from the left, the way it points
+    },
+    // A wren, facing right: cocked tail, round body, a head with a bright eye, an ember beak, two legs.
+    wren: {
+      // The eye is a square left dark inside the head.
+      desk: [
+        'X....XXX.',
+        'XX..XX.XB',
+        '.XXXXXXX.',
+        '.XmmmXXX.',
+        '..XXXXX..',
+        '...X.X...',
+      ],
+      // Six squares is all a phone card's width holds.
+      phone: ['X..XX.', '.XX.XB', '.XXXX.', '..XXX.', '..X.X.'],
+      order: 'right',
+    },
+  }
+  const LEVELS = { X: 1, m: 0.75, d: 0.55 }
+
+  const root = document.documentElement
+  const layer = document.getElementById('marks')
+  const projs = [...document.querySelectorAll('[data-mark]')]
+  let marks = []
+  const built = new Set() // marks already built stay built across a resize
+
+  const level = (v) => {
+    root.dataset.level = v
+    document.querySelectorAll('#lab [data-level]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.level === v)))
+  }
+  level(['quiet', 'medium', 'bold'].includes(q.get('level')) ? q.get('level') : 'medium')
+
+  const pageBox = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height } }
+  const hits = (a, b, pad) => a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y
+
+  // Lay the marks on the lattice. Each card's top is moved down onto a grid
+  // line, and the gap above it grows a row at a time until its mark fits there
+  // without touching the copy, the button or the card before it.
+  function layout() {
+    const W = root.clientWidth, phone = W < 700
+    const ox = (W / 2) % CELL // a line runs down the middle of the screen, as in the hero
+    root.style.setProperty('--ox', ox + 'px')
+    layer.textContent = ''
+    marks = []
+    projs.forEach((p) => (p.querySelector('.gap').style.height = ''))
+    const avoid = [...document.querySelectorAll('[data-avoid]')]
+    projs.forEach((p, n) => {
+      const spec = MARKS[p.dataset.mark], rows = phone ? spec.phone : spec.desk
+      const w = rows[0].length, h = rows.length
+      const gap = p.querySelector('.gap'), card = p.querySelector('.card')
+      const others = [...avoid, ...projs.slice(0, n).map((o) => o.querySelector('.card'))].map(pageBox)
+      let g = gap.offsetHeight, c0 = 0, r0 = 0
+      for (let tries = 0; tries < 40; tries++) {
+        const top = pageBox(card).y
+        const snap = (CELL - (top % CELL)) % CELL
+        if (snap > 0.5) { g += snap; gap.style.height = g + 'px'; continue }
+        const cb = pageBox(card)
+        const right = Math.floor((cb.x + cb.w - ox) / CELL) - 1 - (phone ? 0 : 1)
+        const left = Math.ceil((cb.x - ox) / CELL) + (phone ? 0 : 1)
+        c0 = SIDE === 'left' ? left : right - w + 1
+        r0 = Math.round(cb.y / CELL) - h
+        const box = { x: ox + c0 * CELL, y: r0 * CELL, w: w * CELL, h: h * CELL }
+        if (!others.some((o) => hits(box, o, phone ? 8 : 20))) break
+        g += CELL; gap.style.height = g + 'px'
+      }
+      const el = document.createElement('div')
+      el.className = 'mark'
+      el.style.cssText = `left:${ox + c0 * CELL}px;top:${r0 * CELL}px;--a:${p.style.getPropertyValue('--a')};--hi:${p.dataset.mark === 'rank' ? '253 224 71' : '255 228 200'}`
+      // The build: a soft wave across the drawing, about 1.3s, highlights last.
+      const cells = []
+      rows.forEach((line, j) => [...line].forEach((ch, i) => { if (ch !== '.') cells.push({ ch, i, j }) }))
+      for (const { ch, i, j } of cells) {
+        const cell = document.createElement('i')
+        cell.style.left = i * CELL + 1 + 'px'
+        cell.style.top = j * CELL + 1 + 'px'
+        let d = spec.order === 'up' ? (h - 1 - j) * 110 + i * 25 : i * 85 + Math.abs(j - h / 2) * 30
+        if (ch === '#' || ch === 'B') { cell.className = 'hi'; d = (spec.order === 'up' ? h * 110 : w * 85) + 120 }
+        if (ch === 'B') cell.style.background = 'rgb(255 125 77 / calc(var(--fill-hi) * 1.15))'
+        else if (LEVELS[ch]) cell.style.setProperty('--t', LEVELS[ch])
+        cell.style.setProperty('--d', d + 'ms')
+        el.appendChild(cell)
+      }
+      layer.appendChild(el)
+      marks.push({ el, card, name: p.dataset.mark, built: built.has(p.dataset.mark) })
+    })
+    layer.style.height = document.documentElement.scrollHeight + 'px'
+    watch()
+  }
+
+  // Each mark builds once, when its card's top comes up past the lower quarter of the screen.
+  let io
+  function watch() {
+    io?.disconnect()
+    if (STILL) { marks.forEach((m) => m.el.classList.add('done')); return }
+    io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue
+        const m = marks.find((x) => x.card === e.target)
+        if (m && !m.built) { m.built = true; built.add(m.name); m.el.classList.add('on'); io.unobserve(e.target) }
+      }
+    }, { rootMargin: '0px 0px -25% 0px' })
+    marks.forEach((m) => (m.built ? m.el.classList.add('done') : io.observe(m.card)))
+  }
+
+  function replay() {
+    built.clear()
+    marks.forEach((m) => { m.built = false; m.el.classList.remove('on', 'done') })
+    void layer.offsetHeight
+    if (STILL) { setTimeout(() => marks.forEach((m) => m.el.classList.add('done')), 300); return }
+    setTimeout(watch, 250)
+  }
+
+  document.getElementById('replay').addEventListener('click', replay)
+  document.querySelectorAll('#lab [data-level]').forEach((b) => b.addEventListener('click', () => level(b.dataset.level)))
+  let lastW = 0
+  addEventListener('resize', () => { if (root.clientWidth !== lastW) { lastW = root.clientWidth; layout() } })
+  const go = () => { lastW = root.clientWidth; layout() }
+  document.fonts.ready.then(go)
+  window.__marks = () => marks.map((m) => ({ built: m.built, left: m.el.style.left, top: m.el.style.top }))
+</script>
