@@ -33,6 +33,10 @@
   .panel ul { margin: 0; padding: 0; list-style: none; }
   .panel li b { display: inline-block; min-width: 56px; color: #fff; }
   .panel .q { color: #fff; font-weight: 600; }
+  .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .nav a { font: 700 12px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; color: #7dd3fc; padding: 7px 11px; border-radius: 99px; border: 1px solid rgba(125,211,252,.3); }
+  .nav a:hover { color: #fff; border-color: rgba(224,242,254,.7); }
+  .nav a.on { color: #04121f; background: #7dd3fc; border-color: #7dd3fc; }
   .stamp { margin-top: 16px; font: 600 11px ui-monospace, monospace; letter-spacing: .1em; color: #475569; }
 </style>
 </head>
@@ -40,10 +44,20 @@
 <div id="board"></div>
 <script src="boards.js"></script>
 <script>
-const id = new URLSearchParams(location.search).get('b') || 'map-a'
+const asked = new URLSearchParams(location.search).get('b')
+const id = asked in window.BOARDS ? asked : 'map-a'
 const B = window.BOARDS[id]
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e }
 const board = document.getElementById('board')
+// Every board, one click away: a bare board.html (the link handed out on
+// 2026-11-24 as "map and dino concept boards") showed map A with no way to the dino.
+const nav = el('nav', 'nav')
+for (const k of Object.keys(window.BOARDS)) {
+  const a = el('a', k === id ? 'on' : '', k.replace('-', ' '))
+  a.href = '?b=' + k
+  nav.append(a)
+}
+board.append(nav)
 board.append(el('div', 'eyebrow', B.lane), el('h1', '', B.title), el('div', 'job', '<b>Job:</b> ' + B.job), el('div', 'how', B.how))
 const frames = el('div', 'frames')
 let n = 0
