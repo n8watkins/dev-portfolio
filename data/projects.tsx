@@ -132,7 +132,7 @@ export const projects: Project[] = [
           title: 'Sorted by what people do',
           nav: 'Front end or back end',
           paragraphs: [
-            'Most people on the list write their role next to their name: "Full Stack Developer", "Flutter Developer". Portfolio Rank turns those words into filters: Frontend, Backend, Full Stack, Mobile, AI / ML, Design / UX and more. One tap answers the question I used to answer by opening GitHub.',
+            'About half the people on the list write their role next to their name: “Full Stack Developer”, “Flutter Developer”. Portfolio Rank turns those words into filters: Frontend, Backend, Full Stack, Mobile, AI / ML, Design / UX and more. One tap answers the question I used to answer by opening GitHub.',
             'Gemini reads each page for just two things: is this really a portfolio, and what roles does the person do.',
           ],
         },
