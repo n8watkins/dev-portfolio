@@ -19,33 +19,39 @@ export interface Technologies {
   Cloud: TechnologyCategory
 }
 
-/** A chapter's picture: one of the project's screenshots, by index (the clip opens the page). */
+/** A section's picture: one of the project's screenshots, by index (the clip opens the page). */
 export type StoryMedia = { image: number; caption: string }
 
 /**
- * One beat of a project's story. The beats run the same way on every page
- * (owner, 2026-11-26: "tell a story"): the spark, the question, the build,
- * how it grew, where it is now.
+ * One section of a project's story. Each project has its own number of
+ * sections and its own headings (owner, 2026-11-29: "I don't want to feel like
+ * both of these projects have to have the same format in their stories").
  */
-export interface StoryChapter {
-  /** The anchor and the "On this page" entry. */
-  id: 'spark' | 'question' | 'build' | 'grew' | 'now'
-  /** The beat's name, small above the title ("The spark"). */
-  beat: string
+export interface StorySection {
+  /** The heading's anchor, unique on the page. */
+  id: string
   title: string
-  paragraphs: string[]
-  /** A line set large, the question the project asks. */
+  /** A small line above the title in the project's colour ("January 2023"). */
+  kicker?: string
+  /** The "On this page" entry, when the title is too long for the sidebar. */
+  nav?: string
+  /** A line set large: words the owner said, never made up for him. */
   quote?: string
+  paragraphs: string[]
+  /** A short list after the words. */
+  points?: string[]
+  /** Dated steps, oldest first, each from the project's git history. */
+  timeline?: { when: string; what: string }[]
+  /** The project's `features`, as checks, after the words. */
+  features?: true
   /** Shown after the words that mention it. */
   media?: StoryMedia
-  /** Dated steps, oldest first, each from the project's history. */
-  timeline?: { when: string; what: string }[]
 }
 
 export interface ProjectStory {
   /** The opening line under the title. */
   lede: string
-  chapters: StoryChapter[]
+  sections: StorySection[]
 }
 
 export interface Project {
@@ -82,7 +88,7 @@ export interface Project {
   /** A 1200x630 card for link previews, when the first screenshot isn't one. */
   shareImage?: string
   technologies: Technologies
-  /** The project's page, told as a short story in my voice (owner, 2026-11-26). */
+  /** The project's page, told in my voice and in its own shape (owner, 2026-11-26 and 2026-11-29). */
   story: ProjectStory
   github?: string
   liveSite?: string

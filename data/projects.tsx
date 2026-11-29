@@ -89,71 +89,82 @@ export const projects: Project[] = [
         ],
       },
     },
-    // The story's facts: the owner's own account (2026-11-26) of where it came from, then
-    // the portfolio-rank repo (README, PLAN.md, docs/DECISIONS.md, its history) and the live site.
+    // The story: the owner's own account (2026-11-26) of where it came from, shaped around
+    // the three things he wanted. Dates from git: emmabostian/developer-portfolios' first
+    // commit (2019-09-13), Ali Spittel's tweet (its id dates it 2019-09-11 UTC), and
+    // n8watkins/portfolio-rank's first commit (2026-06-12); no older repo of his exists.
+    // Features and flags checked against that repo's code and wrangler.jsonc (2026-11-29).
     story: {
-      lede: "Emma Bostian's list of developer portfolios is one of the best collections on GitHub. I wanted to search it, filter it, and see how my own portfolio compared.",
-      chapters: [
+      lede: "Emma Bostian's developer-portfolios is one of the best collections on GitHub. It was also just a list, and I wanted three things from it that a list can't do.",
+      sections: [
         {
-          id: 'spark',
-          beat: 'The spark',
-          title: "It started with Emma's list",
+          id: 'list',
+          title: 'Just a list',
           paragraphs: [
-            "In 2019, Ali Spittel asked developers on Twitter to share their portfolios, and that tweet inspired Emma Bostian to start a GitHub repo called developer-portfolios. Thousands of developers have added theirs since. It's a great place to see how other people present their work.",
-            "It was also just a list: one long README, sorted A to Z, one link per person. To learn anything about a portfolio, you had to open it.",
+            "In September 2019, Ali Spittel asked developers on Twitter to share their portfolios. That tweet inspired Emma Bostian to start a GitHub repo called developer-portfolios, and thousands of developers have added theirs since. It's a great place to see how other people present their work.",
+            'It is also one long README, sorted A to Z, one link per person. To learn anything about a portfolio, you have to open it.',
           ],
         },
         {
-          id: 'question',
-          beat: 'The question',
-          title: 'How could AI help with this?',
+          id: 'wants',
+          title: 'What I wanted from it',
           quote:
             "I don't just want a list. I want to search it, and know which ones are front end or back end, without digging through GitHub.",
           paragraphs: [
-            "And I wanted to put my portfolio next to everyone else's: see what I'm doing right and wrong, and what they're doing right and wrong. Portfolio Rank grew out of that question.",
+            "And I wanted to put my portfolio next to everyone else's: see what I'm doing right and wrong, and what they're doing right and wrong.",
+            'So that is what I set out to build, in June 2026: search it, sort it by role, compare mine.',
           ],
         },
         {
-          id: 'build',
-          beat: 'The build',
-          title: 'Giving the list a front end',
+          id: 'search',
+          kicker: 'One: search it',
+          title: 'Two thousand portfolios, without two thousand tabs',
+          nav: 'Search it',
           paragraphs: [
-            "First, the front end the list never had. A daily job syncs it from Emma's repo, so the site keeps up as people add themselves. Playwright visits every site and takes a screenshot, so you can browse two thousand portfolios without opening two thousand tabs.",
-            'Then the part I wanted most: search by name, role or domain, with filters for Frontend, Backend, Full Stack, AI / ML, Design and more. Gemini reads each page to check that it really is a portfolio and to name the roles it shows.',
+            "A daily job syncs the list from Emma's repo, so the site keeps up as people add themselves. Playwright visits every site and takes a screenshot, so you can see a portfolio before you open it.",
+            'Then search by name, role or domain. Each result opens its own page, with the screenshot, Lighthouse scores and what the checks found.',
           ],
           media: { image: 0, caption: 'The home page, with the top ranked right now.' },
         },
         {
-          id: 'grew',
-          beat: 'How it grew',
-          title: 'From a list to a leaderboard',
+          id: 'roles',
+          kicker: 'Two: front end or back end',
+          title: 'Sorted by what people do',
+          nav: 'Front end or back end',
           paragraphs: [
-            "Search answered the first half. Comparing was harder: nobody votes if every vote means visiting two strangers' websites. So the screenshots do the heavy lifting. A face-off puts two portfolios side by side, you pick the better one in about five seconds, and ELO turns the picks into a leaderboard.",
+            'Most people on the list write their role next to their name: "Full Stack Developer", "Flutter Developer". Portfolio Rank turns those words into filters: Frontend, Backend, Full Stack, Mobile, AI / ML, Design / UX and more. One tap answers the question I used to answer by opening GitHub.',
+            'Gemini reads each page for just two things: is this really a portfolio, and what roles does the person do.',
+          ],
+        },
+        {
+          id: 'compare',
+          kicker: 'Three: compare mine',
+          title: 'Two portfolios, side by side',
+          nav: 'Compare mine',
+          paragraphs: [
+            "Comparing was the hard part. Nobody votes if every vote means visiting two strangers' websites, so the screenshots do the heavy lifting: a face-off puts two portfolios side by side, you pick the better one in about five seconds, and ELO turns the picks into a leaderboard.",
             "A leaderboard nobody trusts is worthless, so votes are what I guard hardest. Official votes take a GitHub sign-in, one per person per matchup, and the database enforces it in a single transaction, so two requests can't race past the check.",
-            'Early on, Gemini judged pairs of portfolios to give the rankings a starting point before people had voted. Now that starting point comes from checks my own code measures on each site, and your votes decide who rises.',
+            'A portfolio starts with a rank from checks my own code runs on its site. From there, your votes decide who rises.',
           ],
           media: { image: 1, caption: 'A face-off: two portfolios side by side. Pick the better one.' },
+        },
+        {
+          id: 'today',
+          title: 'Today',
+          paragraphs: [
+            'More than 2,000 portfolios, each with a screenshot, searchable, filterable and ranked by votes. You get ten practice votes without an account, and you can add your own portfolio through a short GitHub form.',
+            'The last piece of what I wanted, grading your own portfolio against the rest, is built and waiting to be switched on.',
+          ],
+          features: true,
           timeline: [
-            { when: '2019', what: "Ali Spittel's tweet, and Emma Bostian starts developer-portfolios" },
+            { when: 'September 2019', what: "Ali Spittel's tweet, and Emma Bostian starts developer-portfolios" },
             {
               when: 'June 2026',
               what: 'The first version: browse, search, a screenshot of every site, face-offs and GitHub sign-in',
             },
             { when: 'June 2026', what: 'The list syncs itself every day' },
-            { when: 'November 2026', what: 'Its own address, portfoliorank.dev, on Cloudflare Workers' },
-            {
-              when: 'November 2026',
-              what: "Gemini's job narrows to two things per site: is it a portfolio, and what roles does it show",
-            },
-          ],
-        },
-        {
-          id: 'now',
-          beat: 'Where it is now',
-          title: 'Where it stands',
-          paragraphs: [
-            'Today Portfolio Rank has more than 2,000 portfolios, each with a screenshot, searchable, filterable and ranked by votes. You can try ten practice votes without an account, and add your own portfolio through a short GitHub form.',
-            'The last piece of my original question, grading your own portfolio against the rest, is built and waiting to be switched on.',
+            { when: 'November 2026', what: 'Onto Cloudflare Workers, then its own address, portfoliorank.dev' },
+            { when: 'November 2026', what: 'Starting ranks from code checks; Gemini only reads for portfolio and roles' },
           ],
           media: { image: 2, caption: 'The leaderboard, ranked by ELO from head-to-head votes.' },
         },
@@ -258,38 +269,41 @@ export const projects: Project[] = [
         ],
       },
     },
-    // The story's facts: the net_trailers repo (README, docs/HANDOFF.md and its history,
-    // January 2023 on) and the earlier copy here.
+    // The story: the net_trailers repo, told by era. Dates from its git history: first
+    // commit 2023-01-14 (the 2023 tree: Banner, Row, Modal, VideoPlayer, Firebase sign-up),
+    // eight commits to 2023-03-04, back on 2025-09-17, Gemini 2025-11-03, voice 2025-11-08,
+    // the recommendation engine 2025-11-09, rankings 2025-11-11, forum and polls 2025-11-12,
+    // the model router 2025-11-18, Turso and Auth.js 2026-06-20, Cloudflare Workers
+    // 2026-11-03 (its n8builds.dev address 2026-11-10), the For You page 2026-11-09.
     story: {
-      lede: 'NetTrailers began in 2023 as a Netflix clone. When I came back to it, I wanted to know if it could tell what I was in the mood for.',
-      chapters: [
+      lede: 'NetTrailers started in January 2023 as a Netflix clone, purely that. Two and a half years later I came back to it, and it kept growing.',
+      sections: [
         {
-          id: 'spark',
-          beat: 'The spark',
-          title: 'A Netflix clone, in 2023',
+          id: 'clone',
+          kicker: 'January 2023',
+          title: 'A Netflix clone, and nothing more',
           paragraphs: [
-            'In January 2023 I started NetTrailers as a Netflix-style app: movies and shows from TMDB, a big featured title up top, rows you scroll sideways, and a window that plays the trailer. I had the core working within a few weeks, then set it aside.',
-            'In September 2025 I picked it back up. The clone part was done. What it still could not do was the thing that makes Netflix feel like Netflix: know what to show you.',
+            'Movies and shows from TMDB, a big featured title up top, rows you scroll sideways, and a window that plays the trailer. Sign-up and log-in ran on Firebase. That was the whole app.',
+            'Eight commits between January and March 2023, then I set it aside.',
           ],
-          media: { image: 0, caption: 'The clone part: a featured title with Play and More Info.' },
+          media: { image: 0, caption: 'Still the front door: a featured title with Play and More Info.' },
         },
         {
-          id: 'question',
-          beat: 'The question',
-          title: 'What should I watch?',
-          quote: 'Can “what should I watch?” feel like asking a friend who knows your taste?',
+          id: 'back',
+          kicker: 'September 2025',
+          title: 'Picking it back up',
           paragraphs: [
-            "Rows of trending titles are fine when you know what you want. They don't help much when all you know is the mood you're in. That gap made NetTrailers my testbed for adding AI to a product that already works.",
+            'In September 2025 I opened it again. First the basics a real app needs: a guest mode so anyone can look around without an account, search that updates as you type, favorites and a watchlist.',
+            'By October it had lists of your own and a Child Safety Mode that keeps mature titles out.',
           ],
         },
         {
-          id: 'build',
-          beat: 'The build',
-          title: 'Teaching it to listen',
+          id: 'ai',
+          kicker: 'November 2025',
+          title: 'Then it learned to listen',
           paragraphs: [
             "In November 2025 I added Gemini. Describe what you're in the mood for in plain words, or say it out loud with the mic, and Gemini reads it for a media type, genres and a vibe, then builds a row to match. “Rainy day vibes” works. So does “mind-bending thrillers.”",
-            'A router sits in front of the models, so when one is busy the search falls back to another instead of failing.',
-            'The same month I added a second engine: a “Recommended For You” row that learns from what you like, hide and add to your watchlist, with a window that shows what it has learned about your taste.',
+            'The same month came a “Recommended For You” row that learns from what you like, hide and save, with a window that shows what it has learned about your taste. A router now sits in front of the models, so when one is busy the search falls back to another instead of failing.',
           ],
           media: {
             image: 1,
@@ -297,31 +311,29 @@ export const projects: Project[] = [
           },
         },
         {
-          id: 'grew',
-          beat: 'How it grew',
-          title: 'Rebuilt underneath',
+          id: 'community',
+          kicker: 'Also November 2025',
+          title: 'Room for other people',
           paragraphs: [
-            'Then the plumbing changed. In June 2026 I moved it off Firebase onto Turso, a SQLite database, with Auth.js for sign-in. In November 2026 it moved from Vercel to Cloudflare Workers, with sign-in links sent through Cloudflare Email.',
-            'Along the way it picked up a guest mode, so you can try it without an account, collections you build by hand, by genre or from a sentence, and a Child Safety Mode the server enforces on every content route.',
-          ],
-          timeline: [
-            { when: 'January 2023', what: 'Started as a Netflix-style clone on TMDB' },
-            { when: 'September 2025', what: 'Picked back up: guest mode, real-time search, favorites' },
-            {
-              when: 'November 2025',
-              what: 'Gemini search from plain words or your voice, and Recommended For You',
-            },
-            { when: 'June 2026', what: 'Off Firebase, onto Turso and Auth.js' },
-            { when: 'November 2026', what: 'Onto Cloudflare Workers' },
+            'A clone is a solo thing. This was the point where it stopped being one: you can rank your favorite titles and publish the ranking, browse everyone else\'s on a community page, and talk in a forum with threads and polls. Collections can be shared by link.',
           ],
         },
         {
-          id: 'now',
-          beat: 'Where it is now',
-          title: 'Live, and open to guests',
+          id: 'rebuilt',
+          kicker: '2026',
+          title: 'New plumbing',
           paragraphs: [
-            "More than 1,600 commits later, NetTrailers is live and you can try it as a guest. Describe a mood, browse the rows, save what you find and watch the trailers.",
+            'In June 2026 it moved off Firebase onto Turso, a SQLite database, with Auth.js for sign-in. In November 2026 it moved from Vercel to Cloudflare Workers, with sign-in links sent through Cloudflare Email.',
+            'It also got a For You page: pick a few titles you love, and Gemini ranks picks for you, each with the reason it surfaced.',
           ],
+        },
+        {
+          id: 'try',
+          title: 'Try it as a guest',
+          paragraphs: [
+            'More than 1,600 commits after that first clone, NetTrailers is live. Describe a mood, browse the rows, save what you find and watch the trailers.',
+          ],
+          features: true,
           media: {
             image: 2,
             caption: 'The welcome: start quickly, look around the features, or watch a demo.',
@@ -413,71 +425,47 @@ export const projects: Project[] = [
         ],
       },
     },
-    // The story's facts: the wren repo (README, docs/DECISIONS.md, its history from
-    // 2026-11-09) and the earlier copy here. Wren is told as its own product (DECISIONS.md).
+    // No made-up backstory (owner, 2026-11-29: "I wanted to go in and see if I can make a
+    // ChatGPT-like assistant myself"): what it is, what it does, what it shows. Facts from
+    // the wren repo's README and history (first commit and live 2026-11-09; voice, memory
+    // and research in chat 2026-11-10). Nothing else on the site reads this story, so the
+    // project can be removed by deleting this entry (and its redirect in next.config.mjs).
     story: {
-      lede: 'Wren is my take on an AI assistant done well: you can type or talk, watch it research, and see everything it remembers.',
-      chapters: [
+      lede: 'My own ChatGPT-like assistant. I built it to see if I could.',
+      sections: [
         {
-          id: 'spark',
-          beat: 'The spark',
-          title: "An assistant I'd want to use",
+          id: 'what',
+          title: 'What it is',
           paragraphs: [
-            'Wren started in November 2026 with a short brief: a ChatGPT-like assistant, done well.',
-            'Done well, for me, meant three things. Typing and talking should both always be there, in the same chat. Research should be something you can watch and check. And memory should be a library you can see, edit and delete, not a black box.',
-          ],
-        },
-        {
-          id: 'question',
-          beat: 'The question',
-          title: 'What if you could see inside it?',
-          quote:
-            'What would an assistant look like if you could watch it research and read everything it remembers?',
-          paragraphs: [
-            "Most of what makes an AI assistant hard to trust is not knowing what it did. Where did that answer come from? What does it know about me? I wanted Wren to answer both on the screen.",
-          ],
-        },
-        {
-          id: 'build',
-          beat: 'The build',
-          title: 'Chat, memory, research, voice',
-          paragraphs: [
-            "I planned it in four pieces. Chat came first: Gemini, streamed as it writes, with a fallback model when one is busy. Every signed-in person gets their own Durable Object on Cloudflare, holding their chats, memory and daily meter in its own SQLite database, so one person's data can't be reached through another's id.",
-            'Memory saves both ways: Wren keeps short, lasting facts on its own, and a button saves anything you choose. Every save Wren makes shows a “Saved to Memory” line with Undo, so nothing is saved silently, and you search the library by meaning.',
-            'Research runs search the web, read the pages and cite only the ones they opened. Voice runs on Gemini Live: tap the mic, talk over Wren to interrupt it, and every spoken turn lands in the same chat as text.',
+            "Wren is a chat assistant on Google's Gemini. You can type to it or talk to it, it can research the web for you, and it keeps a memory you can see. I started it on November 9, 2026, and it went live the same day.",
+            "It's a free demo on Gemini's free tier, and it says so: a notice asks you not to share anything private, and using your own Gemini key is one tap away. The key stays in your browser.",
           ],
           media: { image: 0, caption: "Wren's first screen: what are we working on?" },
         },
         {
-          id: 'grew',
-          beat: 'How it grew',
-          title: 'Honest on a free tier',
+          id: 'does',
+          title: 'What it does',
           paragraphs: [
-            "Wren runs on Gemini's free tier, and it says so. A notice above the chat asks you not to share anything private with the demo, and using your own Gemini key is one tap away. The key stays in your browser.",
-            'You can try it as a guest with no sign-up: five messages a day, kept only in your tab, behind a Cloudflare Turnstile check and per-network limits so the free tier stays fair. Research shares a free search budget with Portfolio Rank, so Wren counts every credit before it spends one.',
+            'Ask it something as a guest, five messages a day, no sign-up. Sign in with GitHub or an email link for voice, saved chats, research and memory.',
+            'Tap the mic and talk, and talk over Wren to interrupt it; every spoken turn lands in the same chat as text. Turn on Research and it searches the web, reads the pages and cites only the ones it opened, while you watch the run. Memory keeps short facts on its own and anything you save, shows a "Saved to Memory" line with Undo, and searches by meaning.',
           ],
+          features: true,
           media: {
             image: 1,
             caption: 'Wren answering a guest: what to look for in an e-bike under $1,500.',
           },
-          timeline: [
-            { when: 'November 8, 2026', what: 'The brief: a ChatGPT-like assistant, done well' },
-            {
-              when: 'November 9, 2026',
-              what: 'Live at wren.n8builds.dev: chat, sign-in, guest mode, and the memory and research engines',
-            },
-            {
-              when: 'November 10, 2026',
-              what: 'Voice with Gemini Live, memory and research in chat, and the free-demo notice',
-            },
-          ],
         },
         {
-          id: 'now',
-          beat: 'Where it is now',
-          title: 'Live and open source',
-          paragraphs: [
-            'Wren is live, and the code is on GitHub. Ask it something as a guest, or sign in with GitHub or an email link for voice, saved chats, research runs and your Memory library.',
+          id: 'under',
+          title: 'What it shows under the hood',
+          nav: 'Under the hood',
+          paragraphs: ['One Next.js app on Cloudflare Workers, and the parts I wanted to get right:'],
+          points: [
+            "Every signed-in person gets their own Durable Object, holding their chats, memory and daily meter in its own SQLite database, so one person's data can't be reached through another's id.",
+            'Chat falls back to a second Gemini model when the first is busy.',
+            "Voice is a WebSocket to Gemini Live, relayed through each person's own agent.",
+            'Memory searches by meaning with Vectorize, one namespace per person, and keeps saved files in R2.',
+            'Guests pass a Cloudflare Turnstile check, with daily caps per network so the free tier stays fair.',
           ],
           media: {
             image: 2,

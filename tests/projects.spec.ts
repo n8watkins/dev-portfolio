@@ -79,58 +79,67 @@ test("old links to the retired project pages land on Wren's, which replaced them
 })
 
 /**
- * Each project page tells a story (owner, 2026-11-26: "I want it to tell a
- * story"): the opening line, then the same five beats in order, the question
- * set large, dated steps, and each screenshot where the words mention it.
+ * Each project page tells its story in its own shape (owner, 2026-11-26: "I
+ * want it to tell a story"; 2026-11-29: "I don't want to feel like both of
+ * these projects have to have the same format"): the opening line, the
+ * project's own sections, what it does, and each screenshot where the words
+ * mention it.
  */
-test('every project page tells its story in five beats, with its screenshots along the way', async ({
+test('every project page tells its story in its own sections, with its screenshots along the way', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  const beats = ['The spark', 'The question', 'The build', 'How it grew', 'Where it is now']
+  const headings: Record<string, string[]> = {}
   for (const slug of ['portfolio-rank', 'net-trailers', 'wren']) {
     await page.goto(`/projects/${slug}`)
     const article = page.locator('main article')
-    const kickers = article.locator('section[aria-labelledby] > p:first-child')
-    await expect(kickers, slug).toHaveText(beats.map((beat, i) => new RegExp(`0${i + 1}\\s*/\\s*${beat}`)))
-    for (const id of ['spark', 'question', 'build', 'grew', 'now']) {
-      await expect(article.locator(`h2#${id}`), `${slug} ${id}`).toBeVisible()
-    }
-    await expect(article.locator('blockquote'), slug).toHaveCount(1)
-    await expect(article.getByRole('list', { name: 'Timeline' }).getByRole('listitem'), slug).not.toHaveCount(0)
-    // The three screenshots, each once, in the story.
+    const titles = await article.locator('section[aria-labelledby] h2').allInnerTexts()
+    expect(titles.length, slug).toBeGreaterThanOrEqual(3)
+    headings[slug] = titles
+    // The three screenshots, each once, in the story, and what it does as checks.
     await expect(article.locator('figure img'), slug).toHaveCount(3)
+    await expect(article.getByRole('list', { name: /^What .* does$/ }).getByRole('listitem'), slug).toHaveCount(4)
     // The clip of the live app leads the page, and there it is only a picture.
     await expect(page.locator('main header video, main header img').first(), slug).toBeAttached()
     await expect(page.getByRole('button', { name: /^Open .*'s page$/ }), slug).toHaveCount(0)
     // No em dashes in the story.
     expect(await page.locator('main').innerText(), slug).not.toContain('—')
   }
-  // Portfolio Rank's story starts with Emma Bostian's list, credited by link.
+  // No two projects share a heading.
+  const all = Object.values(headings).flat()
+  expect(all.filter((h, i) => all.indexOf(h) !== i)).toEqual([])
+  // Portfolio Rank's story starts with Emma Bostian's list, credited by link, and
+  // the owner's own words; NetTrailers starts as a Netflix clone, in January 2023.
   await page.goto('/projects/portfolio-rank')
-  await expect(page.locator('section[aria-labelledby="spark"]')).toContainText('Emma Bostian')
+  await expect(page.locator('section[aria-labelledby="list"]')).toContainText('Emma Bostian')
+  await expect(page.locator('main article blockquote')).toContainText('front end or back end')
   await expect(
     page.getByRole('link', { name: /Emma Bostian's developer-portfolios/ })
   ).toHaveAttribute('href', 'https://github.com/emmabostian/developer-portfolios')
+  await expect(page.getByRole('list', { name: 'Timeline' }).getByRole('listitem')).not.toHaveCount(0)
+  await page.goto('/projects/net-trailers')
+  await expect(page.locator('section[aria-labelledby="clone"]')).toContainText('January 2023')
+  await expect(page.locator('section[aria-labelledby="clone"] h2')).toHaveText(/Netflix clone/)
 })
 
-test('a project page lists its beats beside the story on desktop', async ({ page, isMobile }) => {
+test('a project page lists its sections beside the story on desktop', async ({ page, isMobile }) => {
   test.skip(isMobile, 'The sidebar is desktop only')
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/projects/portfolio-rank')
   const toc = page.getByRole('navigation', { name: 'On this page' })
   await expect(toc.getByRole('link')).toHaveText([
-    'The spark',
-    'The question',
-    'The build',
-    'How it grew',
-    'Where it is now',
+    'Just a list',
+    'What I wanted from it',
+    'Search it',
+    'Front end or back end',
+    'Compare mine',
+    'Today',
     'Credits',
     'The stack',
   ])
-  await toc.getByRole('link', { name: 'How it grew' }).click()
-  await expect(page).toHaveURL(/#grew$/)
-  await expect(page.locator('h2#grew')).toBeInViewport()
+  await toc.getByRole('link', { name: 'Compare mine' }).click()
+  await expect(page).toHaveURL(/#compare$/)
+  await expect(page.locator('h2#compare')).toBeInViewport()
 })
 
 test('the status API answers with names, states and uptime only', async ({ request }) => {
