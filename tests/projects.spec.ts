@@ -78,18 +78,101 @@ test("old links to the retired project pages land on Wren's, which replaced them
   expect(sitemap).toContain('/projects/wren<')
 })
 
+/**
+ * Each project page tells its story in its own shape (owner, 2026-11-26: "I
+ * want it to tell a story"; 2026-11-29: "I don't want to feel like both of
+ * these projects have to have the same format"): the opening line, the
+ * project's own sections, what it does, and each screenshot where the words
+ * mention it.
+ */
+test('every project page tells its story in its own sections, with its screenshots along the way', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const headings: Record<string, string[]> = {}
+  for (const slug of ['portfolio-rank', 'net-trailers', 'wren']) {
+    await page.goto(`/projects/${slug}`)
+    const article = page.locator('main article')
+    const titles = await article.locator('section[aria-labelledby] h2').allInnerTexts()
+    expect(titles.length, slug).toBeGreaterThanOrEqual(3)
+    headings[slug] = titles
+    // The three screenshots, each once, in the story, and what it does as checks.
+    await expect(article.locator('figure img'), slug).toHaveCount(3)
+    await expect(article.getByRole('list', { name: /^What .* does$/ }).getByRole('listitem'), slug).toHaveCount(4)
+    // The clip of the live app leads the page, and there it is only a picture.
+    await expect(page.locator('main header video, main header img').first(), slug).toBeAttached()
+    await expect(page.getByRole('button', { name: /^Open .*'s page$/ }), slug).toHaveCount(0)
+    // No em dashes in the story.
+    expect(await page.locator('main').innerText(), slug).not.toContain('—')
+  }
+  // The stack comes right after the header, before the story; on a phone its
+  // Frontend / Backend / Cloud panel waits behind one button.
+  const stack = page.locator('section[aria-labelledby="stack"]')
+  await expect(stack.getByRole('list', { name: 'Wren is built with' })).toBeVisible()
+  const stackTop = await stack.evaluate((el) => el.getBoundingClientRect().top)
+  const storyTop = await page.locator('main article').evaluate((el) => el.getBoundingClientRect().top)
+  expect(stackTop).toBeLessThan(storyTop)
+  const toggle = stack.getByRole('button', { name: 'How it is built' })
+  const panel = stack.getByRole('button', { name: 'Frontend' })
+  if ((page.viewportSize()?.width ?? 0) < 1024) {
+    await expect(panel).toBeHidden()
+    await toggle.click()
+    await expect(panel).toBeVisible()
+  } else {
+    await expect(toggle).toBeHidden()
+    await expect(panel).toBeVisible()
+  }
+  // No two projects share a heading.
+  const all = Object.values(headings).flat()
+  expect(all.filter((h, i) => all.indexOf(h) !== i)).toEqual([])
+  // Portfolio Rank's story starts with Emma Bostian's list, credited by link, and
+  // the owner's own words; NetTrailers starts as a Netflix clone, in January 2023.
+  await page.goto('/projects/portfolio-rank')
+  await expect(page.locator('section[aria-labelledby="list"]')).toContainText('Emma Bostian')
+  await expect(page.locator('main article blockquote')).toContainText('front end or back end')
+  await expect(
+    page.getByRole('link', { name: /Emma Bostian's developer-portfolios/ })
+  ).toHaveAttribute('href', 'https://github.com/emmabostian/developer-portfolios')
+  await expect(page.getByRole('list', { name: 'Timeline' }).getByRole('listitem')).not.toHaveCount(0)
+  await page.goto('/projects/net-trailers')
+  await expect(page.locator('section[aria-labelledby="clone"]')).toContainText('January 2023')
+  await expect(page.locator('section[aria-labelledby="clone"] h2')).toHaveText(/Netflix clone/)
+})
+
+test('a project page lists its sections beside the story on desktop', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The sidebar is desktop only')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/projects/portfolio-rank')
+  const toc = page.getByRole('navigation', { name: 'On this page' })
+  // The stack leads, right under the header (owner, 2026-11-29).
+  await expect(toc.getByRole('link')).toHaveText([
+    'The stack',
+    'Just a list',
+    'What I wanted from it',
+    'Search it',
+    'Front end or back end',
+    'Compare mine',
+    'Today',
+    'Credits',
+  ])
+  await toc.getByRole('link', { name: 'Compare mine' }).click()
+  await expect(page).toHaveURL(/#compare$/)
+  await expect(page.locator('h2#compare')).toBeInViewport()
+})
+
 test('the status API answers with names, states and uptime only', async ({ request }) => {
   const body = await (await request.get('/api/status')).json()
   expect(body.services['Demo Up']).toEqual({ state: 'operational', uptime90d: 92.914 })
   expect(JSON.stringify(body)).not.toMatch(/https?:\/\//)
 })
 
-test('a project page shows its screenshot whole, not cropped to a strip', async ({ page }) => {
+test('a project page shows its screenshots whole, not cropped to a strip', async ({ page }) => {
   for (const width of [375, 1280]) {
     await page.setViewportSize({ width, height: 900 })
     for (const slug of ['net-trailers', 'portfolio-rank']) {
       await page.goto(`/projects/${slug}`)
-      const image = page.locator('main [data-gallery] img').first()
+      const image = page.locator('main figure img').first()
+      await image.scrollIntoViewIfNeeded()
       await expect(image).toBeVisible()
       await expect
         .poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
@@ -185,7 +268,9 @@ test('"Detailed view" opens /projects, with every project at full size', async (
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await page.locator('#projects').getByRole('link', { name: 'Detailed view' }).click()
-  await expect(page).toHaveURL(/\/projects$/)
+  // A client-side navigation, as in the card test above: under a full parallel run
+  // Firefox took over 5 s to get there (1 of 99, 2026-11-29; 8 of 8 alone passed).
+  await expect(page).toHaveURL(/\/projects$/, { timeout: 30000 })
   await expect(page.getByRole('heading', { level: 1, name: 'Projects, in detail' })).toBeVisible()
   for (const title of ['Portfolio Rank', 'NetTrailers', 'Wren']) {
     const full = card(page, title)

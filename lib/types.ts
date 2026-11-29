@@ -19,6 +19,41 @@ export interface Technologies {
   Cloud: TechnologyCategory
 }
 
+/** A section's picture: one of the project's screenshots, by index (the clip opens the page). */
+export type StoryMedia = { image: number; caption: string }
+
+/**
+ * One section of a project's story. Each project has its own number of
+ * sections and its own headings (owner, 2026-11-29: "I don't want to feel like
+ * both of these projects have to have the same format in their stories").
+ */
+export interface StorySection {
+  /** The heading's anchor, unique on the page. */
+  id: string
+  title: string
+  /** A small line above the title in the project's colour ("January 2023"). */
+  kicker?: string
+  /** The "On this page" entry, when the title is too long for the sidebar. */
+  nav?: string
+  /** A line set large: words the owner said, never made up for him. */
+  quote?: string
+  paragraphs: string[]
+  /** A short list after the words. */
+  points?: string[]
+  /** Dated steps, oldest first, each from the project's git history. */
+  timeline?: { when: string; what: string }[]
+  /** The project's `features`, as checks, after the words. */
+  features?: true
+  /** Shown after the words that mention it. */
+  media?: StoryMedia
+}
+
+export interface ProjectStory {
+  /** The opening line under the title. */
+  lede: string
+  sections: StorySection[]
+}
+
 export interface Project {
   id: number
   /** URL slug for the project's detail page, e.g. /projects/net-trailers */
@@ -53,11 +88,8 @@ export interface Project {
   /** A 1200x630 card for link previews, when the first screenshot isn't one. */
   shareImage?: string
   technologies: Technologies
-  /** The "why" - the goal / what this project is exploring / the question behind it. */
-  purpose?: string
-  /** How the project actually uses AI - the model, the technique, the implementation. */
-  aiUsage?: string
-  highlights?: string[]
+  /** The project's page, told in my voice and in its own shape (owner, 2026-11-26 and 2026-11-29). */
+  story: ProjectStory
   github?: string
   liveSite?: string
   /** The people and work it builds on, credited on its card and its page. */
