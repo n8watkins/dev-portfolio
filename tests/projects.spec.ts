@@ -644,3 +644,38 @@ test.describe('pixel marks', () => {
     })
   })
 })
+
+test("the stack panel's icons for every tab are fetched once the page has loaded", async ({ page }) => {
+  // Owner, 2026-11-29: a tab's icons "should already be immediately loaded"
+  // when it is clicked, fetched after the page load rather than on the click.
+  // Only the current tab's dock is mounted, so the others are fetched in an
+  // idle moment after load (TechStackCycle's useIdlePreload); on a phone the
+  // panel waits behind "How it is built", which hid even the first tab's.
+  const requested = new Set<string>()
+  page.on('request', (request) => {
+    if (request.url().includes('projectIcons')) requested.add(request.url())
+  })
+  await page.goto('/projects/net-trailers')
+  const stack = page.locator('section[aria-labelledby="stack"]')
+  // The panel says when, and how many, icons it has asked for, without a click;
+  // then wait for the browser to have sent each of those requests.
+  const fetched = stack.locator('[data-icons-fetched]')
+  await expect(fetched).toBeAttached()
+  const count = Number(await fetched.getAttribute('data-icons-fetched'))
+  expect(count).toBeGreaterThan(4)
+  const iconsAskedFor = () => new Set([...requested].map((url) => decodeURIComponent(url).split('projectIcons/')[1]?.split('&')[0])).size
+  await expect.poll(iconsAskedFor).toBeGreaterThanOrEqual(count)
+  const before = new Set(requested)
+  const toggle = stack.getByRole('button', { name: 'How it is built' })
+  if (await toggle.isVisible()) await toggle.click()
+  const dock = stack.locator('[id^="stack-panel-"] ul').last()
+  for (const tab of ['Frontend', 'Backend', 'Cloud']) {
+    await stack.getByRole('button', { name: tab, exact: true }).click()
+    const icons = dock.locator('img')
+    await expect(icons.first()).toBeVisible()
+    // Every icon the tab shows is a URL the browser already fetched before any click.
+    const srcs = () => icons.evaluateAll((imgs) => imgs.map((img) => (img as HTMLImageElement).currentSrc))
+    await expect.poll(async () => (await srcs()).every(Boolean), { message: `${tab} icons chosen` }).toBe(true)
+    for (const src of await srcs()) expect([...before], `${tab}: ${src}`).toContain(src)
+  }
+})
