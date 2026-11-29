@@ -105,6 +105,23 @@ test('every project page tells its story in its own sections, with its screensho
     // No em dashes in the story.
     expect(await page.locator('main').innerText(), slug).not.toContain('—')
   }
+  // The stack comes right after the header, before the story; on a phone its
+  // Frontend / Backend / Cloud panel waits behind one button.
+  const stack = page.locator('section[aria-labelledby="stack"]')
+  await expect(stack.getByRole('list', { name: 'Wren is built with' })).toBeVisible()
+  const stackTop = await stack.evaluate((el) => el.getBoundingClientRect().top)
+  const storyTop = await page.locator('main article').evaluate((el) => el.getBoundingClientRect().top)
+  expect(stackTop).toBeLessThan(storyTop)
+  const toggle = stack.getByRole('button', { name: 'How it is built' })
+  const panel = stack.getByRole('button', { name: 'Frontend' })
+  if ((page.viewportSize()?.width ?? 0) < 1024) {
+    await expect(panel).toBeHidden()
+    await toggle.click()
+    await expect(panel).toBeVisible()
+  } else {
+    await expect(toggle).toBeHidden()
+    await expect(panel).toBeVisible()
+  }
   // No two projects share a heading.
   const all = Object.values(headings).flat()
   expect(all.filter((h, i) => all.indexOf(h) !== i)).toEqual([])
@@ -127,7 +144,9 @@ test('a project page lists its sections beside the story on desktop', async ({ p
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/projects/portfolio-rank')
   const toc = page.getByRole('navigation', { name: 'On this page' })
+  // The stack leads, right under the header (owner, 2026-11-29).
   await expect(toc.getByRole('link')).toHaveText([
+    'The stack',
     'Just a list',
     'What I wanted from it',
     'Search it',
@@ -135,7 +154,6 @@ test('a project page lists its sections beside the story on desktop', async ({ p
     'Compare mine',
     'Today',
     'Credits',
-    'The stack',
   ])
   await toc.getByRole('link', { name: 'Compare mine' }).click()
   await expect(page).toHaveURL(/#compare$/)
@@ -250,7 +268,9 @@ test('"Detailed view" opens /projects, with every project at full size', async (
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await page.locator('#projects').getByRole('link', { name: 'Detailed view' }).click()
-  await expect(page).toHaveURL(/\/projects$/)
+  // A client-side navigation, as in the card test above: under a full parallel run
+  // Firefox took over 5 s to get there (1 of 99, 2026-11-29; 8 of 8 alone passed).
+  await expect(page).toHaveURL(/\/projects$/, { timeout: 30000 })
   await expect(page.getByRole('heading', { level: 1, name: 'Projects, in detail' })).toBeVisible()
   for (const title of ['Portfolio Rank', 'NetTrailers', 'Wren']) {
     const full = card(page, title)

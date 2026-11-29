@@ -2,7 +2,7 @@
 
 import React from 'react'
 import Image from 'next/image'
-import { FiArrowUpRight, FiCheck, FiExternalLink, FiGithub } from 'react-icons/fi'
+import { FiArrowUpRight, FiCheck, FiChevronDown, FiExternalLink, FiGithub } from 'react-icons/fi'
 import type { Project, StorySection } from '@/lib/types'
 import { accents } from '@/lib/accents'
 import Breadcrumb from '@/components/ui/Breadcrumb'
@@ -19,7 +19,7 @@ const BUTTON =
 const QUIET = 'border border-white/12 bg-white/4 text-slate-200 hover:bg-white/8'
 
 /** The story's body text: a comfortable line length and a steady rhythm. */
-const PROSE = 'max-w-[40rem] text-lg/8 text-slate-300 md:text-[1.1875rem]/9'
+const PROSE = 'max-w-[40rem] text-[1.0625rem]/7.5 text-slate-300 md:text-lg/8'
 
 /** A small label over a section (a story section's kicker, "Credits", "The stack"). */
 const KICKER = 'text-xs font-semibold uppercase tracking-[0.18em]'
@@ -77,6 +77,57 @@ function ProjectLinks({ project, stacked = false }: { project: Project; stacked?
   )
 }
 
+/**
+ * The stack, right under the header (owner, 2026-11-29: "the technical build,
+ * the stack should be at the top"): the pills, then Frontend / Backend / Cloud
+ * cycling through what each part uses (TechStackCycle). From 1024px the panel
+ * is always open; below that it waits behind one button, so on a phone the
+ * story starts a screen sooner.
+ */
+function Stack({ project }: { project: Project }) {
+  const [open, setOpen] = React.useState(false)
+  const panelId = `stack-panel-${project.slug}`
+  return (
+    // As wide as the story column below it on desktop (the sidebar's 15rem and gap left out).
+    <section aria-labelledby="stack" className="mt-8 md:mt-10 lg:max-w-[calc(100%-18.5rem)]">
+      <h2 id="stack" className={`${KICKER} scroll-mt-24 text-slate-400`}>
+        The stack
+      </h2>
+      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+        <ul aria-label={`${project.title} is built with`} className="flex flex-wrap gap-1.5">
+          {project.tags.map((tag) => (
+            <li
+              key={tag}
+              className="rounded-md border border-white/10 bg-white/4 px-2 py-1 font-mono text-xs text-slate-300"
+            >
+              {tag}
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((o) => !o)}
+          className="-ml-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-sky-300 hover:text-sky-200 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-400 lg:hidden"
+        >
+          {open ? 'Hide the build' : 'How it is built'}
+          <FiChevronDown
+            aria-hidden="true"
+            className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </div>
+      <div
+        id={panelId}
+        className={`${open ? 'block' : 'hidden'} mt-4 rounded-2xl border border-white/10 bg-white/3 p-4 sm:p-5 lg:block lg:px-6`}
+      >
+        <TechStackCycle technologies={project.technologies} />
+      </div>
+    </section>
+  )
+}
+
 /** A screenshot where the story mentions it, whole (16:10, like every capture), with its caption. */
 function Figure({
   project,
@@ -92,7 +143,7 @@ function Figure({
   const shot = project.images[image]
   if (!shot) return null
   return (
-    <figure className="mt-8">
+    <figure className="mt-6">
       <div
         className={`relative aspect-16/10 overflow-hidden rounded-2xl border bg-[#07101d] shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)] ${accent.outline}`}
       >
@@ -104,7 +155,7 @@ function Figure({
           className="object-cover object-top"
         />
       </div>
-      <figcaption className="mt-3 text-sm leading-relaxed text-slate-400">{caption}</figcaption>
+      <figcaption className="mt-2 text-sm leading-snug text-slate-400">{caption}</figcaption>
     </figure>
   )
 }
@@ -112,9 +163,9 @@ function Figure({
 /** Dated steps down a line in the project's colour. */
 function Timeline({ steps, accent }: { steps: NonNullable<StorySection['timeline']>; accent: Accent }) {
   return (
-    <ol aria-label="Timeline" className="mt-8 max-w-[40rem] border-l border-white/12">
+    <ol aria-label="Timeline" className="mt-6 max-w-[40rem] border-l border-white/12">
       {steps.map((step, i) => (
-        <li key={i} className="relative pb-5 pl-6 last:pb-0">
+        <li key={i} className="relative pb-4 pl-6 last:pb-0">
           <span
             aria-hidden="true"
             className={`absolute -left-[5px] top-[0.55rem] h-2.5 w-2.5 rounded-full ring-4 ring-darkBlue ${accent.dot}`}
@@ -132,7 +183,7 @@ function Features({ project, accent }: { project: Project; accent: Accent }) {
   return (
     <ul
       aria-label={`What ${project.title} does`}
-      className="mt-8 grid max-w-[40rem] gap-x-6 gap-y-3 sm:grid-cols-2"
+      className="mt-6 grid max-w-[40rem] gap-x-6 gap-y-2.5 sm:grid-cols-2"
     >
       {project.features.map((feature) => (
         <li key={feature} className="flex items-start gap-2.5 text-base font-medium text-slate-200">
@@ -152,7 +203,7 @@ function Features({ project, accent }: { project: Project; accent: Accent }) {
 function Section({ project, section, accent }: { project: Project; section: StorySection; accent: Accent }) {
   return (
     <section aria-labelledby={section.id} className="scroll-mt-24">
-      {section.kicker && <p className={`${KICKER} mb-3 ${accent.subtitle}`}>{section.kicker}</p>}
+      {section.kicker && <p className={`${KICKER} mb-2 ${accent.subtitle}`}>{section.kicker}</p>}
       <h2
         id={section.id}
         className="scroll-mt-24 text-2xl font-bold tracking-tight text-balance text-slate-50 md:text-[2rem]/tight"
@@ -161,13 +212,13 @@ function Section({ project, section, accent }: { project: Project; section: Stor
       </h2>
       {section.quote && (
         <blockquote
-          className="mt-6 max-w-[40rem] border-l-[3px] pl-5 text-xl/8 font-semibold text-slate-100 md:pl-6 md:text-2xl/10"
+          className="mt-4 max-w-[40rem] border-l-[3px] pl-5 text-xl/8 font-semibold text-slate-100 md:pl-6 md:text-2xl/9"
           style={{ borderColor: `rgb(${accent.rgb} / 0.7)` }}
         >
           {section.quote}
         </blockquote>
       )}
-      <div className="mt-5 space-y-5">
+      <div className="mt-4 space-y-4">
         {section.paragraphs.map((p, i) => (
           <p key={i} className={PROSE}>
             {p}
@@ -176,12 +227,12 @@ function Section({ project, section, accent }: { project: Project; section: Stor
       </div>
       {section.features && <Features project={project} accent={accent} />}
       {section.points && (
-        <ul className="mt-6 max-w-[40rem] space-y-3">
+        <ul className="mt-4 max-w-[40rem] space-y-2.5">
           {section.points.map((point) => (
-            <li key={point} className="flex gap-3 text-base/7 text-slate-300 md:text-lg/8">
+            <li key={point} className="flex gap-3 text-base/7 text-slate-300 md:text-lg/7.5">
               <span
                 aria-hidden="true"
-                className={`mt-[0.7rem] h-1.5 w-1.5 shrink-0 rounded-full md:mt-[0.8rem] ${accent.dot}`}
+                className={`mt-[0.7rem] h-1.5 w-1.5 shrink-0 rounded-full md:mt-[0.75rem] ${accent.dot}`}
               />
               <span>{point}</span>
             </li>
@@ -200,17 +251,18 @@ function Section({ project, section, accent }: { project: Project; section: Stor
  * A project's page, in its own shape (owner, 2026-11-26: "I want it to tell a
  * story"; 2026-11-29: not "the same format" for every project): the same
  * breadcrumb as /about, the header with the opening line and the clip of the
- * live app, then the project's own sections with each screenshot where the
- * words mention it, the credits and an invitation, and last the stack. An "on
- * this page" sidebar follows the sections on desktop.
+ * live app, the stack, then the project's own sections with each screenshot
+ * where the words mention it, the invitation and the credits. An "on this
+ * page" sidebar follows the sections on desktop. Spacing tightened on
+ * 2026-11-29 (owner: "a little bit tighter").
  */
 export default function ProjectDetail({ project }: { project: Project }) {
   const accent = accents[project.accent]
   const { story } = project
   const toc = [
+    { id: 'stack', label: 'The stack' },
     ...story.sections.map((s) => ({ id: s.id, label: s.nav ?? s.title })),
     project.credits?.length && { id: 'credits', label: 'Credits' },
-    { id: 'stack', label: 'The stack' },
   ].filter(Boolean) as { id: string; label: string }[]
   const hero = project.clip ?? {
     src: '',
@@ -248,11 +300,11 @@ export default function ProjectDetail({ project }: { project: Project }) {
                 </p>
               </div>
             </div>
-            <p className="mt-6 max-w-[40rem] text-xl/8 text-slate-200 md:text-2xl/10">
+            <p className="mt-5 max-w-[40rem] text-xl/8 text-slate-200 md:text-2xl/9">
               {story.lede}
             </p>
             {/* The links, at every width but the desktop's, where the sidebar has them */}
-            <div className="mt-6 lg:hidden">
+            <div className="mt-5 lg:hidden">
               <ProjectLinks project={project} />
             </div>
           </div>
@@ -271,9 +323,11 @@ export default function ProjectDetail({ project }: { project: Project }) {
           )}
         </header>
 
+        <Stack project={project} />
+
         {/* The story, with the sidebar beside it on desktop */}
-        <div className="mt-16 grid items-start gap-10 md:mt-20 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-14">
-          <article className="min-w-0 space-y-16 md:space-y-20">
+        <div className="mt-12 grid items-start gap-10 md:mt-14 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-14">
+          <article className="min-w-0 space-y-12 md:space-y-14">
             {story.sections.map((section) => (
               <Section key={section.id} project={project} section={section} accent={accent} />
             ))}
@@ -355,27 +409,6 @@ export default function ProjectDetail({ project }: { project: Project }) {
             </div>
           </aside>
         </div>
-
-        {/* The stack: the pills, then Frontend / Backend / Cloud cycling through
-            what each part uses (n8builds.dev's TechStackCycle, kept in sync) */}
-        <section aria-labelledby="stack" className="mt-20 md:mt-24">
-          <h2 id="stack" className={`${KICKER} scroll-mt-24 text-slate-400`}>
-            The stack
-          </h2>
-          <ul aria-label={`${project.title} is built with`} className="mt-4 flex flex-wrap gap-1.5">
-            {project.tags.map((tag) => (
-              <li
-                key={tag}
-                className="rounded-md border border-white/10 bg-white/4 px-2 py-1 font-mono text-xs text-slate-300"
-              >
-                {tag}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-5 rounded-2xl border border-white/10 bg-white/3 p-5 sm:p-8">
-            <TechStackCycle technologies={project.technologies} />
-          </div>
-        </section>
       </div>
     </main>
   )

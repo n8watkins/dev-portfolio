@@ -101,8 +101,8 @@ export const projects: Project[] = [
           id: 'list',
           title: 'Just a list',
           paragraphs: [
-            "In September 2019, Ali Spittel asked developers on Twitter to share their portfolios. That tweet inspired Emma Bostian to start a GitHub repo called developer-portfolios, and thousands of developers have added theirs since. It's a great place to see how other people present their work.",
-            'It is also one long README, sorted A to Z, one link per person. To learn anything about a portfolio, you have to open it.',
+            'In September 2019, Ali Spittel asked developers on Twitter to share their portfolios. That tweet inspired Emma Bostian to start a GitHub repo called developer-portfolios, and thousands of developers have added theirs since.',
+            'It is one long README, sorted A to Z, one link per person. To learn anything about a portfolio, you have to open it.',
           ],
         },
         {
@@ -111,8 +111,7 @@ export const projects: Project[] = [
           quote:
             "I don't just want a list. I want to search it, and know which ones are front end or back end, without digging through GitHub.",
           paragraphs: [
-            "And I wanted to put my portfolio next to everyone else's: see what I'm doing right and wrong, and what they're doing right and wrong.",
-            'So that is what I set out to build, in June 2026: search it, sort it by role, compare mine.',
+            "And I wanted to put my portfolio next to everyone else's: see what I'm doing right and wrong, and what they're doing right and wrong. In June 2026 I started building all three.",
           ],
         },
         {
@@ -121,8 +120,8 @@ export const projects: Project[] = [
           title: 'Two thousand portfolios, without two thousand tabs',
           nav: 'Search it',
           paragraphs: [
-            "A daily job syncs the list from Emma's repo, so the site keeps up as people add themselves. Playwright visits every site and takes a screenshot, so you can see a portfolio before you open it.",
-            'Then search by name, role or domain. Each result opens its own page, with the screenshot, Lighthouse scores and what the checks found.',
+            "A daily job syncs the list from Emma's repo, and Playwright takes a screenshot of every site, so you can see a portfolio before you open it.",
+            'Search by name, role or domain. Each result opens its own page, with the screenshot, Lighthouse scores and what the checks found.',
           ],
           media: { image: 0, caption: 'The home page, with the top ranked right now.' },
         },
@@ -142,9 +141,8 @@ export const projects: Project[] = [
           title: 'Two portfolios, side by side',
           nav: 'Compare mine',
           paragraphs: [
-            "Comparing was the hard part. Nobody votes if every vote means visiting two strangers' websites, so the screenshots do the heavy lifting: a face-off puts two portfolios side by side, you pick the better one in about five seconds, and ELO turns the picks into a leaderboard.",
-            "A leaderboard nobody trusts is worthless, so votes are what I guard hardest. Official votes take a GitHub sign-in, one per person per matchup, and the database enforces it in a single transaction, so two requests can't race past the check.",
-            'A portfolio starts with a rank from checks my own code runs on its site. From there, your votes decide who rises.',
+            "Nobody votes if every vote means visiting two strangers' websites, so the screenshots do the heavy lifting: a face-off puts two portfolios side by side, you pick the better one in about five seconds, and ELO turns the picks into a leaderboard.",
+            "Official votes take a GitHub sign-in, one per person per matchup, enforced by the database in a single transaction so two requests can't race past the check. A portfolio starts with a rank from checks my own code runs on its site; your votes decide who rises.",
           ],
           media: { image: 1, caption: 'A face-off: two portfolios side by side. Pick the better one.' },
         },
@@ -315,7 +313,7 @@ export const projects: Project[] = [
           kicker: 'Also November 2025',
           title: 'Room for other people',
           paragraphs: [
-            'A clone is a solo thing. This was the point where it stopped being one: you can rank your favorite titles and publish the ranking, browse everyone else\'s on a community page, and talk in a forum with threads and polls. Collections can be shared by link.',
+            "This is where it stopped being a clone: you can rank your favorite titles and publish the ranking, browse everyone else's on a community page, and talk in a forum with threads and polls. Collections can be shared by link.",
           ],
         },
         {
@@ -331,7 +329,7 @@ export const projects: Project[] = [
           id: 'try',
           title: 'Try it as a guest',
           paragraphs: [
-            'More than 1,600 commits after that first clone, NetTrailers is live. Describe a mood, browse the rows, save what you find and watch the trailers.',
+            'More than 1,600 commits after that first clone, NetTrailers is live, and you need no account to look around.',
           ],
           features: true,
           media: {
@@ -447,7 +445,7 @@ export const projects: Project[] = [
           title: 'What it does',
           paragraphs: [
             'Ask it something as a guest, five messages a day, no sign-up. Sign in with GitHub or an email link for voice, saved chats, research and memory.',
-            'Tap the mic and talk, and talk over Wren to interrupt it; every spoken turn lands in the same chat as text. Turn on Research and it searches the web, reads the pages and cites only the ones it opened, while you watch the run. Memory keeps short facts on its own and anything you save, shows a "Saved to Memory" line with Undo, and searches by meaning.',
+            'Spoken turns land in the same chat as text. Research cites only the pages it opened, and you can watch the run. Every memory Wren saves shows a “Saved to Memory” line with Undo.',
           ],
           features: true,
           media: {
