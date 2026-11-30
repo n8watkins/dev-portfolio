@@ -205,7 +205,7 @@ export const projects: Project[] = [
     images: [
       {
         src: '/projects/net-trailer/1-app.webp',
-        alt: 'NetTrailers: a featured title with Play and More Info',
+        alt: 'NetTrailers: a featured title with Play and More Info, and the box to describe a mood below it',
       },
       {
         src: '/projects/net-trailer/2-rows.webp',
@@ -288,7 +288,7 @@ export const projects: Project[] = [
             'NetTrailers started out as a Netflix clone. Then I watched AI become part of almost everything I build, and I wanted to see how far I could transform it with AI.',
             'The first pass back was the basics a real app needs: a guest mode so anyone can look around, search that updates as you type, and lists of your own. Then the AI went in.',
           ],
-          media: { image: 0, caption: 'Still the front door: a featured title with Play and More Info.' },
+          media: { image: 0, caption: 'The front door: a featured title with Play and More Info, and the box to describe a mood.' },
         },
         {
           id: 'mood',
