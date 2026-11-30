@@ -75,8 +75,23 @@ const overlaps = (box: Box, l: number, t: number, r: number, b: number, pad: num
  * the pointer. Only opacity and transform change, once per scroll frame or
  * hop. Wanderers rest while the tab is hidden. Reduced motion: the resting
  * cells hold still, softly lit, and nothing wanders.
+ *
+ * The project pages use it too (owner, 2026-11-29: "a little bit more that's
+ * happening throughout the background"), with `tint` set to the project's
+ * colour (an "r g b" triplet) for every cell, and `strength` to scale every
+ * cell's light (a saturated red reads much stronger than the About page's sky).
  */
-export default function AboutGrid({ layout, reduce }: { layout: StoryLayout; reduce: boolean }) {
+export default function AboutGrid({
+  layout,
+  reduce,
+  tint,
+  strength = 1,
+}: {
+  layout: StoryLayout
+  reduce: boolean
+  tint?: string
+  strength?: number
+}) {
   const { scrollY } = useScroll()
   const resting = useRef<(HTMLDivElement | null)[]>([])
   const wanderers = useRef<(HTMLDivElement | null)[]>([])
@@ -108,7 +123,7 @@ export default function AboutGrid({ layout, reduce }: { layout: StoryLayout; red
     return out
   }, [cols, rows, originX, layout])
 
-  const tintAt = (y: number) => `rgb(${TINT[partAt(layout, y * CELL + CELL / 2)]})`
+  const tintAt = (y: number) => `rgb(${tint ?? TINT[partAt(layout, y * CELL + CELL / 2)]})`
 
   const rest = useMemo(() => {
     const rand = random(19)
@@ -123,10 +138,10 @@ export default function AboutGrid({ layout, reduce }: { layout: StoryLayout; red
           if (taken.has(key({ x: spot.x + dx, y: spot.y + dy }))) clear = false
       if (!clear) continue
       taken.add(key(spot))
-      out.push({ ...spot, peak: 0.1 + rand() * 0.1 })
+      out.push({ ...spot, peak: (0.1 + rand() * 0.1) * strength })
     }
     return out
-  }, [free])
+  }, [free, strength])
 
   // The resting cells: lit in a band around the reading line.
   const paint = (scroll: number) => {
@@ -194,7 +209,7 @@ export default function AboutGrid({ layout, reduce }: { layout: StoryLayout; red
       // The jump lands while it is invisible; the fade starts on the next frame.
       requestAnimationFrame(() => {
         const fadeIn = between(FADE)
-        fade(node, 0.16 + Math.random() * 0.16, fadeIn)
+        fade(node, (0.16 + Math.random() * 0.16) * strength, fadeIn)
         later(() => vanish(i), fadeIn + between(HOLD))
       })
     }
@@ -223,7 +238,7 @@ export default function AboutGrid({ layout, reduce }: { layout: StoryLayout; red
     }
     // tintAt reads layout, which is a dependency already.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduce, count, free, rest, layout, scrollY])
+  }, [reduce, count, free, rest, layout, scrollY, tint, strength])
 
   const cellStyle = { width: CELL - 1, height: CELL - 1, opacity: 0 } as const
   return (
