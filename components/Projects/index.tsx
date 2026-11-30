@@ -13,7 +13,7 @@ import SectionHeading from '@/components/ui/SectionHeading'
 import Reveal from '@/components/ui/Reveal'
 
 const BLURB =
-  'AI is changing what software can do and how it gets made. Each project here puts AI to work: a leaderboard that Gemini helps rank, a recommender that learns your taste, and Wren, an assistant that researches and remembers.'
+  'AI is changing what software can do and how it gets made. Each project here puts AI to work: a leaderboard that Gemini helps rank and a recommender that learns your taste.'
 
 /**
  * The home page's projects, first after the hero (owner, 2026-11-08): each

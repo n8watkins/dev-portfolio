@@ -77,10 +77,8 @@ export interface Project {
   clip?: { src: string; poster: string; alt: string }
   /** The app's own icon, shown left of its name. */
   icon: string
-  /** An animated mark shown in place of the icon (Wren's bird, components/Projects/WrenMark.tsx). */
-  mark?: 'wren'
   /** The app's brand colour: its row's glow, outline, checks and main button (lib/accents.ts). */
-  accent: 'wren' | 'net-trailer' | 'portfolio-rank'
+  accent: 'net-trailer' | 'portfolio-rank'
   /** A few pills for the tech, shown on the project's page. */
   tags: string[]
   /** What it actually does, shown on its page as checks in its colour (from each app's own Key Features). */

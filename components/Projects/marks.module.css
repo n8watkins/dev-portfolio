@@ -62,7 +62,7 @@
 }
 /* Per mark: how much of the accent's chroma the fill keeps (--chroma) and a
    lift on its lightness (--lift). NetTrailers' red keeps all its chroma and
-   more light, so it reads red, not wine; Wren is a notch stronger. */
+   more light, so it reads red, not wine. */
 /* Gold only reads as gold with some light in it (dark, it turns brown). */
 .rank {
   --chroma: 0.85;
@@ -73,11 +73,6 @@
   --chroma: 1;
   --lift: 1.12;
   --edge-k: 1;
-}
-.wren {
-  --chroma: 0.85;
-  --lift: 1.12;
-  --edge-k: 1.15;
 }
 
 /* A mark: only where there is room beside the card. Hidden until it has been
@@ -128,14 +123,10 @@
 .cell[data-k='d'] {
   --t: 0.6;
 }
-/* The beak (ember) and the playhead: brighter squares. */
-.cell[data-k='B'],
+/* The playhead: a brighter square. */
 .cell[data-k='H'] {
   background: oklch(from rgb(var(--a)) calc(l * 0.78) c h / var(--hi));
   box-shadow: inset 0 0 0 1px rgb(var(--a) / min(1, calc(var(--hi) * 1.3)));
-}
-.cell[data-k='B'] {
-  --a: 255 125 77;
 }
 /* The playhead is the accent at full light (NetTrailers' own #e50914). */
 .cell[data-k='H'] {
@@ -189,55 +180,14 @@
     0 100%
   );
 }
-/* A seed and a note the bird sings: only a small square in their cell, so
-   they read apart from the bird. The seed is warm grain, low in its cell like
-   something on the ground; the note is the eye's cream, in the middle. */
-.cell[data-k='S'],
-.cell[data-k='N'] {
-  background: none;
-  box-shadow: none;
-}
-.cell[data-k='S']::after {
-  content: '';
-  position: absolute;
-  left: 16px;
-  top: 24px;
-  width: 19px;
-  height: 19px;
-  background: rgb(232 190 110 / min(1, calc(var(--hi) * 1.15)));
-  box-shadow: 0 0 0 1px rgb(255 214 140 / 0.5);
-}
-/* The bird's eye: a small bright square in the middle of its cell. It closes
-   (flips shut on the same axis) to blink. */
-.cell[data-k='N']::after,
-.cell[data-k='o']::after {
-  content: '';
-  position: absolute;
-  left: 18px;
-  top: 18px;
-  width: 15px;
-  height: 15px;
-  background: rgb(255 236 214 / min(1, calc(var(--hi) * 1.1)));
-  transition: transform 70ms ease-in-out;
-}
-.cell[data-blink]::after {
-  transform: scaleY(0.12);
-}
-
 /* The easter eggs' pointer areas (PixelMark): the mark's own box answers a
-   hover; the open grid around the bird (its yard) takes a click to drop a
-   seed. Invisible; the mark itself lets the pointer through everywhere else. */
+   hover. Invisible; the mark itself lets the pointer through everywhere else. */
 .zone {
   position: absolute;
 }
 .core {
   inset: 0;
   pointer-events: auto;
-}
-.yard {
-  pointer-events: auto;
-  cursor: cell;
-  user-select: none;
 }
 
 /* Reduced motion: complete and still, and no easter eggs. */

@@ -17,13 +17,6 @@ const IDLE = [4000, 8000] as const
 const BREATH = 2400
 let lockedUntil = 0
 
-// The bird's yard: how many cells it may walk either way from home, how many
-// rows above it a seed may be dropped from, and how many seeds may wait.
-const PAD = 5
-const SKY = 2
-const MAX_SEEDS = 4
-// Every this many seeds it is given, it puffs up and sings.
-const REWARD_EVERY = 3
 // A hover easter egg does not play again for this long after the last one.
 const HOVER_REST = 1200
 
@@ -34,11 +27,8 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 type Slot = { i: number; j: number; el: HTMLElement | null; ch: string }
 /** A pose placed on the mark's cells: `rows` with its top left at cell (x, y). */
 type Bitmap = { rows: readonly string[]; x: number; y: number }
-type Seed = { i: number; el: HTMLElement; landed: boolean; auto: boolean }
 
 const bm = (rows: readonly string[], x = 0, y = 0): Bitmap => ({ rows, x, y })
-/** A pose facing the other way. */
-const turned = (rows: readonly string[]) => rows.map((r) => [...r].reverse().join(''))
 
 /** Every cell (as "i,j") a mark may ever light, so a change of pose only flips existing cells. */
 function cellsOf(kind: MarkKind): string[] {
@@ -50,13 +40,7 @@ function cellsOf(kind: MarkKind): string[] {
       })
     )
   if (kind === 'rank') add(rankPose([7, 7, 7]))
-  else if (kind === 'play') add(eqPose([7, 7, 7, 7, 7, 7]))
-  else
-    // The bird, in every pose, facing either way, anywhere in its yard, and
-    // a row up for a hop.
-    for (const rows of Object.values(POSES.wren))
-      for (const face of [rows, turned(rows)])
-        for (let dx = -PAD; dx <= PAD; dx++) for (const dy of [0, -1]) add(face, dx, dy)
+  else add(eqPose([7, 7, 7, 7, 7, 7]))
   return [...keys]
 }
 
@@ -67,17 +51,14 @@ function cellsOf(kind: MarkKind): string[] {
  * It is snapped onto the grid: centred in the space beside the card and on the
  * card's middle, then moved to the nearest cell. Its cells flip in like a
  * split-flap board when it comes into view and flip out when it leaves, every
- * time. While on screen it does one small thing now and then (the bird
- * blinks, pecks, flicks its tail or finds a seed; the play button pauses or
- * runs a playhead; the podium reshuffles), each made of the same flips.
+ * time. While on screen it does one small thing now and then (the play
+ * button pauses or runs a playhead; the podium reshuffles), each made of the
+ * same flips.
  *
  * Easter eggs (owner, 2026-11-25), in the same flips and never following the
  * pointer around the page: hovering a mark (or tapping it) plays its own
  * surprise: the podium races and the winner is crowned; the play button
- * presses in and plays an equaliser; the bird turns to the pointer, hops and
- * sings. Clicking or tapping the open grid around the bird drops a seed that
- * falls to the ground; the bird walks over and eats it (at most four wait at
- * once), and every third seed it puffs up and sings.
+ * presses in and plays an equaliser.
  *
  * The marks stay decorative: hidden from screen readers, nothing focusable,
  * and their pointer areas never cover a card. Reduced motion shows them still
@@ -88,29 +69,22 @@ export default function PixelMark({
   kind,
   rgb,
   side,
-  mirror = false,
   cardRef,
 }: {
   kind: MarkKind
   rgb: string
   side: 'left' | 'right'
-  /** Draw it facing the other way (the bird looks toward its card). */
-  mirror?: boolean
   cardRef: React.RefObject<HTMLElement | null>
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const layerRef = useRef<HTMLDivElement>(null)
-  const yardRef = useRef<HTMLDivElement>(null)
-  // How far the bird may walk from home (in cells), set where it is placed.
-  const reach = useRef({ lo: 0, hi: 0 })
   // The pointer handlers, set by the life effect.
-  const on = useRef<{ hover: (x: number) => void; unhover: () => void; drop: (x: number, y: number) => void }>(null)
+  const on = useRef<{ hover: () => void; unhover: () => void }>(null)
   const poses: Record<string, string[]> = POSES[kind]
   const base = poses.base
   const h = base.length
   const w = base[0].length
   const keys = useMemo(() => cellsOf(kind), [kind])
-  const homeRows = kind === 'wren' && mirror ? turned(base) : base
   const slots = useRef<Slot[]>([])
 
   // Snap onto the grid, and again whenever the row changes size.
@@ -142,24 +116,6 @@ export default function PixelMark({
       el.style.left = `${left + 1}px`
       el.style.top = `${top + 1}px`
       el.setAttribute('data-ready', '')
-
-      // The bird's yard: the open grid it can walk, never nearer the card
-      // than half a cell nor nearer the screen's edge than most of one.
-      const yard = yardRef.current
-      if (yard) {
-        const screen = document.documentElement.clientWidth - r.left
-        const [a, b] =
-          side === 'right'
-            ? [cardRight + CELL / 2, screen - CELL * 0.75]
-            : [-r.left + CELL * 0.75, cardLeft - CELL / 2]
-        const lo = Math.min(0, Math.max(-PAD, Math.ceil((a - left - 1) / CELL)))
-        const hi = Math.max(0, Math.min(PAD, Math.floor((b - left - 1) / CELL) - w))
-        reach.current = { lo, hi }
-        yard.style.left = `${lo * CELL}px`
-        yard.style.top = `${-SKY * CELL}px`
-        yard.style.width = `${(hi - lo + w) * CELL}px`
-        yard.style.height = `${(h + SKY) * CELL}px`
-      }
     }
     place()
     const resized = new ResizeObserver(place)
@@ -219,7 +175,7 @@ export default function PixelMark({
     }
     /**
      * Flip to a pose; `delay` orders the wave, and `lag` holds back the cells
-     * going dark so a moving part (the bird's head) is never missing for a
+     * going dark so a moving part is never missing for a
      * moment. Returns when it is done.
      */
     const pose = (
@@ -241,7 +197,7 @@ export default function PixelMark({
       return end
     }
 
-    // Sprites: cells drawn on their own, off any pose (seeds, notes, the
+    // Sprites: cells drawn on their own, off any pose (the
     // crown), in a layer under the mark's cells.
     const sprites = new Set<HTMLElement>()
     const sprite = (k: string, i: number, j: number, ms = 160, delay = 0) => {
@@ -271,25 +227,10 @@ export default function PixelMark({
       }, delay + ms + 40)
     }
 
-    // The bird: how far it has walked from home, and which way it faces
-    // (1 right, -1 left). At home it faces its card.
-    const home = mirror ? -1 : 1
-    const bird = { dx: 0, face: home }
-    const birdPose = (rows: readonly string[], dy = 0) =>
-      bm(bird.face > 0 ? rows : turned(rows), bird.dx, dy)
-    const shape = (rows: readonly string[]) => (kind === 'wren' ? birdPose(rows) : bm(rows))
-    const beak = () => (bird.face > 0 ? bird.dx + w - 1 : bird.dx)
-    const ground = h - 1
+    const shape = (rows: readonly string[]) => bm(rows)
 
-    // The waves: the podium from the floor, the others the way they face.
-    const along = (s: Slot) =>
-      ORDER[kind] === 'up'
-        ? h - 1 - s.j
-        : kind === 'wren'
-          ? bird.face > 0
-            ? s.i - bird.dx
-            : bird.dx + w - 1 - s.i
-          : s.i
+    // The waves: the podium from the floor, the play button left to right.
+    const along = (s: Slot) => (ORDER[kind] === 'up' ? h - 1 - s.j : s.i)
     const span = ORDER[kind] === 'up' ? h : w
     const wave = (total: number) => (s: Slot) =>
       (clamp(along(s), 0, span - 1) / Math.max(1, span - 1)) * total + Math.random() * 60
@@ -307,11 +248,8 @@ export default function PixelMark({
     let epoch = 0 // bumped on every in and out, so a cut-short action stops
     let holding = false // this mark holds the shared lock
     let rank: [number, number, number] = [...RANK_BASE]
-    const seeds: Seed[] = []
-    let fed = 0
-    let hovered: number | null = null // a hover waiting to play, at this x
+    let hovered = false // a hover waiting to play
     let hoverAt = 0 // no hover egg before this time
-    let homing = false
 
     const hold = () => {
       holding = true
@@ -334,115 +272,6 @@ export default function PixelMark({
         done?.()
         next()
       })
-    }
-
-    // ---- The bird's moves ----
-    const turn = async (face: number) => {
-      bird.face = face
-      const mid = bird.dx + (w - 1) / 2
-      const ms = pose(birdPose(base), (s) => Math.abs(s.i - mid) * 45, 130, 40)
-      await sleep(ms + 60)
-    }
-    const step = async (d: number) => {
-      bird.dx += d
-      pose(birdPose(base), () => 0, 100, 40)
-      await sleep(200)
-    }
-    const hop = async () => {
-      pose(birdPose(base, -1), () => 0, 90, 30)
-      await sleep(170)
-      pose(birdPose(base), () => 0, 90, 30)
-      await sleep(190)
-    }
-    /** A few notes rise from the open beak, one a cell, and fade. */
-    const sing = async (notes: number, rows: readonly string[] = POSES.wren.chirp) => {
-      pose(birdPose(rows), () => 0, 90, 30)
-      for (let n = 0; n < notes; n++)
-        later(() => {
-          const i = beak()
-          const c = sprite('N', i, -1, 110)
-          // They drift back over the bird, away from the card.
-          later(() => move(c, i - bird.face * (n % 2), -2), 260)
-          later(() => move(c, i - bird.face, -3), 520)
-          later(() => unsprite(c, 160), 700)
-        }, n * 240)
-      await sleep(notes * 240 + 260)
-      pose(birdPose(base), () => 0, 100, 30)
-      await sleep(320)
-    }
-    /** Where to stand to eat a seed in column `i`: beak over it, the shortest walk. */
-    const plan = (i: number) => {
-      const { lo, hi } = reach.current
-      const options = [
-        { face: 1, dx: i - (w - 1) },
-        { face: -1, dx: i },
-      ].filter((o) => o.dx >= lo && o.dx <= hi)
-      if (!options.length) {
-        const face = i > bird.dx + (w - 1) / 2 ? 1 : -1
-        return { face, dx: clamp(face > 0 ? i - (w - 1) : i, lo, hi) }
-      }
-      const cost = (o: { face: number; dx: number }) =>
-        Math.abs(o.dx - bird.dx) + (o.face === bird.face ? 0 : 1.5)
-      return options.sort((a, b) => cost(a) - cost(b))[0]
-    }
-    const eat = async (seed: Seed) => {
-      const to = plan(seed.i)
-      if (to.face !== bird.face) await turn(to.face)
-      while (bird.dx !== to.dx) await step(Math.sign(to.dx - bird.dx))
-      pose(birdPose(poses.peck1), () => 0, 110, 50)
-      await sleep(180)
-      pose(birdPose(poses.peck2), () => 0, 110, 50)
-      await sleep(120)
-      // Gone, under the beak.
-      unsprite(seed.el, 90)
-      seeds.splice(seeds.indexOf(seed), 1)
-      await sleep(160)
-      pose(birdPose(poses.peck1), () => 0, 110, 50)
-      await sleep(180)
-      pose(birdPose(base), () => 0, 120, 50)
-      await sleep(260)
-      if (!seed.auto && ++fed % REWARD_EVERY === 0) {
-        // Pleased: it puffs up, hops and sings.
-        pose(birdPose(poses.puff), wave(200), 150, 40)
-        await sleep(650)
-        pose(birdPose(base), () => 0, 130, 40)
-        await sleep(200)
-        await hop()
-        await sing(4)
-      }
-    }
-    const goHome = async () => {
-      if (bird.dx !== 0) {
-        const d = Math.sign(-bird.dx)
-        if (bird.face !== d) await turn(d)
-        while (bird.dx !== 0) await step(d)
-      }
-      if (bird.face !== home) await turn(home)
-    }
-    const away = () => bird.dx !== 0 || bird.face !== home
-
-    /** Drops a seed at this point of the screen; it falls to the ground. */
-    const drop = (x: number, y: number) => {
-      if (!ready || seeds.length >= MAX_SEEDS) return
-      const box = el.getBoundingClientRect()
-      const i = Math.floor((x - box.left) / CELL)
-      const j = clamp(Math.floor((y - box.top) / CELL), -SKY, ground)
-      const { lo, hi } = reach.current
-      if (i < lo || i > hi + w - 1 || seeds.some((s) => s.i === i)) return
-      const seed: Seed = { i, el: sprite('S', i, j, 110), landed: false, auto: false }
-      seeds.push(seed)
-      // A cell at a time, quicker as it falls.
-      let t = 0
-      let gap = 120
-      for (let r = j + 1; r <= ground; r++) {
-        t += gap
-        gap = Math.max(60, gap * 0.8)
-        later(() => move(seed.el, i, r), t)
-      }
-      later(() => {
-        seed.landed = true
-        next()
-      }, t + 80)
     }
 
     // ---- Easter eggs on hover ----
@@ -499,89 +328,22 @@ export default function PixelMark({
       ms = pose(bm(base), wave(260), 200)
       await sleep(ms)
     }
-    /** The bird turns to the pointer, hops twice and sings. */
-    const greet = async (x: number) => {
-      const box = el.getBoundingClientRect()
-      const face = x < box.left + (bird.dx + w / 2) * CELL ? -1 : 1
-      if (face !== bird.face) await turn(face)
-      await hop()
-      await hop()
-      await sing(3)
-    }
-
-    /** What to do next, once nothing is playing: seeds first, then a hover, then home. */
+    /** What to do next, once nothing is playing: a hover waiting its turn. */
     const next = () => {
       if (!ready || busy) return
-      const seed = seeds.find((s) => s.landed)
-      if (seed) return run(() => eat(seed), 600)
-      if (hovered !== null) {
-        const x = hovered
-        hovered = null
+      if (hovered) {
+        hovered = false
         if (performance.now() >= hoverAt)
           return run(
-            () => (kind === 'rank' ? race() : kind === 'play' ? play() : greet(x)),
+            () => (kind === 'rank' ? race() : play()),
             900,
             () => (hoverAt = performance.now() + HOVER_REST)
           )
-      }
-      if (kind === 'wren' && away() && !seeds.length && !homing) {
-        homing = true
-        later(() => {
-          homing = false
-          if (ready && !busy && !seeds.length && away()) run(goHome, 900)
-        }, 2600)
       }
     }
 
     // One idle action.
     const act = async () => {
-      if (kind === 'wren') {
-        const r = Math.random()
-        if (r < 0.2) {
-          // Finds a seed by itself on the open ground nearby, and eats it.
-          const { lo, hi } = reach.current
-          const free: number[] = []
-          for (let i = lo; i <= hi + w - 1; i++)
-            if ((i < bird.dx || i > bird.dx + w - 1) && !seeds.some((s) => s.i === i)) free.push(i)
-          if (free.length) {
-            free.sort((a, b) => Math.abs(a - beak()) - Math.abs(b - beak()))
-            const i = free[Math.floor(Math.random() * Math.min(3, free.length))]
-            const seed: Seed = { i, el: sprite('S', i, ground, 220), landed: true, auto: true }
-            seeds.push(seed)
-            await sleep(700)
-            return eat(seed)
-          }
-        }
-        if (r < 0.6) {
-          // Blink, sometimes twice.
-          const eye = cells.find((s) => s.ch === 'o')?.el
-          if (!eye) return
-          const blink = (t: number) => {
-            later(() => eye.setAttribute('data-blink', ''), t)
-            later(() => eye.removeAttribute('data-blink'), t + 150)
-          }
-          blink(0)
-          if (chance(0.35)) blink(330)
-          return sleep(650)
-        }
-        if (r < 0.87) {
-          // Peck: the head goes down to the ground and comes back, once or twice.
-          const peck = (t: number) => {
-            later(() => pose(birdPose(poses.peck1), () => 0, 120, 60), t)
-            later(() => pose(birdPose(poses.peck2), () => 0, 120, 60), t + 190)
-            later(() => pose(birdPose(poses.peck1), () => 0, 120, 60), t + 450)
-            later(() => pose(birdPose(base), () => 0, 120, 60), t + 640)
-          }
-          peck(0)
-          const twice = chance(0.45)
-          if (twice) peck(950)
-          return sleep(twice ? 1800 : 850)
-        }
-        // Tail flick.
-        later(() => pose(birdPose(poses.flick), () => 0, 130, 60), 0)
-        later(() => pose(birdPose(base), () => 0, 150, 60), 340)
-        return sleep(650)
-      }
       if (kind === 'play') {
         if (chance(0.6)) {
           // Pause for a moment, then play again.
@@ -650,11 +412,7 @@ export default function PixelMark({
       clear()
       sprites.forEach((c) => c.remove())
       sprites.clear()
-      seeds.length = 0
-      homing = false
-      hovered = null
-      bird.dx = 0
-      bird.face = home
+      hovered = false
       const ms = pose(kind === 'rank' ? bm(rankPose(rank)) : shape(base), wave(IN_WAVE), IN_FLIP)
       later(() => {
         ready = true
@@ -672,25 +430,21 @@ export default function PixelMark({
       release(0)
       clearTimeout(idle)
       clear()
-      // Mid-action cells may be lit in another colour: they flip out too.
-      for (const s of cells) s.el?.removeAttribute('data-blink')
       sprites.forEach((c) => unsprite(c, OUT_FLIP))
-      seeds.length = 0
       pose(bm(Array(h).fill('.'.repeat(w))), wave(OUT_WAVE), OUT_FLIP)
-      // The bird may be out in its yard: every cell flips out.
+      // Mid-action cells may be lit in another colour: every cell flips out.
       for (const s of cells) flip(s, '.', Math.random() * OUT_WAVE, OUT_FLIP)
     }
 
     on.current = {
-      hover: (x) => {
+      hover: () => {
         if (!ready) return
-        hovered = x
+        hovered = true
         next()
       },
       unhover: () => {
-        hovered = null
+        hovered = false
       },
-      drop,
     }
 
     // In once most of it is on screen, out once nearly all of it has gone:
@@ -724,12 +478,11 @@ export default function PixelMark({
       className={`${styles.mark} ${styles[kind]}`}
       style={{ '--a': rgb, width: w * CELL, height: h * CELL } as React.CSSProperties}
     >
-      {/* Seeds, notes and the crown: under the mark's own cells, so a seed
-          falls behind the bird and is eaten under its beak. */}
+      {/* The crown: under the mark's own cells. */}
       <div ref={layerRef} className="contents" />
       {keys.map((key, n) => {
         const [i, j] = key.split(',').map(Number)
-        const ch = homeRows[j]?.[i] ?? '.'
+        const ch = base[j]?.[i] ?? '.'
         return (
           <i
             key={key}
@@ -742,16 +495,6 @@ export default function PixelMark({
           />
         )
       })}
-      {kind === 'wren' && (
-        // The open grid around the bird: a click or a tap drops a seed.
-        <div
-          ref={yardRef}
-          className={`${styles.zone} ${styles.yard}`}
-          data-grid-avoid=""
-          data-yard=""
-          onClick={(e) => on.current?.drop(e.clientX, e.clientY)}
-        />
-      )}
       {kind === 'rank' && (
         // Room for the crown: the grid's own lit cells keep off it.
         <span
@@ -766,7 +509,7 @@ export default function PixelMark({
       <div
         className={`${styles.zone} ${styles.core}`}
         data-core=""
-        onPointerEnter={(e) => on.current?.hover(e.clientX)}
+        onPointerEnter={() => on.current?.hover()}
         onPointerLeave={(e) => e.pointerType !== 'touch' && on.current?.unhover()}
       />
 
