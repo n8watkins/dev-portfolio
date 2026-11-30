@@ -212,8 +212,8 @@ export const projects: Project[] = [
         alt: 'NetTrailers: Trending and Top Rated rows from TMDB',
       },
       {
-        src: '/projects/net-trailer/3-intro.webp',
-        alt: "NetTrailers' welcome: quick start, browse features or watch a demo",
+        src: '/projects/net-trailer/3-guest.webp',
+        alt: 'NetTrailers as a guest: the Comedy Movies page, a grid of posters with ratings and no account needed',
       },
     ],
     icon: '/projects/icons/net-trailer.png',
@@ -326,7 +326,7 @@ export const projects: Project[] = [
           features: true,
           media: {
             image: 2,
-            caption: 'The welcome: start quickly, look around the features, or watch a demo.',
+            caption: 'Browsing as a guest: every genre opens to a grid of posters, no account needed.',
           },
         },
       ],
