@@ -126,7 +126,9 @@ test('every project page tells its story in its own sections, with its screensho
   const all = Object.values(headings).flat()
   expect(all.filter((h, i) => all.indexOf(h) !== i)).toEqual([])
   // Portfolio Rank's story starts with Emma Bostian's list, credited by link, and
-  // the owner's own words; NetTrailers starts as a Netflix clone, in January 2023.
+  // the owner's own words; NetTrailers goes from a Netflix clone to AI first, told
+  // by what changed, not by dates (owner, 2026-11-29), and leaves the moves between
+  // databases and hosts to the stack panel.
   await page.goto('/projects/portfolio-rank')
   await expect(page.locator('section[aria-labelledby="list"]')).toContainText('Emma Bostian')
   await expect(page.locator('main article blockquote')).toContainText('front end or back end')
@@ -135,15 +137,52 @@ test('every project page tells its story in its own sections, with its screensho
   ).toHaveAttribute('href', 'https://github.com/emmabostian/developer-portfolios')
   await expect(page.getByRole('list', { name: 'Timeline' }).getByRole('listitem')).not.toHaveCount(0)
   await page.goto('/projects/net-trailers')
-  await expect(page.locator('section[aria-labelledby="clone"]')).toContainText('January 2023')
   await expect(page.locator('section[aria-labelledby="clone"] h2')).toHaveText(/Netflix clone/)
+  await expect(page.locator('section[aria-labelledby="mood"] h2')).toHaveText(/mood/)
+  const story = page.locator('main article')
+  await expect(story).not.toContainText(/\b(19|20)\d\d\b/)
+  await expect(story).not.toContainText(/Turso|Vercel|Firebase/)
+  await expect(page.locator('main header')).not.toContainText(/\b(19|20)\d\d\b/)
 })
 
-test('a project page lists its sections beside the story on desktop', async ({ page, isMobile }) => {
+/**
+ * Owner, 2026-11-29: "I want the left sidebar to have this little table of
+ * contents and I want it to be there while we're scrolling." It sits left of
+ * the story, stays in view to the very bottom (main used to be a scroll
+ * container, so `sticky` never stuck), and marks the section being read.
+ */
+test('a project page lists its sections on the left, following the whole scroll', async ({ page, isMobile }) => {
   test.skip(isMobile, 'The sidebar is desktop only')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/projects/portfolio-rank')
+  await page.goto('/projects/net-trailers')
   const toc = page.getByRole('navigation', { name: 'On this page' })
+  const story = page.locator('main article')
+  expect((await toc.boundingBox())!.x).toBeLessThan((await story.boundingBox())!.x)
+  // From the stack to the story's last line (then it leaves with the story, before the footer).
+  const [from, to] = await page.evaluate(() => {
+    const top = document.getElementById('stack')!.getBoundingClientRect().top + window.scrollY
+    const bottom = document.querySelector('main article')!.getBoundingClientRect().bottom + window.scrollY
+    return [top - 120, bottom - window.innerHeight]
+  })
+  for (const at of [0, 0.35, 0.7, 1]) {
+    await page.evaluate((y) => window.scrollTo(0, y), Math.round(from + (to - from) * at))
+    // In view, under the floating nav, wherever the page is.
+    await expect.poll(async () => (await toc.boundingBox())!.y, `at ${at}`).toBeGreaterThanOrEqual(64)
+    const box = (await toc.boundingBox())!
+    expect(box.y + box.height, `at ${at}`).toBeLessThanOrEqual(900)
+    if (at > 0) await expect(toc.locator('[aria-current="location"]'), `at ${at}`).toHaveCount(1)
+  }
+  // At the story's end, its last section is the one marked.
+  await expect(toc.locator('[aria-current="location"]')).toHaveText('Try it as a guest')
+  // Live demo and Source stay in reach beside the story.
+  const sidebar = page.locator('aside')
+  await expect(sidebar.getByRole('link', { name: 'Try the NetTrailers live demo (new tab)' })).toBeInViewport()
+  await expect(sidebar.getByRole('link', { name: 'View NetTrailers source on GitHub (new tab)' })).toBeInViewport()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(toc.locator('[aria-current="location"]')).toHaveCount(0)
+
+  await page.goto('/projects/portfolio-rank')
   // The stack leads, right under the header (owner, 2026-11-29).
   await expect(toc.getByRole('link')).toHaveText([
     'The stack',
@@ -642,5 +681,159 @@ test.describe('pixel marks', () => {
       expect(await seedsIn(page)).toBeGreaterThanOrEqual(1)
       await expect.poll(() => seedsIn(page), { timeout: 20000 }).toBe(0)
     })
+  })
+})
+
+/**
+ * The project pages' second round (owner, 2026-11-29): screenshots beside the
+ * words on desktop, a moving grid behind the page, and an entrance.
+ */
+test.describe('a project page in motion', () => {
+  const SLUGS = ['portfolio-rank', 'net-trailers', 'wren'] as const
+
+  /** Settled: opacity 1 and no transform, on the node and every ancestor up to main. */
+  const settled = (el: Element) => {
+    for (let at: Element | null = el; at && at.tagName !== 'MAIN'; at = at.parentElement) {
+      const s = getComputedStyle(at)
+      const still = s.transform === 'none' || s.transform === 'matrix(1, 0, 0, 1, 0, 0)'
+      if (!still || s.opacity !== '1') return false
+    }
+    return true
+  }
+
+  test('screenshots sit beside the words on desktop, on alternate sides, and under them on a phone', async ({
+    page,
+    isMobile,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const widths = isMobile ? [page.viewportSize()!.width] : [1440, 1024]
+    for (const width of widths) {
+      if (!isMobile) await page.setViewportSize({ width, height: 900 })
+      for (const slug of SLUGS) {
+        await page.goto(`/projects/${slug}`)
+        const pairs = await page.locator('main article section:has(> figure)').evaluateAll((sections) =>
+          sections.map((s) => {
+            const words = s.querySelector(':scope > [data-words]')!.getBoundingClientRect()
+            const shot = s.querySelector(':scope > figure')!.getBoundingClientRect()
+            return { words: { l: words.left, t: words.top, b: words.bottom }, shot: { l: shot.left, t: shot.top, b: shot.bottom } }
+          })
+        )
+        expect(pairs.length, slug).toBeGreaterThan(0)
+        pairs.forEach(({ words, shot }, i) => {
+          const where = `${slug} at ${width}, screenshot ${i + 1}`
+          if (width >= 1280) {
+            // Side by side: they share a row, the first screenshot on the right, then the left.
+            expect(shot.t < words.b && shot.b > words.t, where).toBe(true)
+            expect(shot.l > words.l, where).toBe(i % 2 === 0)
+          } else {
+            // Stacked: the screenshot follows its words.
+            expect(shot.t, where).toBeGreaterThanOrEqual(words.b)
+          }
+        })
+      }
+    }
+  })
+
+  test('the story rises in as it scrolls into view', async ({ page }) => {
+    await page.goto('/projects/net-trailers')
+    const last = page.locator('main [data-rise]').last()
+    // Below the fold it waits hidden and lowered, once the page runs.
+    await expect.poll(() => last.evaluate((el) => getComputedStyle(el).opacity)).toBe('0')
+    await last.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await expect.poll(() => last.evaluate(settled)).toBe(true)
+    // Whatever was on screen when the page opened never hid: the header and the stack settle by themselves.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    for (const node of [page.locator('main header > div').first(), page.locator('section[aria-labelledby="stack"]')])
+      await expect.poll(() => node.evaluate(settled)).toBe(true)
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('the whole story is there, nothing waiting hidden', async ({ page }) => {
+      await page.goto('/projects/net-trailers')
+      // The header's CSS entrance plays without JavaScript and ends fully shown;
+      // the story's rise needs JavaScript to hide anything, so it never does.
+      const notShown = () =>
+        page
+          .locator('main [data-rise], main header > div, section[aria-labelledby="stack"]')
+          .evaluateAll((els) => els.filter((el) => getComputedStyle(el).opacity !== '1').length)
+      await expect.poll(notShown).toBe(0)
+      expect(await page.locator('main [data-rise]').count()).toBeGreaterThan(4)
+    })
+  })
+
+  /** Every line box of text in main's content, as plain rects. */
+  const textRects = () => {
+    const main = document.querySelector('main')!
+    const rects: { what: string; l: number; t: number; r: number; b: number }[] = []
+    const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT)
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!n.textContent?.trim() || n.parentElement?.closest('[aria-hidden="true"]')) continue
+      const range = document.createRange()
+      range.selectNodeContents(n)
+      for (const r of range.getClientRects())
+        if (r.width && r.height) rects.push({ what: n.textContent.trim().slice(0, 30), l: r.left, t: r.top, r: r.right, b: r.bottom })
+    }
+    return rects
+  }
+  const litCells = () =>
+    [...document.querySelectorAll<HTMLElement>('main [data-wander], main [data-rest]')]
+      .filter((c) => Number(getComputedStyle(c).opacity) > 0.01)
+      .map((c) => {
+        const r = c.getBoundingClientRect()
+        return { l: r.left, t: r.top, r: r.right, b: r.bottom, color: getComputedStyle(c).backgroundColor }
+      })
+
+  test("the grid's squares move in the project's colour and never light behind text", async ({ page }) => {
+    test.setTimeout(90_000)
+    await page.goto('/projects/net-trailers')
+    const grid = page.locator('main > [aria-hidden="true"]:has([data-wander])')
+    await expect(grid).toHaveCount(1)
+    expect(await grid.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none')
+    // Squares light up around the header (on a phone the story's columns leave
+    // the grid only a sliver of margin, so the header is where they show).
+    await expect.poll(async () => (await page.evaluate(litCells)).length).toBeGreaterThan(0)
+    let seen = 0
+    for (const id of ['clone', 'mood', 'taste', 'try']) {
+      const section = page.locator(`section[aria-labelledby="${id}"]`)
+      await section.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      await expect.poll(() => section.locator('[data-words]').evaluate(settled)).toBe(true)
+      for (let n = 0; n < 3; n++) {
+        const text = await page.evaluate(textRects)
+        const cells = await page.evaluate(litCells)
+        seen += cells.length
+        // NetTrailers red (229 9 20), never the About page's sky.
+        for (const c of cells) expect(c.color).toBe('rgb(229, 9, 20)')
+        const behind = text
+          .filter((b) => cells.some((c) => c.l < b.r && c.r > b.l && c.t < b.b && c.b > b.t))
+          .map((b) => b.what)
+        expect(behind, `${id}, look ${n + 1}`).toEqual([])
+        await page.waitForTimeout(600)
+      }
+    }
+    // Beside the story too, on desktop, where its margins are wide.
+    if ((page.viewportSize()?.width ?? 0) >= 1024) expect(seen).toBeGreaterThan(0)
+  })
+
+  test('under reduced motion nothing moves and nothing waits to rise', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/projects/wren')
+    await expect(page.locator('main [data-rest]').first()).toBeAttached()
+    const resting = () =>
+      page.locator('main [data-rest]').evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity).join())
+    await expect.poll(async () => (await resting()).split(',').some((o) => Number(o) > 0)).toBe(true)
+    const before = await resting()
+    await page.evaluate(() => window.scrollBy({ top: 1200, behavior: 'instant' }))
+    await page.waitForTimeout(1500)
+    expect(await resting()).toBe(before)
+    const wandering = await page
+      .locator('main [data-wander]')
+      .evaluateAll((els) => els.filter((el) => Number(getComputedStyle(el).opacity) > 0).length)
+    expect(wandering).toBe(0)
+    const waiting = await page
+      .locator('main [data-rise], main header > div')
+      .evaluateAll((els) => els.filter((el) => getComputedStyle(el).opacity !== '1').length)
+    expect(waiting).toBe(0)
   })
 })

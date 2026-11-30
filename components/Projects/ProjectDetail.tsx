@@ -1,15 +1,18 @@
 'use client'
 
-import React from 'react'
+import React, { useRef } from 'react'
 import Image from 'next/image'
 import { FiArrowUpRight, FiCheck, FiChevronDown, FiExternalLink, FiGithub } from 'react-icons/fi'
 import type { Project, StorySection } from '@/lib/types'
 import { accents } from '@/lib/accents'
 import Breadcrumb from '@/components/ui/Breadcrumb'
+import AboutGrid from '@/components/about/AboutGrid'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import TechStackCycle from './TechStackCycle'
 import ProjectClip from './ProjectClip'
 import StatusPill, { DemoSleepNote } from './StatusPill'
 import ProjectIcon from '@/components/Projects/ProjectIcon'
+import { useActiveSection, useProjectLayout, useRise } from './projectMotion'
 
 type Accent = (typeof accents)[Project['accent']]
 
@@ -26,13 +29,12 @@ const KICKER = 'text-xs font-semibold uppercase tracking-[0.18em]'
 
 /**
  * Live demo (in the project's colour) and Source as buttons, then the status
- * and an n8builds.dev link. Rendered under the header (a row) and in the
- * desktop sidebar (stacked to its width).
+ * and an n8builds.dev link, in a row under the header's opening line.
  */
-function ProjectLinks({ project, stacked = false }: { project: Project; stacked?: boolean }) {
+function ProjectLinks({ project }: { project: Project }) {
   const accent = accents[project.accent]
   return (
-    <div className={stacked ? 'flex flex-col gap-2.5' : 'flex flex-wrap items-center gap-2.5'}>
+    <div className="flex flex-wrap items-center gap-2.5">
       {project.liveSite ? (
         <a
           href={project.liveSite}
@@ -60,7 +62,7 @@ function ProjectLinks({ project, stacked = false }: { project: Project; stacked?
           <FiGithub className="w-4 h-4" aria-hidden="true" /> Source
         </a>
       )}
-      <div className={`flex flex-wrap items-center gap-x-4 gap-y-2.5 ${stacked ? 'pt-1' : ''}`}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
         <a
           href="https://n8builds.dev"
           target="_blank"
@@ -72,8 +74,84 @@ function ProjectLinks({ project, stacked = false }: { project: Project; stacked?
         {/* Last in the row, so it appears without moving anything before it. */}
         {project.statusName && <StatusPill name={project.statusName} />}
       </div>
-      {project.statusName && <DemoSleepNote className={stacked ? '' : 'basis-full'} />}
+      {project.statusName && <DemoSleepNote className="basis-full" />}
     </div>
+  )
+}
+
+/**
+ * The desktop sidebar, on the left (owner, 2026-11-29: "I want the left
+ * sidebar to have this little table of contents and I want it to be there
+ * while we're scrolling"): the sections, the one being read marked in the
+ * project's colour, then Live demo and Source, so trying the app is a click
+ * away anywhere on the page. It sticks under the floating nav for the whole
+ * scroll; the header carries the full links (status included).
+ */
+function Sidebar({
+  project,
+  toc,
+  active,
+}: {
+  project: Project
+  toc: { id: string; label: string }[]
+  active: string | null
+}) {
+  const accent = accents[project.accent]
+  return (
+    // No entrance of its own: a sticky box kept under a finished CSS animation
+    // drops out of Chromium's full-page paint (seen in its screenshots), and
+    // the sidebar is part of the page's frame, like the breadcrumb.
+    <aside className="sticky top-28 select-none">
+      <nav aria-label="On this page">
+        <p className="mb-3 text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+          On this page
+        </p>
+        <ul className="space-y-1 border-l border-white/10">
+          {toc.map((s) => {
+            const on = s.id === active
+            return (
+              <li key={s.id}>
+                <a
+                  href={`#${s.id}`}
+                  aria-current={on ? 'location' : undefined}
+                  className={`-ml-px block border-l py-1 pl-4 text-sm leading-snug transition-colors duration-200 ${
+                    on
+                      ? `font-semibold text-slate-50 ${accent.tocMark}`
+                      : 'border-transparent text-slate-400 hover:border-white/40 hover:text-slate-200'
+                  }`}
+                >
+                  {s.label}
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+      <div className="mt-7 flex flex-col gap-2 border-t border-white/8 pt-5">
+        {project.liveSite && (
+          <a
+            href={project.liveSite}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Try the ${project.title} live demo (new tab)`}
+            className={`${BUTTON} ${accent.primary}`}
+          >
+            <FiExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> Live demo
+          </a>
+        )}
+        {project.github && (
+          <a
+            href={project.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`View ${project.title} source on GitHub (new tab)`}
+            className={`${BUTTON} ${QUIET}`}
+          >
+            <FiGithub className="h-4 w-4" aria-hidden="true" /> Source
+          </a>
+        )}
+      </div>
+    </aside>
   )
 }
 
@@ -88,8 +166,8 @@ function Stack({ project }: { project: Project }) {
   const [open, setOpen] = React.useState(false)
   const panelId = `stack-panel-${project.slug}`
   return (
-    // As wide as the story column below it on desktop (the sidebar's 15rem and gap left out).
-    <section aria-labelledby="stack" className="mt-8 md:mt-10 lg:max-w-[calc(100%-18.5rem)]">
+    // The story column's first block, beside the sidebar on desktop.
+    <section aria-labelledby="stack" data-words="" className="hero-in" style={{ animationDelay: '160ms' }}>
       <h2 id="stack" className={`${KICKER} scroll-mt-24 text-slate-400`}>
         The stack
       </h2>
@@ -128,30 +206,40 @@ function Stack({ project }: { project: Project }) {
   )
 }
 
-/** A screenshot where the story mentions it, whole (16:10, like every capture), with its caption. */
+/**
+ * A screenshot where the story mentions it, whole (16:10, like every capture),
+ * with its caption. In a section it sits beside the words from 1280px (see
+ * Section), so it is never wider than about 30rem there.
+ */
 function Figure({
   project,
   image,
   caption,
   accent,
+  className = '',
+  sizes = '(max-width: 768px) 100vw, (max-width: 1280px) 44rem, 30rem',
+  ...rest
 }: {
   project: Project
   image: number
   caption: string
   accent: Accent
-}) {
+  className?: string
+  sizes?: string
+} & React.HTMLAttributes<HTMLElement>) {
   const shot = project.images[image]
   if (!shot) return null
   return (
-    <figure className="mt-6">
+    <figure className={className} {...rest}>
       <div
+        data-photo=""
         className={`relative aspect-16/10 overflow-hidden rounded-2xl border bg-[#07101d] shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)] ${accent.outline}`}
       >
         <Image
           src={shot.src}
           alt={shot.alt}
           fill
-          sizes="(max-width: 768px) 100vw, (max-width: 1280px) 44rem, 52rem"
+          sizes={sizes}
           className="object-cover object-top"
         />
       </div>
@@ -198,11 +286,60 @@ function Features({ project, accent }: { project: Project; accent: Accent }) {
 /**
  * One section of the story: its small line in the project's colour when it
  * has one, the title, a quote set large when there is one, the words, then
- * the features, its list, dated steps and the screenshot the words mention.
+ * the features, its list and dated steps; then the screenshot the words
+ * mention. From 1280px the screenshot sits beside the words, on alternate
+ * sides down the page (owner, 2026-11-29: "photos on the side as opposed to
+ * a photo taking the full width"), level with the title and held in view
+ * while a long section's words scroll past; below that it follows them, full width.
+ * The words and the screenshot each rise in as they scroll into view.
  */
-function Section({ project, section, accent }: { project: Project; section: StorySection; accent: Accent }) {
+function Section({
+  project,
+  section,
+  accent,
+  flip,
+}: {
+  project: Project
+  section: StorySection
+  accent: Accent
+  /** The screenshot on the left (every other screenshot down the page). */
+  flip: boolean
+}) {
+  const side = Boolean(section.media && project.images[section.media.image])
   return (
-    <section aria-labelledby={section.id} className="scroll-mt-24">
+    <section
+      aria-labelledby={section.id}
+      // Beside its words, the screenshot travels down the section (sticky), so
+      // the grid keeps clear of the whole section, caption included.
+      data-words={side ? '' : undefined}
+      className={`scroll-mt-24 ${
+        side
+          ? `xl:grid xl:items-start xl:gap-10 ${flip ? 'xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]' : 'xl:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]'}`
+          : ''
+      }`}
+    >
+      <div data-words="" data-rise="0" className={side && flip ? 'xl:order-last' : ''}>
+        <SectionWords project={project} section={section} accent={accent} />
+      </div>
+      {section.media && (
+        <Figure
+          project={project}
+          image={section.media.image}
+          caption={section.media.caption}
+          accent={accent}
+          // Level with the title, and held in view beside a long section's words.
+          className="mt-6 xl:sticky xl:top-28 xl:mt-1"
+          data-rise="1"
+        />
+      )}
+    </section>
+  )
+}
+
+/** A section's words: everything in it but the screenshot. */
+function SectionWords({ project, section, accent }: { project: Project; section: StorySection; accent: Accent }) {
+  return (
+    <>
       {section.kicker && <p className={`${KICKER} mb-2 ${accent.subtitle}`}>{section.kicker}</p>}
       <h2
         id={section.id}
@@ -240,10 +377,7 @@ function Section({ project, section, accent }: { project: Project; section: Stor
         </ul>
       )}
       {section.timeline && <Timeline steps={section.timeline} accent={accent} />}
-      {section.media && (
-        <Figure project={project} image={section.media.image} caption={section.media.caption} accent={accent} />
-      )}
-    </section>
+    </>
   )
 }
 
@@ -252,9 +386,17 @@ function Section({ project, section, accent }: { project: Project; section: Stor
  * story"; 2026-11-29: not "the same format" for every project): the same
  * breadcrumb as /about, the header with the opening line and the clip of the
  * live app, the stack, then the project's own sections with each screenshot
- * where the words mention it, the invitation and the credits. An "on this
- * page" sidebar follows the sections on desktop. Spacing tightened on
- * 2026-11-29 (owner: "a little bit tighter").
+ * where the words mention it, the invitation and the credits. Spacing
+ * tightened on 2026-11-29 (owner: "a little bit tighter").
+ *
+ * Second round, 2026-11-29 (owner): on desktop the "On this page" list is on
+ * the left and follows the whole scroll, marking the section being read;
+ * screenshots sit beside the words; the site's moving grid runs behind the
+ * page in the project's colour (AboutGrid, kept clear of every word and
+ * picture); the header arrives on load like the home page's hero (CSS, so it
+ * plays without JavaScript too) and the story rises in as it scrolls into
+ * view, like the About page's scenes (useRise). Reduced motion: all of it
+ * holds still.
  */
 export default function ProjectDetail({ project }: { project: Project }) {
   const accent = accents[project.accent]
@@ -269,12 +411,25 @@ export default function ProjectDetail({ project }: { project: Project }) {
     poster: project.images[0]?.src ?? '',
     alt: project.images[0]?.alt ?? project.title,
   }
+  const reduce = usePrefersReducedMotion()
+  const mainRef = useRef<HTMLElement>(null)
+  const layout = useProjectLayout(mainRef)
+  useRise(mainRef, !reduce)
+  const active = useActiveSection(toc.map((s) => s.id))
+  // The screenshots alternate sides down the page, the first on the right.
+  const flipped = new Set(
+    story.sections.filter((s) => s.media).filter((_, i) => i % 2 === 1).map((s) => s.id)
+  )
 
   return (
     <main
+      ref={mainRef}
       id="main-content"
       tabIndex={-1}
-      className="relative min-h-screen overflow-hidden bg-darkBlue text-slate-200 focus:outline-hidden"
+      // Clipped sideways only: `overflow: hidden` made main a scroll
+      // container, so the sidebar's `sticky` stuck to main (which never
+      // scrolls) instead of the page, and scrolled away with the story.
+      className="relative min-h-screen overflow-x-clip bg-darkBlue text-slate-200 focus:outline-hidden"
     >
       {/* The project's colour, glowing in from the top */}
       <div
@@ -282,13 +437,18 @@ export default function ProjectDetail({ project }: { project: Project }) {
         className="lab-row-wash pointer-events-none absolute inset-x-0 top-0 h-160"
         style={{ '--lab-from': accent.rgb, '--lab-x': '0%' } as React.CSSProperties}
       />
+      {/* The site's grid, its squares in the project's colour; drawn once the page is measured. */}
+      {layout && <AboutGrid layout={layout} reduce={reduce} tint={accent.rgb} strength={accent.grid} />}
       {/* The same top as /about: its container, padding and breadcrumb. */}
       <div className="relative mx-auto max-w-md px-4 pt-14 pb-12 sm:max-w-xl md:max-w-3xl md:pt-36 md:pb-16 lg:max-w-4xl xl:max-w-6xl 2xl:max-w-7xl">
-        <Breadcrumb current={project.title} className="mb-8 md:mb-10" />
+        {/* Still, like /about's: it is the same top on every subpage. */}
+        <div data-words="" className="mb-8 w-fit md:mb-10">
+          <Breadcrumb current={project.title} />
+        </div>
 
         {/* Header: who it is and the opening line, beside the live app in motion */}
         <header className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] xl:items-center xl:gap-12">
-          <div>
+          <div data-words="" className="hero-in" style={{ animationDelay: '60ms' }}>
             <div className="flex items-center gap-4">
               <ProjectIcon project={project} size={64} className="h-14 w-14 sm:h-16 sm:w-16" />
               <div className="min-w-0">
@@ -303,38 +463,52 @@ export default function ProjectDetail({ project }: { project: Project }) {
             <p className="mt-5 max-w-[40rem] text-xl/8 text-slate-200 md:text-2xl/9">
               {story.lede}
             </p>
-            {/* The links, at every width but the desktop's, where the sidebar has them */}
-            <div className="mt-5 lg:hidden">
+            {/* Every link, status included, at every width; the sidebar keeps Live demo and Source in reach. */}
+            <div className="mt-5">
               <ProjectLinks project={project} />
             </div>
           </div>
-          {hero.src ? (
-            <ProjectClip
-              title={project.title}
-              src={hero.src}
-              poster={hero.poster}
-              alt={hero.alt}
-              frameClassName={accent.outline}
-              className="w-full"
-              sizes="(max-width: 1280px) 100vw, 40rem"
-            />
-          ) : (
-            <Figure project={project} image={0} caption={hero.alt} accent={accent} />
-          )}
+          {/* The clip only slides in, never starting invisible, so it stays the page's first big paint. */}
+          <div data-photo="" className="hero-slide-r">
+            {hero.src ? (
+              <ProjectClip
+                title={project.title}
+                src={hero.src}
+                poster={hero.poster}
+                alt={hero.alt}
+                frameClassName={accent.outline}
+                className="w-full"
+                sizes="(max-width: 1280px) 100vw, 40rem"
+              />
+            ) : (
+              <Figure project={project} image={0} caption={hero.alt} accent={accent} />
+            )}
+          </div>
         </header>
 
-        <Stack project={project} />
-
-        {/* The story, with the sidebar beside it on desktop */}
-        <div className="mt-12 grid items-start gap-10 md:mt-14 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-14">
-          <article className="min-w-0 space-y-12 md:space-y-14">
+        {/* The sidebar on the left on desktop, down both rows: the stack, then the story */}
+        <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-12 md:mt-12 md:gap-y-16 lg:grid-cols-[13.5rem_minmax(0,1fr)] xl:gap-x-14">
+          {/* Its whole column is kept clear of the grid's squares: the sidebar travels down it. */}
+          <div data-words="" className="hidden lg:row-span-2 lg:block">
+            <Sidebar project={project} toc={toc} active={active} />
+          </div>
+          <Stack project={project} />
+          <article className="min-w-0 space-y-12 md:space-y-16">
             {story.sections.map((section) => (
-              <Section key={section.id} project={project} section={section} accent={accent} />
+              <Section
+                key={section.id}
+                project={project}
+                section={section}
+                accent={accent}
+                flip={flipped.has(section.id)}
+              />
             ))}
 
             {project.invite && (
               <section
                 aria-labelledby="invite"
+                data-words=""
+                data-rise="0"
                 className="rounded-2xl border border-white/10 bg-white/3 p-6 sm:p-8"
               >
                 <h2 id="invite" className="text-2xl font-bold tracking-tight text-slate-50">
@@ -357,7 +531,7 @@ export default function ProjectDetail({ project }: { project: Project }) {
             )}
 
             {project.credits && project.credits.length > 0 && (
-              <section aria-labelledby="credits">
+              <section aria-labelledby="credits" data-words="" data-rise="0">
                 <h2 id="credits" className={`${KICKER} scroll-mt-24 text-slate-400`}>
                   Credits
                 </h2>
@@ -380,34 +554,6 @@ export default function ProjectDetail({ project }: { project: Project }) {
               </section>
             )}
           </article>
-
-          {/* Sidebar (desktop): the sections, then the project's links */}
-          <aside className="hidden lg:block sticky top-24 space-y-6 select-none">
-            <nav aria-label="On this page">
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-400 mb-3">
-                On this page
-              </p>
-              <ul className="space-y-2 border-l border-white/10">
-                {toc.map((s) => (
-                  <li key={s.id}>
-                    <a
-                      href={`#${s.id}`}
-                      className="block -ml-px border-l border-transparent pl-4 text-sm text-slate-400 hover:text-sky-400 hover:border-sky-400 transition-colors"
-                    >
-                      {s.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-
-            <div className="rounded-2xl border border-white/10 bg-slate-900/40 p-5">
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-400 mb-3">
-                Project
-              </p>
-              <ProjectLinks project={project} stacked />
-            </div>
-          </aside>
         </div>
       </div>
     </main>

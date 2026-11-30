@@ -267,41 +267,35 @@ export const projects: Project[] = [
         ],
       },
     },
-    // The story: the net_trailers repo, told by era. Dates from its git history: first
-    // commit 2023-01-14 (the 2023 tree: Banner, Row, Modal, VideoPlayer, Firebase sign-up),
-    // eight commits to 2023-03-04, back on 2025-09-17, Gemini 2025-11-03, voice 2025-11-08,
-    // the recommendation engine 2025-11-09, rankings 2025-11-11, forum and polls 2025-11-12,
-    // the model router 2025-11-18, Turso and Auth.js 2026-06-20, Cloudflare Workers
-    // 2026-11-03 (its n8builds.dev address 2026-11-10), the For You page 2026-11-09.
+    // The story, by what changed rather than when (owner, 2026-11-29: "I'm not the biggest
+    // fan of a specific timeline"; the moves between databases and hosts are left to the
+    // stack panel). Every feature is in the net_trailers repo: the AI search
+    // (components/pages/SmartSearchClient.tsx, utils/gemini/promptBuilder.ts, "Ask for more"
+    // in components/smartSearch/SmartSearchActions.tsx, the example moods in
+    // constants/exampleMoods.ts, rows from AI collections per its README), the Recommended For
+    // You row and its insights window (components/recommendations/), the For You page
+    // (components/forYou/ForYouClient.tsx: "Ranked by AI, with a reason for each"), the
+    // model router, rankings, the community page, threads and polls. 1,681 commits on its
+    // main branch on 2026-11-29.
     story: {
-      lede: 'NetTrailers started in January 2023 as a Netflix clone, purely that. Two and a half years later I came back to it, and it kept growing.',
+      lede: "NetTrailers began as a Netflix clone. Years later I came back to it with an AI-first approach: now you tell it the mood you're in, and it finds what to watch.",
       sections: [
         {
           id: 'clone',
-          kicker: 'January 2023',
-          title: 'A Netflix clone, and nothing more',
+          title: 'From a Netflix clone to AI first',
+          nav: 'From a clone to AI first',
           paragraphs: [
-            'Movies and shows from TMDB, a big featured title up top, rows you scroll sideways, and a window that plays the trailer. Sign-up and log-in ran on Firebase. That was the whole app.',
-            'Eight commits between January and March 2023, then I set it aside.',
+            'NetTrailers started out as a Netflix clone. Then I watched AI become part of almost everything I build, and I wanted to see how far I could transform it with AI.',
+            'The first pass back was the basics a real app needs: a guest mode so anyone can look around, search that updates as you type, and lists of your own. Then the AI went in.',
           ],
           media: { image: 0, caption: 'Still the front door: a featured title with Play and More Info.' },
         },
         {
-          id: 'back',
-          kicker: 'September 2025',
-          title: 'Picking it back up',
+          id: 'mood',
+          title: 'Search by mood, not by genre',
           paragraphs: [
-            'In September 2025 I opened it again. First the basics a real app needs: a guest mode so anyone can look around without an account, search that updates as you type, favorites and a watchlist.',
-            'By October it had lists of your own and a Child Safety Mode that keeps mature titles out.',
-          ],
-        },
-        {
-          id: 'ai',
-          kicker: 'November 2025',
-          title: 'Then it learned to listen',
-          paragraphs: [
-            "In November 2025 I added Gemini. Describe what you're in the mood for in plain words, or say it out loud with the mic, and Gemini reads it for a media type, genres and a vibe, then builds a row to match. “Rainy day vibes” works. So does “mind-bending thrillers.”",
-            'The same month came a “Recommended For You” row that learns from what you like, hide and save, with a window that shows what it has learned about your taste. A router now sits in front of the models, so when one is busy the search falls back to another instead of failing.',
+            "Netflix hands you recommendations. Here you ask for them. Describe what you're in the mood for in plain words, or say it out loud with the mic, and Gemini reads it for a media type, genres and a vibe, then builds a row to match. “Cozy rainy-day mysteries” works. So does “mind-bending sci-fi.”",
+            "That's how I actually pick something to watch: by mood, not by genre. If the first picks are close but not quite it, ask for more and it keeps going from there. A set you like saves as a collection, and it shows up as a row on your home page.",
           ],
           media: {
             image: 1,
@@ -309,20 +303,18 @@ export const projects: Project[] = [
           },
         },
         {
-          id: 'community',
-          kicker: 'Also November 2025',
-          title: 'Room for other people',
+          id: 'taste',
+          title: 'Picks that explain themselves',
           paragraphs: [
-            "This is where it stopped being a clone: you can rank your favorite titles and publish the ranking, browse everyone else's on a community page, and talk in a forum with threads and polls. Collections can be shared by link.",
+            'A “Recommended For You” row learns from what you like, hide and save, and a window shows what it has learned about your taste, so the picks never feel like a black box.',
+            'The For You page starts from titles instead of words: pick a few you love, and Gemini ranks picks for you, each with the reason it surfaced. A router sits in front of the models, so when one is busy it falls back to another instead of failing.',
           ],
         },
         {
-          id: 'rebuilt',
-          kicker: '2026',
-          title: 'New plumbing',
+          id: 'community',
+          title: 'Room for other people',
           paragraphs: [
-            'In June 2026 it moved off Firebase onto Turso, a SQLite database, with Auth.js for sign-in. In November 2026 it moved from Vercel to Cloudflare Workers, with sign-in links sent through Cloudflare Email.',
-            'It also got a For You page: pick a few titles you love, and Gemini ranks picks for you, each with the reason it surfaced.',
+            "This is where it stopped being a clone: you can rank your favorite titles and publish the ranking, browse everyone else's on a community page, and talk in a forum with threads and polls. Collections can be shared by link.",
           ],
         },
         {

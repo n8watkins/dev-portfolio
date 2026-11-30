@@ -18,6 +18,10 @@ export const accents: Record<
     dot: string
     primary: string
     subtitle: string
+    /** The mark beside the section being read, in the project page's sidebar. */
+    tocMark: string
+    /** How strongly the project page's grid squares light (AboutGrid's `strength`): bright colours less. */
+    grid: number
   }
 > = {
   // Wren's ember, as it shows on dark (#ff7d4d); its main button is dark ink on it.
@@ -29,6 +33,8 @@ export const accents: Record<
     dot: 'bg-orange-400',
     primary: 'bg-[#ff7d4d] text-slate-950 hover:bg-[#ff9670]',
     subtitle: 'text-orange-300',
+    tocMark: 'border-orange-400',
+    grid: 0.8,
   },
   'net-trailer': {
     rgb: '229 9 20',
@@ -38,6 +44,8 @@ export const accents: Record<
     dot: 'bg-red-500',
     primary: 'bg-red-600 text-white hover:bg-red-700',
     subtitle: 'text-red-400',
+    tocMark: 'border-red-500',
+    grid: 0.75,
   },
   'portfolio-rank': {
     rgb: '251 191 36',
@@ -47,5 +55,7 @@ export const accents: Record<
     dot: 'bg-amber-400',
     primary: 'bg-amber-400 text-slate-950 hover:bg-amber-300',
     subtitle: 'text-amber-300',
+    tocMark: 'border-amber-400',
+    grid: 0.7,
   },
 }
