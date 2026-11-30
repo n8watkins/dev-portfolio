@@ -205,15 +205,15 @@ export const projects: Project[] = [
     images: [
       {
         src: '/projects/net-trailer/1-app.webp',
-        alt: 'NetTrailers: a featured title with Play and More Info',
+        alt: 'NetTrailers: a featured title with Play and More Info, and the box to describe a mood below it',
       },
       {
         src: '/projects/net-trailer/2-rows.webp',
         alt: 'NetTrailers: Trending and Top Rated rows from TMDB',
       },
       {
-        src: '/projects/net-trailer/3-intro.webp',
-        alt: "NetTrailers' welcome: quick start, browse features or watch a demo",
+        src: '/projects/net-trailer/3-guest.webp',
+        alt: 'NetTrailers as a guest: the Comedy Movies page, a grid of posters with ratings and no account needed',
       },
     ],
     icon: '/projects/icons/net-trailer.png',
@@ -288,7 +288,7 @@ export const projects: Project[] = [
             'NetTrailers started out as a Netflix clone. Then I watched AI become part of almost everything I build, and I wanted to see how far I could transform it with AI.',
             'The first pass back was the basics a real app needs: a guest mode so anyone can look around, search that updates as you type, and lists of your own. Then the AI went in.',
           ],
-          media: { image: 0, caption: 'Still the front door: a featured title with Play and More Info.' },
+          media: { image: 0, caption: 'The front door: a featured title with Play and More Info, and the box to describe a mood.' },
         },
         {
           id: 'mood',
@@ -326,7 +326,7 @@ export const projects: Project[] = [
           features: true,
           media: {
             image: 2,
-            caption: 'The welcome: start quickly, look around the features, or watch a demo.',
+            caption: 'Browsing as a guest: every genre opens to a grid of posters, no account needed.',
           },
         },
       ],
