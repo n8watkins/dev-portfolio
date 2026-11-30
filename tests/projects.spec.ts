@@ -1,10 +1,10 @@
 import { test, expect, type Page } from './fixtures/test'
 
 /**
- * The project rows: Portfolio Rank, NetTrailers, then Wren (owner, 2026-11-24);
- * Wren is a full project card like the others (round 5 of 2026-11-09). Echo, Scout and
- * GeminiGPT were retired on 2026-11-08; nothing links to them or their demos,
- * and their old pages redirect to Wren's.
+ * The project rows: Portfolio Rank, then NetTrailers (owner, 2026-11-24; Wren was
+ * removed for now on 2026-11-30). Echo, Scout and GeminiGPT were retired on
+ * 2026-11-08; nothing links to them or their demos, and their old pages redirect
+ * to /projects.
  */
 
 async function projectsInView(page: Page) {
@@ -14,37 +14,30 @@ async function projectsInView(page: Page) {
 
 const card = (page: Page, title: string) => page.getByRole('article', { name: title, exact: true })
 
-test('the projects open with Portfolio Rank, then NetTrailers and Wren', async ({ page }) => {
+test('the projects open with Portfolio Rank, then NetTrailers', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   const titles = page.locator('#projects article h3')
-  await expect(titles).toHaveText(['Portfolio Rank', 'NetTrailers', 'Wren'])
-  const wren = card(page, 'Wren')
-  // The same card as the others: its clip, a summary, what's interesting, Live demo and Full story.
-  await expect(wren.locator('video, img[alt*="Wren as a guest"]').first()).toBeAttached()
-  await expect(wren).toContainText("What's interesting:")
-  await expect(wren.getByRole('link', { name: 'Try the Wren live demo (new tab)' })).toHaveAttribute(
+  await expect(titles).toHaveText(['Portfolio Rank', 'NetTrailers'])
+  const trailers = card(page, 'NetTrailers')
+  // A summary, what's interesting, Live demo and Full story.
+  await expect(trailers).toContainText("What's interesting:")
+  await expect(trailers.getByRole('link', { name: 'Try the NetTrailers live demo (new tab)' })).toHaveAttribute(
     'href',
-    'https://wren.n8builds.dev'
+    'https://net-trailers.n8builds.dev'
   )
-  await expect(wren.getByRole('link', { name: 'Read the full story of Wren' })).toHaveAttribute(
+  await expect(trailers.getByRole('link', { name: 'Read the full story of NetTrailers' })).toHaveAttribute(
     'href',
-    '/projects/wren'
+    '/projects/net-trailers'
   )
-  // Its icon is the animated bird, not a picture.
-  await expect(wren.locator('svg.wren')).toHaveCount(1)
 })
 
-test("Wren's page has its screenshots, features, stack and source", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/projects/wren')
-  await expect(page.getByRole('heading', { level: 1, name: 'Wren' })).toBeVisible()
-  await expect(page.getByRole('list', { name: 'What Wren does' }).getByRole('listitem')).toHaveCount(4)
-  await expect(page.getByRole('link', { name: /source/i }).first()).toHaveAttribute(
-    'href',
-    'https://github.com/n8watkins/wren'
-  )
-  await expect(page.locator('img[src*="projects%2Fwren"], img[src*="/projects/wren/"]').first()).toBeAttached()
+test('Wren is gone: no card, no page, no link, no mention', async ({ page, request }) => {
+  await page.goto('/')
+  await expect(page.locator('main')).not.toContainText(/\bWren\b/)
+  await page.goto('/projects')
+  await expect(page.locator('main')).not.toContainText(/\bWren\b/)
+  expect((await request.get('/projects/wren')).status()).toBe(404)
 })
 
 test('nothing links to the retired apps or their demos', async ({ page }) => {
@@ -66,16 +59,17 @@ test('nothing links to the retired apps or their demos', async ({ page }) => {
   await expect(page.getByText(/Live demos run/)).toHaveCount(0)
 })
 
-test("old links to the retired project pages land on Wren's, which replaced them", async ({ request }) => {
+test('old links to the retired project pages land on the projects list', async ({ request }) => {
   for (const slug of ['echo', 'scout', 'geminigpt']) {
     const res = await request.get(`/projects/${slug}`, { maxRedirects: 0 })
     expect(res.status(), slug).toBe(308)
-    expect(res.headers().location, slug).toMatch(/\/projects\/wren$/)
+    expect(res.headers().location, slug).toMatch(/\/projects$/)
   }
   // And the retired pages are nowhere in the sitemap.
   const sitemap = await (await request.get('/sitemap.xml')).text()
   expect(sitemap).not.toMatch(/projects\/(echo|scout|geminigpt)\b/)
-  expect(sitemap).toContain('/projects/wren<')
+  expect(sitemap).not.toMatch(/projects\/wren\b/)
+  expect(sitemap).toContain('/projects/net-trailers<')
 })
 
 /**
@@ -90,7 +84,7 @@ test('every project page tells its story in its own sections, with its screensho
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const headings: Record<string, string[]> = {}
-  for (const slug of ['portfolio-rank', 'net-trailers', 'wren']) {
+  for (const slug of ['portfolio-rank', 'net-trailers']) {
     await page.goto(`/projects/${slug}`)
     const article = page.locator('main article')
     const titles = await article.locator('section[aria-labelledby] h2').allInnerTexts()
@@ -108,7 +102,7 @@ test('every project page tells its story in its own sections, with its screensho
   // The stack comes right after the header, before the story; on a phone its
   // Frontend / Backend / Cloud panel waits behind one button.
   const stack = page.locator('section[aria-labelledby="stack"]')
-  await expect(stack.getByRole('list', { name: 'Wren is built with' })).toBeVisible()
+  await expect(stack.getByRole('list', { name: 'NetTrailers is built with' })).toBeVisible()
   const stackTop = await stack.evaluate((el) => el.getBoundingClientRect().top)
   const storyTop = await page.locator('main article').evaluate((el) => el.getBoundingClientRect().top)
   expect(stackTop).toBeLessThan(storyTop)
@@ -311,7 +305,7 @@ test('"Detailed view" opens /projects, with every project at full size', async (
   // Firefox took over 5 s to get there (1 of 99, 2026-11-29; 8 of 8 alone passed).
   await expect(page).toHaveURL(/\/projects$/, { timeout: 30000 })
   await expect(page.getByRole('heading', { level: 1, name: 'Projects, in detail' })).toBeVisible()
-  for (const title of ['Portfolio Rank', 'NetTrailers', 'Wren']) {
+  for (const title of ['Portfolio Rank', 'NetTrailers']) {
     const full = card(page, title)
     await expect(full.getByRole('link', { name: `View ${title} source on GitHub (new tab)` })).toHaveAttribute(
       'href',
@@ -377,10 +371,9 @@ test("a project page's footer links my sites with their marks", async ({ page })
 /**
  * The pixel marks (owner, 2026-11-24 and 25): on wide screens (Tailwind's xl,
  * 80rem) each card takes 60% of the row, on alternating sides, and its
- * project's mark (Portfolio Rank's podium, NetTrailers' play button, Wren's
- * bird) is drawn from the section's grid squares beside it. Hovering a mark
- * plays its easter egg; clicking the open grid around the bird drops a seed it
- * eats. The marks are decorative, never cover a card, keep still under
+ * project's mark (Portfolio Rank's podium, NetTrailers' play button) is drawn
+ * from the section's grid squares beside it. Hovering a mark plays its easter
+ * egg. The marks are decorative, never cover a card, keep still under
  * reduced motion and do nothing while off screen.
  *
  * Every check waits for a settled state (a mark's `data-in`, a card that has
@@ -388,12 +381,11 @@ test("a project page's footer links my sites with their marks", async ({ page })
  * their targets, and clicking a moving target is what made two tests flaky.
  */
 const WIDE = { width: 1440, height: 900 }
-const KINDS = ['rank', 'play', 'wren'] as const
+const KINDS = ['rank', 'play'] as const
 type Kind = (typeof KINDS)[number]
 const markOf = (page: Page, kind: Kind) => page.locator(`[data-mark="${kind}"]`)
-/** Lit squares in a mark, its seeds, notes and crown included. */
+/** Lit squares in a mark, its crown included. */
 const litIn = (page: Page, kind: Kind) => markOf(page, kind).locator('i[data-lit]').count()
-const seedsIn = (page: Page) => markOf(page, 'wren').locator('[data-k="S"]').count()
 
 /** Opens the home page wide, centres a mark on screen and waits until it has flipped in. */
 async function showMark(page: Page, kind: Kind) {
@@ -446,16 +438,6 @@ function changesIn(page: Page, ms: number) {
   )
 }
 
-/** A point in the bird's yard, outside the bird's own box, `row` cells below the yard's top. */
-async function yardPoint(page: Page, row = 0) {
-  return markOf(page, 'wren').evaluate((el, row) => {
-    const yard = el.querySelector('[data-yard]')!.getBoundingClientRect()
-    const bird = el.getBoundingClientRect()
-    const x = yard.right - 26 > bird.right ? yard.right - 26 : yard.left + 26
-    return { x, y: yard.top + 26 + row * 52, step: x > bird.right ? -52 : 52 }
-  }, row)
-}
-
 test('below the wide layout the cards are full width and no mark is drawn', async ({ page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 1279, height: 900 })
   await page.goto('/')
@@ -476,13 +458,13 @@ test.describe('pixel marks', () => {
   test.skip(({ isMobile }) => isMobile, 'The marks are drawn on wide screens only.')
   test.describe.configure({ timeout: 60000 })
 
-  test('the cards alternate sides beside their marks, Portfolio Rank, NetTrailers, Wren', async ({
+  test('the cards alternate sides beside their marks, Portfolio Rank, NetTrailers', async ({
     page,
   }) => {
     await page.setViewportSize(WIDE)
     await page.goto('/')
     await placed(page)
-    await expect(page.locator('#projects article h3')).toHaveText(['Portfolio Rank', 'NetTrailers', 'Wren'])
+    await expect(page.locator('#projects article h3')).toHaveText(['Portfolio Rank', 'NetTrailers'])
     const rows = await page.locator('[data-mark]').evaluateAll((marks) =>
       marks.map((m) => {
         const row = m.parentElement!.getBoundingClientRect()
@@ -496,10 +478,10 @@ test.describe('pixel marks', () => {
         }
       })
     )
-    expect(rows.map((r) => r.kind)).toEqual(['rank', 'play', 'wren'])
+    expect(rows.map((r) => r.kind)).toEqual(['rank', 'play'])
     rows.forEach((row, i) => {
       expect(row.share, row.kind).toBeCloseTo(0.6, 2)
-      // Left, right, left; the mark always on the open side.
+      // Left, then right; the mark always on the open side.
       expect(i % 2 === 0 ? row.cardLeft : row.cardRight, row.kind).toBe(0)
       expect(row.markRightOfCard, row.kind).toBe(i % 2 === 0)
     })
@@ -544,7 +526,6 @@ test.describe('pixel marks', () => {
   const EGGS: [Kind, string, string][] = [
     ['rank', 'the podium races and the winner is crowned', '[data-k="K"]'],
     ['play', 'the play button plays an equaliser', '[data-k="P"][data-lit]'],
-    ['wren', 'the bird sings', '[data-k="N"]'],
   ]
   for (const [kind, what, sign] of EGGS) {
     test(`hovering the ${kind} mark plays its easter egg: ${what}`, async ({ page }) => {
@@ -556,53 +537,6 @@ test.describe('pixel marks', () => {
     })
   }
 
-  test('clicking beside the bird drops a seed, and the bird eats it', async ({ page }) => {
-    await showMark(page, 'wren')
-    // Start from an empty yard (the bird finds a seed by itself now and then).
-    await expect.poll(() => seedsIn(page), { timeout: 20000 }).toBe(0)
-    const { x, y } = await yardPoint(page)
-    await page.mouse.click(x, y)
-    expect(await seedsIn(page)).toBeGreaterThanOrEqual(1)
-    await expect.poll(() => seedsIn(page), { timeout: 20000 }).toBe(0)
-  })
-
-  test('at most four seeds wait for the bird at once', async ({ page }) => {
-    await showMark(page, 'wren')
-    await expect.poll(() => seedsIn(page), { timeout: 20000 }).toBe(0)
-    const { x, y, step } = await yardPoint(page)
-    // The bird eats a landed seed on its own clock (a busy machine stretches
-    // that clock, and the bird also finds seeds by itself), so clicking one
-    // seed at a time can see fewer than four wait. All six clicks therefore
-    // go in one task, before any seed has landed, and only when the yard is
-    // empty at that moment.
-    let after: number[] | null = null
-    await expect
-      .poll(
-        async () => {
-          after = await markOf(page, 'wren').evaluate(
-            (el, { x, y, step }) => {
-              const seeds = () => el.querySelectorAll('[data-k="S"]').length
-              if (seeds() !== 0) return null
-              const yard = el.querySelector('[data-yard]')!
-              return Array.from({ length: 6 }, (_, n) => {
-                yard.dispatchEvent(
-                  new MouseEvent('click', { bubbles: true, clientX: x + n * step, clientY: y })
-                )
-                return seeds()
-              })
-            },
-            { x, y, step }
-          )
-          return after !== null
-        },
-        { timeout: 20000 }
-      )
-      .toBe(true)
-    // Each of the first four clicks adds a seed; the fifth and sixth are refused.
-    expect(after).toEqual([1, 2, 3, 4, 4, 4])
-    await expect.poll(() => seedsIn(page), { timeout: 30000 }).toBe(0)
-  })
-
   test('the marks never cover a card, and the cards still open', async ({ page }) => {
     for (const width of [1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 })
@@ -611,7 +545,7 @@ test.describe('pixel marks', () => {
       const overlaps = await page.locator('[data-mark]').evaluateAll((marks) =>
         marks.flatMap((m) => {
           const card = m.parentElement!.firstElementChild!.getBoundingClientRect()
-          return [...m.querySelectorAll('[data-core], [data-yard]')]
+          return [...m.querySelectorAll('[data-core]')]
             .map((z) => z.getBoundingClientRect())
             .filter((z) => z.width > 0)
             .filter((z) => z.left < card.right && z.right > card.left && z.top < card.bottom && z.bottom > card.top)
@@ -620,36 +554,31 @@ test.describe('pixel marks', () => {
       )
       expect(overlaps, `at ${width}`).toEqual([])
     }
-    await showMark(page, 'wren')
-    const story = card(page, 'Wren').getByRole('link', { name: 'Read the full story of Wren' })
-    await settled(page, 'article[aria-label="Wren"]')
+    await showMark(page, 'play')
+    const story = card(page, 'NetTrailers').getByRole('link', { name: 'Read the full story of NetTrailers' })
+    await settled(page, 'article[aria-label="NetTrailers"]')
     await story.click()
-    await expect(page).toHaveURL(/\/projects\/wren$/, { timeout: 30000 })
+    await expect(page).toHaveURL(/\/projects\/net-trailers$/, { timeout: 30000 })
   })
 
-  test('under reduced motion the marks keep still and drop no seeds', async ({ page }) => {
+  test('under reduced motion the marks keep still', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize(WIDE)
     await page.goto('/')
-    const bird = markOf(page, 'wren')
-    await bird.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-    await expect(bird).toHaveAttribute('data-still', '')
-    await expect(bird.locator('[data-core]')).toBeHidden()
-    await expect(bird.locator('[data-yard]')).toBeHidden()
-    const before = await litIn(page, 'wren')
+    const play = markOf(page, 'play')
+    await play.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await expect(play).toHaveAttribute('data-still', '')
+    await expect(play.locator('[data-core]')).toBeHidden()
+    const before = await litIn(page, 'play')
     expect(before).toBeGreaterThan(0)
-    // Click where the yard would be, beside the bird.
-    const box = (await bird.boundingBox())!
-    await page.mouse.click(box.x + box.width + 26, box.y - 26)
     // Once the grid has placed its still set, nothing changes for a few seconds.
     await page.waitForTimeout(1000)
     expect(await changesIn(page, 3000)).toBe(0)
-    expect(await seedsIn(page)).toBe(0)
-    expect(await litIn(page, 'wren')).toBe(before)
+    expect(await litIn(page, 'play')).toBe(before)
   })
 
   test('nothing in the section runs while it is off screen', async ({ page }) => {
-    await showMark(page, 'wren')
+    await showMark(page, 'play')
     await page.evaluate(() =>
       window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
     )
@@ -662,7 +591,7 @@ test.describe('pixel marks', () => {
   test.describe('on a touch screen', () => {
     test.use({ hasTouch: true })
 
-    test('a tap on a mark plays it once, and a tap beside the bird drops a seed', async ({ page }) => {
+    test('a tap on a mark plays it once', async ({ page }) => {
       const podium = await showMark(page, 'rank')
       const box = (await podium.boundingBox())!
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
@@ -672,14 +601,6 @@ test.describe('pixel marks', () => {
       // Nothing is left hovered: no second race starts by itself.
       await page.waitForTimeout(4500)
       await expect(crown).toHaveCount(0)
-
-      await markOf(page, 'wren').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-      await expect(markOf(page, 'wren')).toHaveAttribute('data-in', '', { timeout: 15000 })
-      await expect.poll(() => seedsIn(page), { timeout: 20000 }).toBe(0)
-      const { x, y } = await yardPoint(page)
-      await page.touchscreen.tap(x, y)
-      expect(await seedsIn(page)).toBeGreaterThanOrEqual(1)
-      await expect.poll(() => seedsIn(page), { timeout: 20000 }).toBe(0)
     })
   })
 })
@@ -689,7 +610,7 @@ test.describe('pixel marks', () => {
  * words on desktop, a moving grid behind the page, and an entrance.
  */
 test.describe('a project page in motion', () => {
-  const SLUGS = ['portfolio-rank', 'net-trailers', 'wren'] as const
+  const SLUGS = ['portfolio-rank', 'net-trailers'] as const
 
   /** Settled: opacity 1 and no transform, on the node and every ancestor up to main. */
   const settled = (el: Element) => {
@@ -818,7 +739,7 @@ test.describe('a project page in motion', () => {
 
   test('under reduced motion nothing moves and nothing waits to rise', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/projects/wren')
+    await page.goto('/projects/net-trailers')
     await expect(page.locator('main [data-rest]').first()).toBeAttached()
     const resting = () =>
       page.locator('main [data-rest]').evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity).join())

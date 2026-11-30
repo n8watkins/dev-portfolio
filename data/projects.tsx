@@ -1,9 +1,9 @@
 import type { Project } from '@/lib/types'
 
 /**
- * The projects, in the owner's order (2026-11-24): Portfolio Rank, NetTrailers, Wren.
- * Wren replaced Echo, Scout and GeminiGPT, retired on 2026-11-08 (their old pages
- * redirect to Wren's, next.config.mjs).
+ * The projects, in the owner's order (2026-11-24): Portfolio Rank, NetTrailers.
+ * Echo, Scout and GeminiGPT were retired on 2026-11-08 (their old pages redirect
+ * to /projects, next.config.mjs).
  */
 export const projects: Project[] = [
   {
@@ -333,139 +333,6 @@ export const projects: Project[] = [
     },
     github: 'https://github.com/n8watkins/net_trailers',
     liveSite: 'https://net-trailers.n8builds.dev',
-  },
-  {
-    // Live and public since 2026-11-09 (it was the "New AI app, in progress" card); a full
-    // project card since round 5 of 2026-11-09. Copy from its README and docs/DECISIONS.md.
-    id: 7,
-    slug: 'wren',
-    title: 'Wren',
-    subTitle: 'An AI assistant that researches and remembers',
-    des: `An AI assistant you can type or talk to, that researches the web for you and remembers what you save. Try it as a guest with no sign-up: Wren answers as it writes. Sign in with GitHub or an email link for voice, saved chats, research runs that show every search and cite only the pages they read, and a Memory library you can search by meaning. It's a free demo on Gemini's free tier, so don't share anything private with it; for real use, add your own Gemini key.`,
-    summary: `An AI assistant you can type or talk to, that researches the web for you and remembers what you save. Try it as a guest, no sign-up: it answers as it writes.`,
-    highlight: `Each person gets their own Durable Object on Cloudflare, with their chats, memory and daily meter in its own SQLite database, so one person's data can't be reached through another's id.`,
-    clip: {
-      src: '/projects/clips/wren.mp4',
-      poster: '/projects/clips/wren-poster.webp',
-      alt: 'Wren as a guest: asking what to look for in an e-bike under $1,500, and the answer streaming in',
-    },
-    images: [
-      {
-        src: '/projects/wren/1-welcome.webp',
-        alt: "Wren's first screen: What are we working on? with three suggested questions",
-      },
-      {
-        src: '/projects/wren/2-answer.webp',
-        alt: 'Wren answering a guest: what to look for in an e-bike under $1,500',
-      },
-      {
-        src: '/projects/wren/3-how-it-works.webp',
-        alt: 'How Wren works: talk or type, research, memory, and your key and limits',
-      },
-    ],
-    icon: '/projects/icons/wren.svg',
-    mark: 'wren',
-    accent: 'wren',
-    tags: ['Next.js', 'Cloudflare Workers', 'Durable Objects', 'Gemini', 'Gemini Live', 'Better Auth'],
-    features: [
-      'Answers as it writes',
-      'Talk to it, and talk over it to interrupt',
-      'Research that cites its sources',
-      'A Memory library searched by meaning',
-    ],
-    technologies: {
-      Frontend: {
-        descriptionParts: [
-          {
-            text: 'One chat where typing and talking are both always there, streamed as Wren writes',
-            icons: [{ icon: 'next.svg' }, { icon: 're.svg' }, { icon: 'ts.svg' }],
-          },
-        ],
-      },
-      Backend: {
-        descriptionParts: [
-          {
-            text: 'Gemini for chat, with a fallback model when one is busy, and embeddings for Memory',
-            icons: [{ icon: 'gemini.svg' }],
-          },
-          {
-            text: "Voice through Gemini Live, relayed by each person's agent, landing in the same chat as text",
-            icons: [{ icon: 'gemini.svg' }, { icon: 'websocket.svg' }],
-          },
-          {
-            text: 'GitHub and email sign-in with Better Auth, sessions in D1',
-            icons: [{ icon: 'sqlite.svg' }],
-          },
-          {
-            text: 'Research runs search and read the web, and cite only the pages they opened',
-            icons: [{ icon: 'websearch.svg' }],
-          },
-        ],
-      },
-      Cloud: {
-        descriptionParts: [
-          {
-            text: 'One Worker on Cloudflare through OpenNext, with a Durable Object per person, Vectorize for Memory and R2 for files',
-            icons: [{ icon: 'cloudflare.svg' }],
-          },
-          {
-            text: 'Open source on GitHub, released with release-kit',
-            icons: [{ icon: 'github.png' }],
-          },
-        ],
-      },
-    },
-    // No made-up backstory (owner, 2026-11-29: "I wanted to go in and see if I can make a
-    // ChatGPT-like assistant myself"): what it is, what it does, what it shows. Facts from
-    // the wren repo's README and history (first commit and live 2026-11-09; voice, memory
-    // and research in chat 2026-11-10). Nothing else on the site reads this story, so the
-    // project can be removed by deleting this entry (and its redirect in next.config.mjs).
-    story: {
-      lede: 'My own ChatGPT-like assistant. I built it to see if I could.',
-      sections: [
-        {
-          id: 'what',
-          title: 'What it is',
-          paragraphs: [
-            "Wren is a chat assistant on Google's Gemini. You can type to it or talk to it, it can research the web for you, and it keeps a memory you can see. I started it on November 9, 2026, and it went live the same day.",
-            "It's a free demo on Gemini's free tier, and it says so: a notice asks you not to share anything private, and using your own Gemini key is one tap away. The key stays in your browser.",
-          ],
-          media: { image: 0, caption: "Wren's first screen: what are we working on?" },
-        },
-        {
-          id: 'does',
-          title: 'What it does',
-          paragraphs: [
-            'Ask it something as a guest, five messages a day, no sign-up. Sign in with GitHub or an email link for voice, saved chats, research and memory.',
-            'Spoken turns land in the same chat as text. Research cites only the pages it opened, and you can watch the run. Every memory Wren saves shows a “Saved to Memory” line with Undo.',
-          ],
-          features: true,
-          media: {
-            image: 1,
-            caption: 'Wren answering a guest: what to look for in an e-bike under $1,500.',
-          },
-        },
-        {
-          id: 'under',
-          title: 'What it shows under the hood',
-          nav: 'Under the hood',
-          paragraphs: ['One Next.js app on Cloudflare Workers, and the parts I wanted to get right:'],
-          points: [
-            "Every signed-in person gets their own Durable Object, holding their chats, memory and daily meter in its own SQLite database, so one person's data can't be reached through another's id.",
-            'Chat falls back to a second Gemini model when the first is busy.',
-            "Voice is a WebSocket to Gemini Live, relayed through each person's own agent.",
-            'Memory searches by meaning with Vectorize, one namespace per person, and keeps saved files in R2.',
-            'Guests pass a Cloudflare Turnstile check, with daily caps per network so the free tier stays fair.',
-          ],
-          media: {
-            image: 2,
-            caption: 'How Wren works: talk or type, research, memory, and your key and limits.',
-          },
-        },
-      ],
-    },
-    github: 'https://github.com/n8watkins/wren',
-    liveSite: 'https://wren.n8builds.dev',
   },
 ]
 

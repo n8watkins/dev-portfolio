@@ -10,13 +10,12 @@ Last updated: 2026-11-25.
 - **Production is behind `main`.** It's stuck at #10: #11 to #14 merged while Vercel's 100-deployments-per-24-hours limit was hit, so no production deploy was made for them.
 - Vercel builds on Node 24.x; `nathansportfolio.vercel.app` and `n8sportfolio.vercel.app` redirect here (#9).
 - Echo, Scout and GeminiGPT were retired on 2026-11-08 (owner): their repos went private and archived, and their Render demos came down.
-  Wren (https://wren.n8builds.dev, n8watkins/wren) replaced them (the projects run Portfolio Rank, NetTrailers, Wren, owner 2026-11-24, order in `data/projects.tsx`); their old `/projects/<slug>` pages redirect (308) to `/projects/wren`.
+  Wren (https://wren.n8builds.dev, n8watkins/wren) replaced them for a while; the owner removed it from the portfolio on 2026-11-30 ("remove wren for now, its a good reference project for us potentially in the future"), so the projects are Portfolio Rank and NetTrailers (`data/projects.tsx`), and the old `/projects/<slug>` pages redirect (308) to `/projects`. Wren's card, mark, clip and screenshots are in git history (the commit before this removal).
 - OpenPing has a bug: during scheduled off-hours its public feed reports monitors as "operational" (fix tracked in open-ping, `docs/BUG-public-scheduled-off.md`). This site already works around it: a feed older than 30 minutes reads as Asleep (see "Live-demo status" below). Once OpenPing reports `scheduled_off`, check `lib/status.ts` maps it to Asleep.
 
 ### Next
 
-1. Wren's clip is recorded with demo-kit (`~/projects/dev-tools/demo-kit/storyboards/wren.ts`): re-record it there when Wren's first screen or answers change, then encode it to 960x600 as `public/projects/clips/wren.mp4`.
-2. Keep the shared files in sync with n8builds-web after any change there (`npm run check:sync`): the dino, the marquee and its tiles, the tile list `data/stack.tsx` (edit it in n8builds-web, then copy it here), and the build log card (see "The build log card").
+1. Keep the shared files in sync with n8builds-web after any change there (`npm run check:sync`): the dino, the marquee and its tiles, the tile list `data/stack.tsx` (edit it in n8builds-web, then copy it here), and the build log card (see "The build log card").
    The check fetches the sibling checkout and compares against its `origin/main` (never its local `main`); it prints the commit, exits 2 if the checkout is missing, and takes a path for a worktree: `npm run check:sync -- ~/n8builds/n8builds-web`.
    It is not in CI (it would need a second checkout, and a merge in n8builds-web would turn this repo's CI red); `components/Projects/TechStackCycle.tsx` is portfolio-only (n8builds-web removed it in #167), so it is not on the list.
 
@@ -61,9 +60,7 @@ It funnels visitors to the two other sites:
 
 - **Separate from n8builds.dev, on purpose** (confirmed 2026-10-25): different readers (people hiring vs. people following the work), and a repo people can be sent to on its own.
   It is not a page of n8builds.dev.
-- **Featured projects** (owner, round 5 of 2026-11-09): Wren, Net-Trailer and Portfolio Rank as the same big cards, then the n8builds.dev teaser.
-  Wren's icon is its animated bird (`components/Projects/WrenMark.tsx`, from the wren repo, via `mark: 'wren'` and `ProjectIcon.tsx`); its accent is Wren's ember.
-  Its clip shows the live app in guest mode; the answer is replayed from one genuine answer of Wren's own model, because a guest's first message runs a Turnstile check a recording must not get around (demo-kit PR #6).
+- **Featured projects** (owner, round 5 of 2026-11-09; Wren removed 2026-11-30): Net-Trailer and Portfolio Rank as the same big cards, then the n8builds.dev teaser.
   Echo, Scout and GeminiGPT were retired that day: their pages, screenshots and status wiring are gone, and `/projects/echo|scout|geminigpt` redirect (308) to `/#projects` (`next.config.mjs`), since n8builds.dev and old shares link them.
   Portfolio Rank moved here from n8builds.dev's featured rows: its card credits Emma Bostian's developer-portfolios list, and its page credits her and Ali Spittel and invites visitors to vote and add their portfolio.
   On the home page each is one big, full-width card (see "The layout" below); `/projects` shows every project at full size; `/projects/<slug>` tells its full story. Colours per app in `lib/accents.ts`.
@@ -117,7 +114,7 @@ The owner picked layout B (a work-first home page plus detail pages) over A (one
 - **Stack**: the home page's tech stack card (in the bento, with the dino as before) has "See my stack" to `/stack` (`components/StackPage.tsx`): the dino game as a full-width play area (30rem tall on phones), then every tool by layer with its one-line reason (`data/stackLayers.ts` sorts `data/stack.tsx`'s tiles by name; that file stays byte-identical with n8builds-web).
   Each tool's line says how I use it, in first person, never what the tool is (owner, 2026-11-25), and names the project that uses it as a link (`link` in `data/stack.tsx`, resolved per site by `stackLinkHref`: Portfolio Rank and NetTrailers go to their card on the home page, `/#project-<slug>`; other builds open on n8builds.dev in a new tab).
   Landing on a card (`lib/projectAnchor.ts`, used by `app/page.tsx`; the anchor is the `#project-<slug>` wrapper in `components/Projects/ProjectRow.tsx`): on the home page a click scrolls smoothly there (a jump under reduced motion), pushes the hash, highlights the card for 2s (`data-project-highlight`, styled in `app/globals.css`) and focuses it; from another page the link loads `/#project-<slug>` and the card is landed on once the lazy Projects section renders. It aims 96px from the top, below the fixed nav, re-aims if late content moves the page, and marks the anchor `data-landed` when settled (the tests wait for that).
-  No line names Wren: the same tiles show on n8builds.dev, which Wren left at the owner's request (2026-11-11).
+  No line names Wren: the same tiles show on n8builds.dev, which Wren left at the owner's request (2026-11-11), and it left this site too (2026-11-30).
   Every line is backed by a repo on the PC (the evidence is in the PR for branch `feat/stack-how-i-use-it`).
   The owner's picks (2026-11-25): Cursor, OpenAI and Upstash dropped; PostgreSQL kept with no project named ("Object-relational, for when an app outgrows SQLite."); Pi left as it is; Claude Fable 5.2 added beside Claude Opus 5.5 as his orchestrator.
   Then "address the small things" (owner, 2026-11-25, told AWS and Figma had no backing): Figma dropped (nothing in his repos or resume backs it, and the Design layer with it), and AWS reads "S3, Lambda and Amplify. Portfolio Rank's screenshots use the S3 API." (his resume's "AWS (S3, Lambda, Amplify)"; Portfolio Rank's pipeline uploads through the S3 SDK to R2), linking Portfolio Rank. That wording and the Figma removal were the coordinating agent's call on his behalf; he can change them.
@@ -142,31 +139,28 @@ The owner picked layout B (a work-first home page plus detail pages) over A (one
 ## The pixel marks (owner, 2026-11-24 and 25)
 
 The Projects section carries the hero's 52px grid (`styles.grid` in `components/Projects/marks.module.css`) with its own wandering deep-blue cells (`GridLife.tsx`), and from 1280px (Tailwind's `xl`) each card stands at 60% of the row on alternating sides with its project's pixel mark in the open grid beside it (`ProjectRow.tsx`).
-The marks are drawn from the grid's own squares: Portfolio Rank's podium (three bars), NetTrailers' play button and Wren's bird.
-They flip in square by square like a split-flap board when they come on screen and flip out when they leave, and every few seconds one of them does something small (the bird blinks, pecks, flicks its tail or finds a seed; the play button pauses or runs a playhead; the podium reshuffles), never two at once.
+The marks are drawn from the grid's own squares: Portfolio Rank's podium (three bars) and NetTrailers' play button.
+They flip in square by square like a split-flap board when they come on screen and flip out when they leave, and every few seconds one of them does something small (the play button pauses or runs a playhead; the podium reshuffles), never two at once.
 
 Easter eggs (owner, 2026-11-25: "something to play with"):
 
-- Hovering a mark (or tapping it) plays its surprise: the podium races from the start line and the winner is crowned; the play button presses in and plays an equaliser; the bird turns to the pointer, hops twice and sings a few notes.
-- Clicking or tapping the open grid around the bird (its yard, cursor `cell`) drops a seed that falls to the ground; the bird walks over and eats it.
-  At most four seeds wait at once, and every third seed it puffs up and sings.
+- Hovering a mark (or tapping it) plays its surprise: the podium races from the start line and the winner is crowned; the play button presses in and plays an equaliser.
 
 The owner's decisions:
 
 - The marks live only in the Projects section, beside the cards, and only on wide screens; below 1280px the cards are full width as before.
-- They never follow the pointer around the page; reacting when hovered, and the bird glancing toward a seed, is fine.
+- They never follow the pointer around the page; reacting when hovered is fine.
 - The real project icons stay beside the names on the cards; the marks are an extra, not a replacement.
 - Portfolio Rank's bars are all one yellow (its accent); NetTrailers' red keeps all its chroma and more light, so it reads red, not wine (the `--chroma` and `--lift` per mark in `marks.module.css`).
 - Loudness: louder than the first "quiet" trial, not as loud as the "bold" one ("a little bit ADHD but not too much"); the values are on `.root` in `marks.module.css`.
-- The bird can be fed, and eats by itself now and then.
 
 How they behave, and why:
 
-- Decorative: `aria-hidden`, nothing focusable; the pointer areas (`[data-core]`, the mark's own box, and `[data-yard]`, the bird's yard) never cover a card, and the yard is clamped to the open space between the card and the screen's edge.
+- Decorative: `aria-hidden`, nothing focusable; the pointer areas (`[data-core]`, the mark's own box) never cover a card.
 - Reduced motion shows each mark complete and still, with no idle actions, no easter eggs and no pointer areas; there is no other switch.
 - Nothing runs while a mark is off screen: its timers are cleared when it flips out, and the grid's cells park until the section is back.
 - Everything is a flip of a cell (only `transform` and `opacity` animate); the poses are bitmaps in `marks.ts`, one character per grid cell, and a pose change flips only the cells that differ.
-- `tests/projects.spec.ts` ("pixel marks") covers the layout, the breakpoint, the flips in and out, each easter egg, the seeds and their cap, touch, reduced motion and the off-screen rest.
+- `tests/projects.spec.ts` ("pixel marks") covers the layout, the breakpoint, the flips in and out, each easter egg, touch, reduced motion and the off-screen rest.
   At exactly 1280px a browser with a classic scrollbar (WebKit on Linux) is just under 80rem, so there the cards are full width and no mark is drawn, as the breakpoint says.
 
 To add a mark for a new project:
@@ -302,7 +296,7 @@ It was reworked on 2026-11-25 (owner, after a preview: "I want it to be fun to l
 
 - `lib/seo.ts`: site address, titles, descriptions, `shareSummary`.
 - `app/layout.tsx`: metadata, fonts, GA snippet. `app/opengraph-image.tsx` (+ `twitter-image.tsx`): the share card.
-- `components/Projects/ProjectShowcase.tsx` (home cards), `ProjectRow.tsx` (a card and its mark), `PixelMark.tsx`, `marks.ts`, `marks.module.css`, `GridLife.tsx` (the pixel marks and the section's grid), `ProjectFull.tsx` (/projects), `ProjectClip.tsx`, `ProjectGallery.tsx`, `ProjectIcon.tsx`, `WrenMark.tsx`, `lib/accents.ts`.
+- `components/Projects/ProjectShowcase.tsx` (home cards), `ProjectRow.tsx` (a card and its mark), `PixelMark.tsx`, `marks.ts`, `marks.module.css`, `GridLife.tsx` (the pixel marks and the section's grid), `ProjectFull.tsx` (/projects), `ProjectClip.tsx`, `ProjectGallery.tsx`, `ProjectIcon.tsx`, `lib/accents.ts`.
 - `components/Projects/ProjectDetail.tsx`, `app/projects/[slug]/page.tsx`: project detail pages.
 - `components/Projects/BuildsTeaser.tsx`: the n8builds.dev teaser. `components/sections/HeroGrid.tsx`: the hero grid (from n8builds.dev).
 - `components/sections/AboutTeaser.tsx`, `StackRow.tsx`, `Experience.tsx`, `Hero.tsx`; the pages `components/ProjectsPage.tsx`, `StackPage.tsx`, `AboutPage.tsx` (with `components/about/Decals.tsx`).

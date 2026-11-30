@@ -1,26 +1,22 @@
 /**
  * The pixel marks drawn from the Projects section's grid squares, one per
  * project, beside its card on wide screens (owner, 2026-11-24): Portfolio
- * Rank's podium, NetTrailers' play button and Wren's bird.
+ * Rank's podium and NetTrailers' play button.
  *
  * Every pose is a bitmap, one character per 52px grid cell:
  *   X  the project's colour
- *   d  the same, dimmer (the bird's legs, the pressed play button)
- *   B  Wren's ember beak
- *   o  a body cell carrying the bird's eye
+ *   d  the same, dimmer (the pressed play button)
  *   H  a brighter cell (the play button's playhead, the podium's winner)
  *   P  an equaliser bar's peak, near white
  *   .  open grid
  * and, drawn on their own outside a pose (PixelMark's sprites):
- *   S  a seed for the bird
- *   N  a note the bird sings, a small square inside its cell
  *   K  the podium winner's crown, three cells wide
  * All poses of a mark share one box, so the mark never moves on the grid;
  * going from one pose to the next flips only the cells that change.
  */
 import type { Project } from '@/lib/types'
 
-export type MarkKind = 'rank' | 'play' | 'wren'
+export type MarkKind = 'rank' | 'play'
 
 /** How a mark builds: from the floor up, or swept the way it faces. */
 export type MarkOrder = 'up' | 'across'
@@ -44,20 +40,6 @@ export const POSES = {
     base: ['X.....', 'XXX...', 'XXXXX.', 'XXXXXX', 'XXXXX.', 'XXX...', 'X.....'],
     pause: ['......', 'XX.XX.', 'XX.XX.', 'XX.XX.', 'XX.XX.', 'XX.XX.', '......'],
   },
-  // A small perching bird, facing right: tail cocked up behind, round body,
-  // head with an eye, ember beak, two legs.
-  wren: {
-    base: ['X...XX.', 'XX.XXoB', '.XXXXX.', '..XXX..', '..d.d..'],
-    // Head lowered a row, then down to the ground to eat.
-    peck1: ['X......', 'XX..XX.', '.XXXXoB', '..XXX..', '..d.d..'],
-    peck2: ['X......', 'XX.....', '.XXXXX.', '..XXXXo', '..d.d.B'],
-    // The tail swept down and back.
-    flick: ['....XX.', 'X..XXoB', 'XXXXXX.', '..XXX..', '..d.d..'],
-    // Beak open to sing: the upper half up a row, the lower half down one.
-    chirp: ['X...XXB', 'XX.XXo.', '.XXXXXB', '..XXX..', '..d.d..'],
-    // Puffed up, pleased with itself (after a few seeds).
-    puff: ['X..XXX.', 'XXXXXoB', '.XXXXXX', '..XXXX.', '..d.d..'],
-  },
 } satisfies Record<MarkKind, Record<string, string[]>>
 
 /**
@@ -71,11 +53,10 @@ export function eqPose(heights: readonly number[]): string[] {
   return rows
 }
 
-export const ORDER: Record<MarkKind, MarkOrder> = { rank: 'up', play: 'across', wren: 'across' }
+export const ORDER: Record<MarkKind, MarkOrder> = { rank: 'up', play: 'across' }
 
 /** Which mark goes with which project, by its accent. */
 export const markFor: Record<Project['accent'], MarkKind> = {
   'portfolio-rank': 'rank',
   'net-trailer': 'play',
-  wren: 'wren',
 }

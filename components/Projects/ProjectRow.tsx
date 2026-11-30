@@ -43,8 +43,6 @@ export default function ProjectRow({ project, index }: { project: Project; index
         kind={kind}
         rgb={accents[project.accent].rgb}
         side={side}
-        // The bird looks toward its card.
-        mirror={kind === 'wren' && side === 'right'}
         cardRef={cardRef}
       />
     </PauseOffscreen>
