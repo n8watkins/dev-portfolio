@@ -1,6 +1,6 @@
 'use client'
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react'
-import Image from 'next/image'
+import Image, { getImageProps } from 'next/image'
 
 import { techNameMapping } from '@/data/projects'
 import { Technologies, TechNameMappingInterface } from '@/lib/types'
@@ -21,6 +21,57 @@ const CYCLE_INTERVAL = 3000
 
 const getTechName = (icon: string): string =>
   (techNameMapping as TechNameMappingInterface)[icon] || icon
+
+/** The dock icon's image props: the preload must ask for the very same URLs as the `<Image>` below. */
+const ICON_IMAGE = { alt: '', fill: true, sizes: '48px' } as const
+const iconSrc = (icon: string) => `/projectIcons/${icon}`
+
+/**
+ * Fetches each icon after the load event, in an idle moment (with a timeout,
+ * as a page that is never idle would otherwise never fetch them), so the
+ * first paint is untouched. The browser picks from the same srcset and sizes
+ * as the dock's `<img>`, so a click finds the icon already in its cache.
+ * Once they are asked for, the panel carries `data-icons-fetched`, set to how
+ * many (the projects spec waits for it).
+ */
+function useIdlePreload(icons: FlatIcon[], root: React.RefObject<HTMLElement | null>) {
+  const key = [...new Set(icons.map((tech) => tech.icon))].join('|')
+  useEffect(() => {
+    if (!key) return
+    let cancelled = false
+    let idleId: number | undefined
+    let timerId: ReturnType<typeof setTimeout> | undefined
+    // Held until unmount, so the browser does not drop a fetch halfway.
+    const held: HTMLImageElement[] = []
+    const fetchAll = () => {
+      if (cancelled) return
+      for (const icon of key.split('|')) {
+        const { props } = getImageProps({ ...ICON_IMAGE, src: iconSrc(icon) })
+        const img = new window.Image()
+        img.decoding = 'async'
+        if (props.sizes) img.sizes = props.sizes
+        if (props.srcSet) img.srcset = props.srcSet
+        img.src = props.src
+        held.push(img)
+      }
+      root.current?.setAttribute('data-icons-fetched', String(held.length))
+    }
+    const whenIdle = () => {
+      if (cancelled) return
+      if ('requestIdleCallback' in window) idleId = window.requestIdleCallback(fetchAll, { timeout: 2000 })
+      else timerId = setTimeout(fetchAll, 200)
+    }
+    if (document.readyState === 'complete') whenIdle()
+    else window.addEventListener('load', whenIdle, { once: true })
+    return () => {
+      cancelled = true
+      window.removeEventListener('load', whenIdle)
+      if (idleId !== undefined) window.cancelIdleCallback(idleId)
+      if (timerId !== undefined) clearTimeout(timerId)
+      held.length = 0
+    }
+  }, [key, root])
+}
 
 const TechStackCycle: React.FC<TechStackCycleProps> = ({ technologies }) => {
   const categories = useMemo(
@@ -48,9 +99,18 @@ const TechStackCycle: React.FC<TechStackCycleProps> = ({ technologies }) => {
   const currentCategory = active.category
   const highlightedPart = active.partIndex
 
+  const root = useRef<HTMLDivElement>(null)
+
+  // Every tab's icons, fetched once the page has loaded and the browser is
+  // idle (owner, 2026-11-29: the icons "should already be immediately
+  // loaded" when a tab is clicked). Only the current tab's dock is mounted,
+  // so without this the other tabs' icons were first asked for on the click,
+  // each through the image optimizer, and on a phone even the first tab's
+  // waited, its lazy images hidden behind "How it is built".
+  useIdlePreload(allIcons, root)
+
   // Cycle only while on screen: inside a closed Details dialog it would
   // re-render every few seconds for no one.
-  const root = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
   useEffect(() => {
     const el = root.current
@@ -197,7 +257,7 @@ const TechStackCycle: React.FC<TechStackCycleProps> = ({ technologies }) => {
                 }`}
               >
                 <span className="relative h-full w-full">
-                  <Image src={`/projectIcons/${tech.icon}`} alt="" fill sizes="48px" style={{ objectFit: 'contain' }} />
+                  <Image {...ICON_IMAGE} alt="" src={iconSrc(tech.icon)} style={{ objectFit: 'contain' }} />
                 </span>
               </span>
               <span className={`text-xs font-semibold leading-tight transition-colors duration-200 ${on ? 'text-blue-200' : 'text-slate-400'}`}>
