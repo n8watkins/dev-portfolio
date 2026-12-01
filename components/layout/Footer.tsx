@@ -124,6 +124,7 @@ const Footer = () => {
         <Image
           src="/footer-grid.svg"
           alt=""
+          unoptimized
           className="w-full h-full opacity-50 z-10 pointer-events-none"
           fill
           sizes="100vw"

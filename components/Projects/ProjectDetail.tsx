@@ -10,6 +10,7 @@ import AboutGrid from '@/components/about/AboutGrid'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import TechStackCycle from './TechStackCycle'
 import ProjectClip from './ProjectClip'
+import { priorityImage } from '@/lib/priorityImage'
 import StatusPill, { DemoSleepNote } from './StatusPill'
 import ProjectIcon from '@/components/Projects/ProjectIcon'
 import { useActiveSection, useProjectLayout, useRise } from './projectMotion'
@@ -218,6 +219,7 @@ function Figure({
   accent,
   className = '',
   sizes = '(max-width: 768px) 100vw, (max-width: 1280px) 44rem, 30rem',
+  priority = false,
   ...rest
 }: {
   project: Project
@@ -226,6 +228,8 @@ function Figure({
   accent: Accent
   className?: string
   sizes?: string
+  /** The page's first big paint: preload it and fetch it at high priority. */
+  priority?: boolean
 } & React.HTMLAttributes<HTMLElement>) {
   const shot = project.images[image]
   if (!shot) return null
@@ -241,6 +245,7 @@ function Figure({
           fill
           sizes={sizes}
           className="object-cover object-top"
+          {...priorityImage(priority)}
         />
       </div>
       <figcaption className="mt-2 text-sm leading-snug text-slate-400">{caption}</figcaption>
@@ -479,9 +484,10 @@ export default function ProjectDetail({ project }: { project: Project }) {
                 frameClassName={accent.outline}
                 className="w-full"
                 sizes="(max-width: 1280px) 100vw, 40rem"
+                priority
               />
             ) : (
-              <Figure project={project} image={0} caption={hero.alt} accent={accent} />
+              <Figure project={project} image={0} caption={hero.alt} accent={accent} priority />
             )}
           </div>
         </header>

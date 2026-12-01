@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi'
 import { useHydrated } from '@/hooks/useHydrated'
+import { priorityImage } from '@/lib/priorityImage'
 
 /**
  * A project's screenshots with left/right, ported from n8builds-web's Lab
@@ -36,6 +37,7 @@ export default function ProjectGallery({
   frameClassName = 'border-white/8',
   dotClassName = 'bg-cyan-300/70',
   onOpen,
+  priority = false,
 }: {
   title: string
   images: GalleryImage[]
@@ -50,6 +52,8 @@ export default function ProjectGallery({
   dotClassName?: string
   /** A single image's click (no arrows to take it): open the project. */
   onOpen?: () => void
+  /** The first screenshot is the page's first big paint: preload it, fetch it at high priority. */
+  priority?: boolean
 }) {
   const [active, setActive] = useState(0)
   const [warm, setWarm] = useState(false)
@@ -118,6 +122,7 @@ export default function ProjectGallery({
               aria-hidden={i === active ? undefined : true}
               fill
               sizes={sizes}
+              {...priorityImage(priority && i === 0)}
               className={`${imageClassName} transition-opacity duration-300 motion-reduce:transition-none ${i === active ? 'opacity-100' : 'opacity-0'}`}
             />
           ) : null
