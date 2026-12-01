@@ -1,0 +1,112 @@
+[
+ {
+  "file": "desktop-01.png",
+  "label": "opening shot, just arrived",
+  "at": "12.9s",
+  "ms": 216.9,
+  "q": 1,
+  "size": "1440x900",
+  "s": 0,
+  "frames": 68,
+  "scrollY": 642
+ },
+ {
+  "file": "desktop-02.png",
+  "label": "walking in to Wren",
+  "at": "19.5s",
+  "ms": 243,
+  "q": 1,
+  "size": "1440x900",
+  "s": 0.853,
+  "frames": 97,
+  "scrollY": 1122
+ },
+ {
+  "file": "desktop-03.png",
+  "label": "Wren, at rest",
+  "at": "29.9s",
+  "ms": 238.9,
+  "q": 1,
+  "size": "1440x900",
+  "s": 1,
+  "frames": 137,
+  "scrollY": 1458
+ },
+ {
+  "file": "desktop-04.png",
+  "label": "Wren, after stirring the water",
+  "at": "44.9s",
+  "ms": 275.8,
+  "q": 1,
+  "size": "1440x900",
+  "s": 1,
+  "frames": 192,
+  "scrollY": 1458
+ },
+ {
+  "file": "desktop-05.png",
+  "label": "walking from Wren to NetTrailers",
+  "at": "52.3s",
+  "ms": 283,
+  "q": 1,
+  "size": "1440x900",
+  "s": 1.733,
+  "frames": 220,
+  "scrollY": 2058
+ },
+ {
+  "file": "desktop-06.png",
+  "label": "NetTrailers, at rest",
+  "at": "62.8s",
+  "ms": 260,
+  "q": 1,
+  "size": "1440x900",
+  "s": 2,
+  "frames": 261,
+  "scrollY": 2448
+ },
+ {
+  "file": "desktop-07.png",
+  "label": "NetTrailers, after stirring the water",
+  "at": "72.4s",
+  "ms": 258.9,
+  "q": 1,
+  "size": "1440x900",
+  "s": 2,
+  "frames": 298,
+  "scrollY": 2448
+ },
+ {
+  "file": "desktop-08.png",
+  "label": "walking from NetTrailers to Portfolio Rank",
+  "at": "81.1s",
+  "ms": 269.4,
+  "q": 1,
+  "size": "1440x900",
+  "s": 2.733,
+  "frames": 327,
+  "scrollY": 3048
+ },
+ {
+  "file": "desktop-09.png",
+  "label": "Portfolio Rank, at rest",
+  "at": "92.8s",
+  "ms": 261.7,
+  "q": 1,
+  "size": "1440x900",
+  "s": 3,
+  "frames": 371,
+  "scrollY": 3452
+ },
+ {
+  "file": "desktop-10.png",
+  "label": "Portfolio Rank, 2.5 s later",
+  "at": "98.0s",
+  "ms": 264.2,
+  "q": 1,
+  "size": "1440x900",
+  "s": 3,
+  "frames": 391,
+  "scrollY": 3452
+ }
+]

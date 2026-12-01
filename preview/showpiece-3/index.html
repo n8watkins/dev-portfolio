@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Showpiece 3 - The flooded grid</title>
+<style>
+@font-face{font-family:"Inter";src:url("/pf-components/app/fonts/inter-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{--bg:#0b1223;--cyan:#2bb7f5;--ink:#e8eef9;--dim:#9fb0cc;--mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.pad{min-height:70vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;
+  font:12px/1.6 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#42557a}
+
+/* ---------- the piece ---------- */
+.sp{position:relative;height:calc(100svh * 4.45)}
+.stage{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--bg)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;
+  -webkit-mask-image:linear-gradient(#0000,#000 9%,#000 93%,#0000);mask-image:linear-gradient(#0000,#000 9%,#000 93%,#0000)}
+.hud{position:absolute;inset:0;pointer-events:none}
+.hud a,.hud button{pointer-events:auto}
+
+.kicker{font:600 12px/1 var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--cyan);margin:0 0 14px}
+.intro{position:absolute;left:6vw;top:17vh;max-width:560px;transition:opacity .5s,transform .6s}
+.intro h2{font-size:clamp(28px,3.2vw,40px);line-height:1.12;letter-spacing:-.02em;margin:0 0 14px;font-weight:700}
+.intro h2 em{font-style:normal;color:var(--cyan)}
+.intro p{margin:0;color:var(--dim);font-size:16px;line-height:1.6;max-width:44ch}
+.intro.off{opacity:0;transform:translateY(-10px)}
+
+.card{position:absolute;left:6vw;top:60%;width:min(27vw,390px);transform:translateY(-42%);opacity:0;visibility:hidden;
+  transition:opacity .45s ease,visibility 0s .45s,translate .6s ease;translate:0 14px}
+.card.r{left:auto;right:6vw}
+.card.on{opacity:1;visibility:visible;translate:0 0;transition:opacity .55s ease .08s,visibility 0s,translate .7s ease .08s}
+.card::before{content:"";position:absolute;inset:-48px -56px;z-index:-1;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(8,13,28,.78),rgba(8,13,28,.5) 55%,rgba(8,13,28,0))}
+.idx{font:500 12px/1 var(--mono);letter-spacing:.2em;color:var(--acc);margin:0 0 16px;display:flex;align-items:center;gap:10px}
+.idx::before{content:"";width:26px;height:2px;background:var(--acc);border-radius:2px}
+.card h3{font-size:clamp(34px,3.6vw,50px);line-height:1;letter-spacing:-.03em;margin:0 0 16px;font-weight:750}
+.card h3 b{color:var(--acc);font-weight:inherit}
+.sum{margin:0 0 24px;color:#c5d1e6;font-size:16.5px;line-height:1.58}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btns a{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:10px;font-weight:650;font-size:14.5px;text-decoration:none;white-space:nowrap}
+.b1{background:var(--acc);color:var(--on)}
+.b2{color:var(--ink);border:1px solid rgba(160,180,220,.28);background:rgba(13,20,40,.55);backdrop-filter:blur(6px)}
+.btns a:focus-visible,.rail button:focus-visible,.pause:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.btns svg{width:16px;height:16px;flex:none}
+
+.rail{position:absolute;left:6vw;bottom:38px;display:flex;gap:26px;margin:0;padding:0;list-style:none}
+.rail button{all:unset;cursor:pointer;font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#6c7fa3;
+  padding:14px 0;position:relative;transition:color .3s}
+.rail button i{font-style:normal;color:#42557a;margin-right:8px}
+.rail button::after{content:"";position:absolute;left:0;right:0;bottom:6px;height:2px;border-radius:2px;background:var(--acc);transform:scaleX(0);transform-origin:left;transition:transform .45s}
+.rail button.on{color:var(--ink)}
+.rail button.on::after{transform:scaleX(1)}
+.tools{position:absolute;right:6vw;bottom:38px;display:flex;align-items:center;gap:16px;font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#5f7299}
+.pause{all:unset;cursor:pointer;pointer-events:auto;padding:12px 14px;border:1px solid rgba(160,180,220,.22);border-radius:8px;color:#9fb0cc;background:rgba(13,20,40,.5)}
+.plate{display:none}
+
+@media (max-width:899px),(max-aspect-ratio:23/20){
+  .intro{left:20px;right:20px;top:138px}
+  .intro p{font-size:15px}
+  .rail{left:20px;right:20px;top:86px;bottom:auto;justify-content:space-between;gap:8px}
+  .rail button{font-size:10.5px;letter-spacing:.08em}
+  .rail button i{margin-right:5px}
+  .card,.card.r{left:20px;right:20px;top:auto;bottom:max(22px,env(safe-area-inset-bottom));width:auto;transform:none}
+  .card::before{inset:-70px -20px -22px;border-radius:0;background:linear-gradient(rgba(8,13,28,0),rgba(8,13,28,.72) 34%,rgba(8,13,28,.9))}
+  .idx{margin-bottom:10px}
+  .card h3{font-size:32px;margin-bottom:10px}
+  .sum{font-size:15px;line-height:1.5;margin-bottom:16px}
+  .btns a{flex:1;justify-content:center}
+  .tools{right:20px;bottom:auto;top:calc(42% + 12px);transition:opacity .3s}
+  .tools span{display:none}
+  .pause{padding:9px 10px;font-size:10px;backdrop-filter:blur(6px)}
+  .intro:not(.off)~.tools{opacity:0;visibility:hidden}
+}
+
+/* ---------- designed still: reduced motion, or no WebGL ---------- */
+.still .sp{height:auto}
+.still .stage{position:relative;height:auto;overflow:visible;padding-bottom:72px;
+  background:
+    radial-gradient(900px 420px at 50% 0,rgba(43,183,245,.10),#0000 70%),
+    linear-gradient(rgba(43,183,245,.07) 1px,#0000 1px) 0 0/52px 52px,
+    linear-gradient(90deg,rgba(43,183,245,.07) 1px,#0000 1px) 0 0/52px 52px,var(--bg)}
+.still #gl{position:relative;height:min(58vh,540px)}
+.still.nogl #gl{display:none}
+.still .hud{position:static;pointer-events:auto}
+.still .intro{position:relative;left:auto;top:auto;margin:0 6vw;padding-top:56px;max-width:640px}
+.still.hasgl .intro{position:absolute;top:0;margin:0;left:6vw;padding-top:72px}
+.still .rail,.still .tools{display:none}
+.still .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px;padding:44px 6vw 0;max-width:1500px;margin:0 auto}
+.still .card,.still .card.r{position:static;width:auto;transform:none;translate:none;opacity:1;visibility:visible;transition:none}
+.still .card::before{display:none}
+.still .plate{display:block;position:relative;margin:0 0 30px}
+.still .plate video{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:3px;background:#060b18;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 45%,#2bb7f5 30%),0 0 60px -10px color-mix(in srgb,var(--acc) 50%,#0000)}
+.still .plate .refl{display:block;width:100%;aspect-ratio:16/4.2;object-fit:cover;object-position:bottom;transform:scaleY(-1);margin-top:2px;
+  filter:blur(2.5px) saturate(1.1);opacity:.5;-webkit-mask-image:linear-gradient(#0000 0%,#000 100%);mask-image:linear-gradient(#0000 0%,#000 100%)}
+.still .plate .play{all:unset;cursor:pointer;position:absolute;right:10px;top:10px;padding:9px 12px;border-radius:8px;font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;
+  color:#dbe6f7;background:rgba(8,13,28,.72);border:1px solid rgba(160,180,220,.3);backdrop-filter:blur(6px)}
+.still .plate .play:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.still .card h3{font-size:34px}
+.still .sum{font-size:15.5px}
+@media (max-width:899px){
+  .still .cards{grid-template-columns:1fr;gap:54px;padding:36px 20px 0}
+  .still .stage{display:flex;flex-direction:column}
+  .still .hud{display:contents}
+  .still .intro,.still.hasgl .intro{position:relative;order:-1;left:auto;right:auto;top:auto;margin:0 20px;padding-top:40px}
+  .still #gl{height:46vh;flex:none}
+}
+</style>
+</head>
+<body>
+<div class="pad">About section above - not part of this piece</div>
+
+<section class="sp" id="sp" aria-label="Selected projects">
+  <div class="stage" id="stage">
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div class="hud">
+      <header class="intro" id="intro">
+        <p class="kicker">Selected projects</p>
+        <h2>Building for the <em>AI-native web</em></h2>
+        <p>Three products, standing in the grid. Scroll to walk up to each one. The water moves when you do.</p>
+      </header>
+
+      <div class="cards">
+        <article class="card" data-i="0" style="--acc:#ff7d4d;--on:#10131f">
+          <div class="plate">
+            <video muted loop playsinline preload="none" poster="/pf-components/public/projects/clips/wren-poster.webp" src="/pf-components/public/projects/clips/wren.mp4" aria-label="Wren as a guest: asking what to look for in an e-bike under $1,500, and the answer streaming in"></video>
+            <img class="refl" alt="" loading="lazy" src="/pf-components/public/projects/clips/wren-poster.webp">
+            <button type="button" class="play">Play clip</button>
+          </div>
+          <p class="idx">01 / 03</p>
+          <h3>Wren</h3>
+          <p class="sum">An AI assistant you can type or talk to, that researches the web for you and remembers what you save. Try it as a guest, no sign-up: it answers as it writes.</p>
+          <div class="btns">
+            <a class="b1" href="https://wren.n8builds.dev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>Live demo</a>
+            <a class="b2" href="https://portfolio.n8builds.dev/projects/wren">Full story</a>
+          </div>
+        </article>
+
+        <article class="card r" data-i="1" style="--acc:#f0303a;--on:#fff">
+          <div class="plate">
+            <video muted loop playsinline preload="none" poster="/pf-components/public/projects/clips/net-trailer-poster.webp" src="/pf-components/public/projects/clips/net-trailer.mp4" aria-label="NetTrailers' home page: the featured titles, then the Trending and Top Rated rows"></video>
+            <img class="refl" alt="" loading="lazy" src="/pf-components/public/projects/clips/net-trailer-poster.webp">
+            <button type="button" class="play">Play clip</button>
+          </div>
+          <p class="idx">02 / 03</p>
+          <h3>Net<b>Trailers</b></h3>
+          <p class="sum">A Netflix-style streaming app with an AI brain: describe your mood in plain language and Gemini turns it into picks, while a recommender learns your taste and explains each one.</p>
+          <div class="btns">
+            <a class="b1" href="https://net-trailers.n8builds.dev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>Live demo</a>
+            <a class="b2" href="https://portfolio.n8builds.dev/projects/net-trailers">Full story</a>
+          </div>
+        </article>
+
+        <article class="card" data-i="2" style="--acc:#fbbf24;--on:#10131f">
+          <div class="plate">
+            <video muted loop playsinline preload="none" poster="/pf-components/public/projects/clips/portfolio-rank-poster.webp" src="/pf-components/public/projects/clips/portfolio-rank.mp4" aria-label="Portfolio Rank: picking the better of two portfolios, and the result"></video>
+            <img class="refl" alt="" loading="lazy" src="/pf-components/public/projects/clips/portfolio-rank-poster.webp">
+            <button type="button" class="play">Play clip</button>
+          </div>
+          <p class="idx">03 / 03</p>
+          <h3>Portfolio <b>Rank</b></h3>
+          <p class="sum">2,000+ developer portfolios from Emma Bostian's open list, ranked by head-to-head votes instead of A to Z. Vote on a matchup, or add your own portfolio and see how it compares.</p>
+          <div class="btns">
+            <a class="b1" href="https://portfoliorank.n8builds.dev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>Live demo</a>
+            <a class="b2" href="https://portfolio.n8builds.dev/projects/portfolio-rank">Full story</a>
+          </div>
+        </article>
+      </div>
+
+      <ol class="rail" id="rail">
+        <li><button type="button" data-go="1" style="--acc:#ff7d4d"><i>01</i>Wren</button></li>
+        <li><button type="button" data-go="2" style="--acc:#f0303a"><i>02</i>NetTrailers</button></li>
+        <li><button type="button" data-go="3" style="--acc:#fbbf24"><i>03</i>Portfolio Rank</button></li>
+      </ol>
+      <div class="tools"><span>Touch the water</span><button type="button" class="pause" id="pause" aria-pressed="false">Pause clips</button></div>
+    </div>
+  </div>
+</section>
+
+<div class="pad">n8builds.dev teaser below - unchanged</div>
+
+<script id="vs" type="x-shader/x-vertex">#version 300 es
+in vec2 aP; out vec2 vUv; flat out vec3 vM0; flat out vec3 vM1; flat out vec3 vM2;
+uniform sampler2D uV0, uV1, uV2;
+void main(){
+  vUv = aP*.5+.5; gl_Position = vec4(aP,0.,1.);
+  vec3 a = textureLod(uV0,vec2(.5),12.).rgb, b = textureLod(uV1,vec2(.5),12.).rgb, c = textureLod(uV2,vec2(.5),12.).rgb;
+  vM0 = a*a; vM1 = b*b; vM2 = c*c;   // each clip's average colour, read once a frame
+}
+</script>
+
+<script id="simfs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uPrev; uniform vec2 uTx; uniform vec4 uDrops[8]; uniform int uN;
+void main(){
+  vec4 c = texture(uPrev, vUv);
+  float h = c.r, hp = c.g;
+  float sum = texture(uPrev, vUv+vec2(uTx.x,0.)).r + texture(uPrev, vUv-vec2(uTx.x,0.)).r
+            + texture(uPrev, vUv+vec2(0.,uTx.y)).r + texture(uPrev, vUv-vec2(0.,uTx.y)).r;
+  float hn = 2.*h - hp + 0.14*(sum - 4.*h);
+  hn = mix(hn, sum*.25, 0.003)*0.9962;
+  for(int i=0;i<8;i++){
+    if(i>=uN) break;
+    vec2 d = (vUv - uDrops[i].xy)/uTx/uDrops[i].z;
+    hn += uDrops[i].w*exp(-dot(d,d));
+  }
+  vec2 e = min(vUv, 1.-vUv);
+  hn *= smoothstep(0., 0.03, min(e.x,e.y));
+  o = vec4(hn, h, 0., 1.);
+}
+</script>
+
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+precision highp sampler2D;
+in vec2 vUv; flat in vec3 vM0; flat in vec3 vM1; flat in vec3 vM2; out vec4 fragColor;
+uniform vec2 uRes; uniform float uTime;
+uniform vec3 uCam, uCR, uCU, uCF; uniform vec2 uTan;
+uniform float uFocus, uAp, uPx; uniform vec2 uShift;
+uniform vec3 uSB[3]; uniform vec3 uSN[3]; uniform vec3 uAcc[3];
+uniform sampler2D uV0, uV1, uV2, uRip;
+uniform vec4 uDom; uniform vec2 uRipTx; uniform float uRipWorld;
+
+const float HW = 2.4, SH = 3.0, G = 0.6;
+const float TEXEL = 2.*HW/960.;
+const vec3 BG = vec3(0.0033,0.0060,0.0168);      // the page's navy, linear
+const vec3 HAZE = vec3(0.62,0.82,1.0);            // the air here scatters blue
+
+float hash(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+
+vec3 vid(int i, vec2 uv, float lod){
+  vec3 c;
+  if(i==0) c = textureLod(uV0,uv,lod).rgb; else if(i==1) c = textureLod(uV1,uv,lod).rgb; else c = textureLod(uV2,uv,lod).rgb;
+  return pow(c, vec3(2.2));
+}
+
+vec3 sky(vec3 rd){
+  float y = abs(rd.y);
+  vec3 c = mix(vec3(0.0075,0.017,0.043), BG, smoothstep(0.,0.34,y));
+  c += vec3(0.010,0.045,0.085)*exp(-y*30.) + vec3(0.004,0.020,0.040)*exp(-y*6.);
+  return c;
+}
+
+struct Hit { float t; vec4 c; };
+
+// one sheet of light: a rectangle standing in the water, showing its clip
+Hit sheet(int i, vec3 ro, vec3 rd, float t0, float rough){
+  Hit h; h.t = 1e9; h.c = vec4(0.);
+  vec3 n = uSN[i]; float dn = dot(rd,n);
+  if(abs(dn) < 1e-3) return h;
+  float t = dot(uSB[i]-ro, n)/dn;
+  if(t <= 0.02) return h;
+  vec3 p = ro + rd*t;
+  vec3 r = vec3(-n.z, 0., n.x);
+  float u = dot(p-uSB[i], r)/HW;
+  float v = p.y/SH;
+  float tt = t0 + t;
+  float foot = t0 > 0. ? 1. : clamp(p.y/(uPx*tt)+.5, 0., 1.);   // seen directly, the sheet ends at the waterline
+  if(foot <= 0.) return h;
+  float s = uAp*abs(tt-uFocus)/uFocus + rough*t + uPx*tt;
+  float ex = (1.-abs(u))*HW, ey = (1.-v)*SH;
+  float cov = clamp(ex/s+.5,0.,1.)*clamp(ey/s+.5,0.,1.)*foot;
+  if(cov <= 0.) return h;
+  float lod = log2(max(s/TEXEL/max(abs(dn),.3), 1.));
+  vec3 c = vid(i, clamp(vec2(u*.5+.5, v),0.,1.), lod);
+  float e = max(min(ex, ey), 0.);
+  float rw = 0.012 + s;
+  float rim = exp(-e*e/(rw*rw))*(0.012/rw);
+  c += (uAcc[i]*.5 + vec3(0.05,0.42,0.80))*rim*0.9;
+  if(dn > 0.) c *= 0.4;
+  h.t = t; h.c = vec4(c, cov);
+  return h;
+}
+
+vec3 sheets(vec3 base, vec3 ro, vec3 rd, float t0, float rough, out float covOut){
+  Hit a = sheet(0,ro,rd,t0,rough), b = sheet(1,ro,rd,t0,rough), c = sheet(2,ro,rd,t0,rough), x;
+  if(a.t < b.t){ x=a; a=b; b=x; }
+  if(b.t < c.t){ x=b; b=c; c=x; }
+  if(a.t < b.t){ x=a; a=b; b=x; }
+  base = mix(base, a.c.rgb, a.c.a);
+  base = mix(base, b.c.rgb, b.c.a);
+  base = mix(base, c.c.rgb, c.c.a);
+  covOut = max(a.c.a, max(b.c.a, c.c.a));
+  return base;
+}
+
+// bloom that hugs each sheet, in the colours of the nearest part of its picture
+vec3 halo(vec3 ro, vec3 rd, float tmax){
+  vec3 g = vec3(0.);
+  for(int i=0;i<3;i++){
+    vec3 n = uSN[i]; float dn = dot(rd,n);
+    if(abs(dn) < 1e-3) continue;
+    float t = dot(uSB[i]-ro, n)/dn;
+    if(t <= 0. || t > tmax) continue;
+    vec3 p = ro + rd*t;
+    vec3 r = vec3(-n.z,0.,n.x);
+    float u = dot(p-uSB[i], r)/HW, v = p.y/SH;
+    float dx = max(abs(u)-1.,0.)*HW, dy = max(max(v-1.,-v),0.)*SH;
+    float d = length(vec2(dx,dy));
+    float wgt = (0.17*exp(-d*2.6) + 0.035/(1.+d*d*1.3))*min(abs(dn)*2.,1.)*(dn>0.?.4:1.);
+    if(wgt < 0.003) continue;
+    vec3 c = vid(i, clamp(vec2(u*.5+.5,v),0.04,0.96), 6.5) + 0.03*uAcc[i];
+    g += c*HAZE*wgt;
+  }
+  return g;
+}
+
+// light the sheets throw on the floor at p
+vec3 irr(vec3 p){
+  vec3 E = vec3(0.);
+  for(int i=0;i<3;i++){
+    vec3 n = uSN[i], b = uSB[i];
+    vec3 r = vec3(-n.z,0.,n.x);
+    float u = clamp(dot(p-b,r)/HW,-1.,1.);
+    vec3 q = b + r*u*HW + vec3(0.,SH*.42,0.);
+    vec3 L = q-p; float d2 = dot(L,L); float d = sqrt(d2);
+    float sd = dot(p-b,n);
+    float cs = (abs(sd)+.7)/(d+.7), cf = L.y/d;
+    // each cell takes its colour from the part of the picture above it: the clip spills onto the grid as big pixels
+    float wgt = cf*cs*(sd>0.?1.:.35)/(d2+1.2);
+    if(wgt < 0.0015) continue;
+    vec3 c = vid(i, vec2(u*.5+.5, clamp(abs(sd)/(SH*1.35),.04,.96)), 5.8) + 0.04*uAcc[i];
+    E += c*wgt;
+  }
+  return E;
+}
+
+vec2 swell(vec2 p, float t){
+  vec2 s = 0.011*vec2(cos(p.x*.9+t*.5+1.3*sin(p.y*.5+t*.2)), cos(p.y*.8-t*.4+1.1*sin(p.x*.6)));
+  s += 0.006*vec2(cos(p.x*2.3-t*.8+p.y*1.1), cos(p.y*2.7+t*.7-p.x*.9));
+  return s;
+}
+
+vec3 floorCol(vec2 fp, vec2 fw, float tw, float lap){
+  vec2 q = fp/G; vec2 id = floor(q); vec2 f = fract(q);
+  float cocw = uAp*abs(tw-uFocus)/uFocus;
+  vec2 w = fw*1.2 + cocw/G;
+  vec2 a = min(f, 1.-f);
+  const float lw = 0.011;
+  vec2 ln = (1.-smoothstep(vec2(lw), lw+w, a))*clamp(lw*2.4/(lw+w),0.,1.);
+  float line = max(ln.x, ln.y);
+  float r1 = hash(id), r2 = hash(id+17.3);
+  vec3 E = irr(vec3((id.x+.5)*G, 0., (id.y+.5)*G));
+  float inset = smoothstep(0., 0.09+max(w.x,w.y), min(a.x,a.y));
+  vec3 c = vec3(0.62,0.80,1.0)*E*(0.5+1.0*r1)*mix(.5,1.,inset);
+  float lit = smoothstep(0.9,1.,r2)*(0.55+0.45*sin(uTime*.6+r1*40.));
+  c += vec3(0.004,0.026,0.052)*lit*inset;
+  c += (vec3(0.006,0.034,0.062) + E*.5)*line;
+  c += BG*0.55;
+  c *= 1. + clamp(lap*22., -.4, 1.4);
+  c += vec3(0.012,0.075,0.13)*clamp(lap*26., 0., 1.);   // ripples focus the light into cyan lines on the floor
+  return c;
+}
+
+vec3 water(vec3 ro, vec3 rd, float tw, vec2 fw){
+  vec3 p = ro + rd*tw;
+  vec2 uv = (p.xz-uDom.xy)*uDom.zw;
+  vec2 gr = vec2(0.); float lap = 0.;
+  if(uv.x>0. && uv.y>0. && uv.x<1. && uv.y<1.){
+    float hc = texture(uRip,uv).r;
+    float hl = texture(uRip,uv-vec2(uRipTx.x,0.)).r, hr = texture(uRip,uv+vec2(uRipTx.x,0.)).r;
+    float hd = texture(uRip,uv-vec2(0.,uRipTx.y)).r, hu = texture(uRip,uv+vec2(0.,uRipTx.y)).r;
+    gr = vec2(hr-hl, hu-hd)/(2.*uRipWorld);
+    lap = hl+hr+hd+hu-4.*hc;
+  }
+  float filt = 1./(1.+pow(tw*uPx*26.,2.));
+  vec2 slope = (clamp(gr, -.22, .22) + swell(p.xz,uTime))*filt;
+  vec3 N = normalize(vec3(-slope.x, 1., -slope.y));
+  vec3 R = reflect(rd, N); R.y = abs(R.y)+1e-3; R = normalize(R);
+  float ci = clamp(dot(-rd,N),0.,1.);
+  float F = (0.04 + 0.96*pow(1.-ci, 3.0))*0.82;
+  vec3 refl = sky(R) + halo(p, R, 1e9);
+  float cv; refl = sheets(refl, p, R, tw, 0.004, cv);
+  vec2 fp = p.xz + rd.xz/max(-rd.y,.2)*0.2 - slope*1.7;
+  vec3 fl = floorCol(fp, fw, tw, lap*filt);
+  vec3 c = mix(fl, refl*vec3(0.80,0.90,1.0), F);
+  return mix(sky(vec3(rd.x,0.,rd.z)), c, exp(-tw*0.011));
+}
+
+vec3 fog(vec3 ro, vec3 rd, float tmax, float jit){
+  vec3 m0 = vM0+.03*uAcc[0], m1 = vM1+.03*uAcc[1], m2 = vM2+.03*uAcc[2];
+  vec3 acc = vec3(0.);
+  float T = min(tmax, 46.);
+  for(int j=0;j<5;j++){
+    float f0 = (float(j)+jit)/5.;
+    float t = T*f0*f0, dt = T*2.*f0/5.;
+    vec3 p = ro + rd*t;
+    for(int i=0;i<3;i++){
+      vec3 v = p-(uSB[i]+vec3(0.,SH*.5,0.));
+      float d2 = dot(v,v)+1.6; float sd = dot(v,uSN[i]);
+      vec3 m = i==0?m0:(i==1?m1:m2);
+      acc += m*abs(sd)*inversesqrt(d2)*(sd>0.?1.:.35)/d2*dt;
+    }
+  }
+  return acc*HAZE*0.026;
+}
+
+void main(){
+  vec2 ndc = gl_FragCoord.xy/uRes*2.-1.;
+  vec3 rd = normalize(uCF + uCR*(ndc.x*uTan.x+uShift.x) + uCU*(ndc.y*uTan.y+uShift.y));
+  vec3 ro = uCam;
+  float tw = rd.y < -1e-4 ? -ro.y/rd.y : 1e9;
+  vec3 pw = ro + rd*min(tw,300.);
+  vec2 fw = fwidth(pw.xz/G);
+  vec3 col = tw < 1e8 ? water(ro, rd, tw, fw) : sky(rd);
+  col += halo(ro, rd, tw);
+  float cov; col = sheets(col, ro, rd, 0., 0., cov);
+  float jit = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056,0.00583715))) + uTime*7.);
+  col += fog(ro, rd, tw, jit)*(1.-.75*cov);
+  vec2 q = vUv-.5; col *= mix(1., 1.-dot(q,q)*.9, 1.-cov);
+  col = pow(max(col,0.), vec3(1./2.2));
+  col += (hash(gl_FragCoord.xy+uTime)-.5)/255.;
+  fragColor = vec4(col,1.);
+}
+</script>
+
+<script>
+(() => {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const qs = new URLSearchParams(location.search);
+const CLIPS = '/pf-components/public/projects/clips/';
+const NAMES = ['wren', 'net-trailer', 'portfolio-rank'];
+const ACC = [[1, .49, .30], [.90, .10, .12], [.98, .75, .14]];
+// the three sheets: where each stands (x, z), which way it faces (degrees), and which side of the frame it takes on a wide screen
+const SHEETS = [{ x: 0, z: 0, yaw: 0, side: 1 }, { x: -11, z: 16, yaw: 10, side: -1 }, { x: -2, z: 32, yaw: -8, side: 1 }];
+const HW = 2.4, SH = 3.0;
+const DOM = { x0: -22, z0: -20, w: 32, d: 64, tw: 320, th: 640 };
+
+const root = document.documentElement, sp = $('#sp'), stage = $('#stage'), canvas = $('#gl');
+const cards = [...document.querySelectorAll('.card')], railBtns = [...document.querySelectorAll('.rail button')], intro = $('#intro');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let gl = null;
+if (!qs.has('nogl')) { try { gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch (e) {} }
+const STILL = reduce || qs.has('still') || !gl;
+root.classList.add(STILL ? 'still' : 'live', gl ? 'hasgl' : 'nogl');
+if (STILL) intro.querySelector('p:last-child').textContent = 'Three products, standing in the grid. Each clip plays when you ask it to.';
+document.querySelectorAll('.plate').forEach((pl) => {
+  const v = pl.querySelector('video'), b = pl.querySelector('.play');
+  b.addEventListener('click', () => { if (v.paused) { v.play(); b.textContent = 'Pause clip'; } else { v.pause(); b.textContent = 'Play clip'; } });
+});
+if (!gl) return;   // the designed still is plain HTML and CSS: nothing more to do
+
+// ---------- GL plumbing ----------
+function sh(type, id) {
+  const s = gl.createShader(type); gl.shaderSource(s, $('#' + id).textContent.trim()); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(id + ': ' + gl.getShaderInfoLog(s));
+  return s;
+}
+function prog(fsId) {
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, 'vs')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fsId));
+  gl.bindAttribLocation(p, 0, 'aP'); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); const nm = a.name.replace(/\[0\]$/, ''); u[nm] = gl.getUniformLocation(p, a.name); }
+  return { p, u };
+}
+let main, sim;
+try { main = prog('fs'); sim = prog('simfs'); }
+catch (e) { console.error(e); root.classList.remove('live', 'hasgl'); root.classList.add('still', 'nogl'); return; }
+const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+// clips as textures: the poster first, then live frames
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+const vids = [], texs = [];
+NAMES.forEach((n, i) => {
+  const t = gl.createTexture(); texs.push(t);
+  gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([8, 12, 24, 255]));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const up = (src) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D); };
+  const img = new Image(); img.onload = () => { if (!v._live) { up(img); stillDirty = true; } }; img.src = CLIPS + n + '-poster.webp';
+  const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+  v._up = up; v._dirty = false; v._live = false; v._last = -1;
+  if (!STILL) {
+    v.src = CLIPS + n + '.mp4';
+    if (v.requestVideoFrameCallback) { const cb = () => { v._dirty = true; v.requestVideoFrameCallback(cb); }; v.requestVideoFrameCallback(cb); }
+  }
+  vids.push(v);
+});
+let stillDirty = true;
+
+// the water: a wave equation on a small float texture, two buffers swapped each step
+const floatOK = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
+const rip = [];
+function ripTex() {
+  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, t);
+  if (floatOK) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, DOM.tw, DOM.th, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  if (floatOK) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { t, f };
+}
+rip.push(ripTex(), ripTex());
+let ripI = 0;
+const drops = [];
+function drop(x, z, r, a) {
+  if (drops.length >= 8) drops.shift();
+  drops.push([(x - DOM.x0) / DOM.w, (z - DOM.z0) / DOM.d, r, a]);
+}
+function stepSim(n) {
+  if (!floatOK) return;
+  gl.useProgram(sim.p); gl.viewport(0, 0, DOM.tw, DOM.th);
+  gl.uniform2f(sim.u.uTx, 1 / DOM.tw, 1 / DOM.th); gl.uniform1i(sim.u.uPrev, 4);
+  const flat = new Float32Array(32); drops.forEach((d, i) => flat.set(d, i * 4));
+  gl.uniform4fv(sim.u.uDrops, flat);
+  for (let k = 0; k < n; k++) {
+    gl.uniform1i(sim.u.uN, k === 0 ? drops.length : 0);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, rip[ripI].t);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, rip[1 - ripI].f);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    ripI = 1 - ripI;
+  }
+  drops.length = 0;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, rip[ripI].t);
+}
+
+// ---------- camera ----------
+const rad = Math.PI / 180, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const sm = (t) => t * t * (3 - 2 * t);
+const sheetN = SHEETS.map((s) => [Math.sin(s.yaw * rad), 0, -Math.cos(s.yaw * rad)]);
+const NARROW_X = [0, -7, -1.5];   // a phone's frame is narrow, so the sheets stand closer to one line
+let P = SHEETS.map((s) => ({ ...s }));
+let W = 1, H = 1, tanX = 1, tanY = 1, wide = true, KEYS = [];
+function layout() {
+  W = canvas.clientWidth || 1; H = canvas.clientHeight || 1;
+  const asp = W / H; wide = W >= 900 && asp > 1.15;
+  const vfov = wide ? 38 : lerp(56, 42, clamp((asp - .46) / .7, 0, 1));
+  tanY = Math.tan(vfov * rad / 2); tanX = tanY * asp;
+  const frac = wide ? 0.58 : 0.93;
+  const d = Math.max(2 * HW / (2 * tanX * frac), SH / (2 * tanY * (wide ? .62 : .36)));
+  const camH = wide ? 2.0 : 2.5;
+  P = SHEETS.map((s, i) => ({ ...s, x: wide ? s.x : NARROW_X[i] }));
+  KEYS = [];
+  // the opening shot: high and back, all three sheets and their reflections
+  const ip = wide ? [2.2, 4.7, -14] : [-3, 9, -24];
+  const it = wide ? [-4.4, 0.8, 14] : [-3, 0.6, 14];
+  const iv = [it[0] - ip[0], it[1] - ip[1], it[2] - ip[2]], il = Math.hypot(...iv);
+  KEYS.push({ pos: ip, yaw: Math.atan2(iv[0], iv[2]), pitch: Math.asin(iv[1] / il), focus: wide ? 22 : 40, ap: 0.035, shift: [wide ? -0.25 * tanX : 0, 0] });
+  P.forEach((s, i) => {
+    // a shift lens: the camera stands level and square to the sheet, so the clip stays a true rectangle,
+    // and the frame is slid sideways and down to make room for the words and the reflection
+    const o = (wide ? s.side * 5 : 0) * rad, n = sheetN[i];
+    const dir = [n[0] * Math.cos(o) + n[2] * Math.sin(o), 0, -n[0] * Math.sin(o) + n[2] * Math.cos(o)];
+    const pos = [s.x + dir[0] * d, camH, s.z + dir[2] * d];
+    const nx = wide ? s.side * 0.31 : 0, ny = wide ? 0.17 : 0.43;
+    KEYS.push({ pos, yaw: Math.atan2(-dir[0], -dir[2]), pitch: 0, focus: d, ap: 0.10, shift: [-nx * tanX, (SH / 2 - camH) / d - ny * tanY] });
+  });
+}
+function camAt(s) {
+  s = clamp(s, 0, 3); const i = Math.min(2, Math.floor(s)), f = sm(s - i), a = KEYS[i], b = KEYS[i + 1];
+  const dip = Math.sin(Math.PI * f) * (i === 0 ? 0 : 0.75);
+  return {
+    pos: [lerp(a.pos[0], b.pos[0], f), lerp(a.pos[1], b.pos[1], f) - dip, lerp(a.pos[2], b.pos[2], f)],
+    yaw: lerp(a.yaw, b.yaw, f), pitch: lerp(a.pitch, b.pitch, f), focus: lerp(a.focus, b.focus, f), ap: lerp(a.ap, b.ap, f),
+    shift: [lerp(a.shift[0], b.shift[0], f), lerp(a.shift[1], b.shift[1], f)],
+  };
+}
+function basis(c) {
+  const cp = Math.cos(c.pitch), F = [Math.sin(c.yaw) * cp, Math.sin(c.pitch), Math.cos(c.yaw) * cp];
+  const R = [Math.cos(c.yaw), 0, -Math.sin(c.yaw)];
+  const U = [F[1] * R[2] - F[2] * R[1], F[2] * R[0] - F[0] * R[2], F[0] * R[1] - F[1] * R[0]];
+  return { F, R, U };
+}
+
+// ---------- scroll: the section is tall, the stage sticks, and how far you are through it walks the camera ----------
+const SEG = [[.12, 0], [.5, 1], [.6, 0], [.5, 1], [.6, 0], [.5, 1], [.63, 0]];  // [length in screens, is a walk]
+const TRAVEL = SEG.reduce((a, s) => a + s[0], 0);
+function sOf(p) {
+  let x = p * TRAVEL, s = 0;
+  for (const [len, walk] of SEG) { if (x <= len) return s + (walk ? x / len : 0); x -= len; if (walk) s += 1; }
+  return 3;
+}
+function pOfStop(k) { let x = 0, s = 0; for (const [len, walk] of SEG) { if (!walk && s === k) return (x + len * .5) / TRAVEL; x += len; if (walk) s += 1; } return 1; }
+function progress() { const r = sp.getBoundingClientRect(); const travel = sp.offsetHeight - stage.offsetHeight; return clamp(-r.top / travel, 0, 1); }
+function goTo(k) { const travel = sp.offsetHeight - stage.offsetHeight; window.scrollTo({ top: sp.offsetTop + pOfStop(k) * travel, behavior: 'smooth' }); }
+railBtns.forEach((b) => b.addEventListener('click', () => goTo(+b.dataset.go)));
+
+let sCur = STILL ? 0 : sOf(progress()), active = -2;
+function setActive(k) {
+  if (k === active) return; active = k;
+  cards.forEach((c, i) => { const on = i === k - 1; c.classList.toggle('on', on); c.inert = !on; });
+  railBtns.forEach((b, i) => { b.classList.toggle('on', i === k - 1); b.setAttribute('aria-current', i === k - 1 ? 'true' : 'false'); });
+  intro.classList.toggle('off', k !== 0);
+}
+
+// ---------- pointer and touch: a wake in the water ----------
+let cam = null, B = null, mx = 0, my = 0, pmx = 0, pmy = 0, lastHit = null;
+function rayAt(cx, cy) {
+  const r = stage.getBoundingClientRect(); const nx = (cx - r.left) / r.width * 2 - 1, ny = 1 - (cy - r.top) / r.height * 2;
+  const d = [0, 1, 2].map((k) => B.F[k] + B.R[k] * (nx * tanX + cam.shift[0]) + B.U[k] * (ny * tanY + cam.shift[1])); const l = Math.hypot(...d);
+  return { d: d.map((x) => x / l), nx, ny };
+}
+function stir(cx, cy, tap, gain = 1) {
+  if (!cam) return;
+  const { d } = rayAt(cx, cy);
+  if (d[1] > -0.02) { lastHit = null; return; }
+  const t = -cam.pos[1] / d[1]; if (t > 70) { lastHit = null; return; }
+  const x = cam.pos[0] + d[0] * t, z = cam.pos[2] + d[2] * t;
+  if (tap) { drop(x, z, 3.2, -0.06); lastHit = [x, z]; return; }
+  if (lastHit) {
+    const dx = x - lastHit[0], dz = z - lastHit[1], sp_ = Math.hypot(dx, dz);
+    if (sp_ > 0.03) { const a = -0.03 * gain * Math.min(1, sp_ / 0.6); drop(x, z, 2.4, a); if (sp_ > 0.7) drop(x - dx * .5, z - dz * .5, 2.4, a); lastHit = [x, z]; }
+  } else lastHit = [x, z];
+}
+if (!STILL) {
+  stage.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    const r = stage.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width * 2 - 1; my = 1 - (e.clientY - r.top) / r.height * 2;
+    stir(e.clientX, e.clientY, false);
+  });
+  stage.addEventListener('pointerleave', () => { lastHit = null; });
+  // passive: the page scrolls as usual, and the finger still leaves a wake
+  stage.addEventListener('touchstart', () => { lastHit = null; }, { passive: true });
+  stage.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) stir(t.clientX, t.clientY, false, 0.45); }, { passive: true });
+  canvas.addEventListener('click', (e) => {
+    const { d } = rayAt(e.clientX, e.clientY); let best = -1, bt = 1e9;
+    P.forEach((s, i) => {
+      const n = sheetN[i], dn = d[0] * n[0] + d[2] * n[2]; if (Math.abs(dn) < 1e-3) return;
+      const t = ((s.x - cam.pos[0]) * n[0] + (s.z - cam.pos[2]) * n[2]) / dn; if (t <= 0 || t > bt) return;
+      const p = [cam.pos[0] + d[0] * t, cam.pos[1] + d[1] * t, cam.pos[2] + d[2] * t];
+      const u = ((p[0] - s.x) * -n[2] + (p[2] - s.z) * n[0]) / HW;
+      if (Math.abs(u) <= 1 && p[1] >= 0 && p[1] <= SH) { best = i; bt = t; }
+    });
+    if (best >= 0 && best + 1 !== active) goTo(best + 1);
+    else if (d[1] < -0.02) stir(e.clientX, e.clientY, true);
+  });
+}
+
+// ---------- clips ----------
+let paused = false, inView = false;
+function playState() { vids.forEach((v) => { if (inView && !paused) v.play().catch(() => {}); else v.pause(); }); }
+$('#pause').addEventListener('click', (e) => { paused = !paused; e.currentTarget.setAttribute('aria-pressed', paused); e.currentTarget.textContent = paused ? 'Play clips' : 'Pause clips'; playState(); });
+
+// ---------- frame ----------
+const pinQ = qs.has('q') ? +qs.get('q') : 0;
+let quality = pinQ || 1, cw = 0, ch = 0;
+function resize() {
+  layout();
+  const dpr = Math.min(window.devicePixelRatio || 1, wide ? 1.5 : 2) * quality;
+  const w = Math.max(2, Math.round(W * dpr)), h = Math.max(2, Math.round(canvas.clientHeight * dpr));
+  if (w !== cw || h !== ch) { canvas.width = cw = w; canvas.height = ch = h; }
+  stillDirty = true;
+}
+const stats = { ms: 0, n: 0, hist: [], quality: 1, w: 0, h: 0 };
+let tPrev = 0, time = 0, nextDrip = 1.2, slow = 0, fast = 0, raf = 0, walk = 0;
+function render(now) {
+  const dt = Math.min(0.1, tPrev ? (now - tPrev) / 1000 : 0.016); const rawDt = tPrev ? now - tPrev : 16; tPrev = now;
+  time += dt;
+  if (!STILL) {
+    stats.hist.push(rawDt); if (stats.hist.length > 60) stats.hist.shift();
+    stats.ms = stats.hist.reduce((a, b) => a + b, 0) / stats.hist.length; stats.n++;
+    if (!pinQ && stats.n > 20) {       // step the drawing size down on a slow GPU, and back up on a fast one
+      if (rawDt > 30) { if (++slow > 14 && quality > .5) { quality = Math.max(.5, quality - .17); slow = 0; stats.hist.length = 0; resize(); } } else slow = Math.max(0, slow - 1);
+      if (rawDt < 13) { if (++fast > 240 && quality < 1) { quality = Math.min(1, quality + .17); fast = 0; resize(); } } else fast = 0;
+    }
+    const sT = sOf(progress()), sWas = sCur;
+    sCur += (sT - sCur) * (1 - Math.exp(-Math.min(rawDt / 1000, 0.5) * 4.2));
+    walk = Math.abs(sCur - sWas) / Math.max(dt, 0.001);
+    if (Math.abs(sT - sCur) < 0.0005) sCur = sT;
+    const k = Math.round(sCur); setActive(Math.abs(sCur - k) < (k === 0 ? 0.3 : 0.12) ? k : -1);
+    pmx += (mx - pmx) * (1 - Math.exp(-dt * 3)); pmy += (my - pmy) * (1 - Math.exp(-dt * 3));
+  }
+  cam = camAt(sCur);
+  
+  B = basis(cam);
+  if (!STILL && wide) for (let k = 0; k < 3; k++) cam.pos[k] += B.R[k] * pmx * 0.12 + B.U[k] * pmy * 0.07;
+
+  // new clip frames
+  vids.forEach((v) => {
+    if (v.readyState >= 2 && (v._dirty || (!v.requestVideoFrameCallback && v.currentTime !== v._last))) { v._up(v); v._dirty = false; v._last = v.currentTime; v._live = true; }
+  });
+  // the water
+  if (!STILL) {
+    nextDrip -= dt;
+    if (nextDrip <= 0) {             // a slow drip now and then, in front of whichever sheet you are at
+      nextDrip = 1.1 + Math.random() * 2.2;
+      const i = clamp(Math.round(sCur) - 1, 0, 2), s = P[i], n = sheetN[i], a = 1.2 + Math.random() * 4.5, b = (Math.random() * 2 - 1) * 3.4;
+      drop(s.x + n[0] * a - n[2] * b, s.z + n[2] * a + n[0] * b, 2.2, -0.026);
+    }
+    if (walk > 0.03 && sCur > 0.5) {  // walking pushes a bow wave ahead of you
+      const a = 3 + Math.random() * 3, b = (Math.random() * 2 - 1) * 1.6;
+      drop(cam.pos[0] + B.F[0] * a + B.R[0] * b, cam.pos[2] + B.F[2] * a + B.R[2] * b, 3.0, -0.014 * Math.min(1, walk * 1.6));
+    }
+    stepSim(clamp(Math.round(rawDt / 16.7), 1, 10));   // the water keeps real time even when frames are slow
+  }
+  gl.viewport(0, 0, cw, ch); gl.useProgram(main.p);
+  const u = main.u;
+  gl.uniform2f(u.uRes, cw, ch); gl.uniform1f(u.uTime, time);
+  gl.uniform3fv(u.uCam, cam.pos); gl.uniform3fv(u.uCR, B.R); gl.uniform3fv(u.uCU, B.U); gl.uniform3fv(u.uCF, B.F);
+  gl.uniform2f(u.uTan, tanX, tanY); gl.uniform2fv(u.uShift, cam.shift);
+  gl.uniform1f(u.uFocus, cam.focus); gl.uniform1f(u.uAp, cam.ap); gl.uniform1f(u.uPx, 2 * tanY / ch);
+  gl.uniform3fv(u.uSB, P.flatMap((s) => [s.x, 0, s.z])); gl.uniform3fv(u.uSN, sheetN.flat()); gl.uniform3fv(u.uAcc, ACC.flat());
+  gl.uniform1i(u.uV0, 0); gl.uniform1i(u.uV1, 1); gl.uniform1i(u.uV2, 2); gl.uniform1i(u.uRip, 4);
+  gl.uniform4f(u.uDom, DOM.x0, DOM.z0, 1 / DOM.w, 1 / DOM.d); gl.uniform2f(u.uRipTx, 1 / DOM.tw, 1 / DOM.th); gl.uniform1f(u.uRipWorld, DOM.w / DOM.tw);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  stats.quality = quality; stats.w = cw; stats.h = ch;
+}
+function loop(now) { raf = requestAnimationFrame(loop); render(now); }
+
+window.__sp = { stats, goTo, get s() { return sCur; }, pOfStop, still: STILL };
+
+if (STILL) {
+  // one drawn frame of the opening shot, with the posters; no loop, nothing moves
+  setActive(-1); intro.classList.remove('off'); cards.forEach((c) => { c.inert = false; });
+  const once = () => { if (stillDirty) { stillDirty = false; resize(); stillDirty = false; render(performance.now()); } };
+  addEventListener('resize', () => { stillDirty = true; once(); });
+  const iv = setInterval(once, 250); setTimeout(() => clearInterval(iv), 6000); once();
+} else {
+  resize(); addEventListener('resize', resize);
+  new IntersectionObserver((es) => {
+    inView = es[0].isIntersecting; playState();
+    cancelAnimationFrame(raf); tPrev = 0; if (inView) raf = requestAnimationFrame(loop);
+  }, { rootMargin: '200px' }).observe(stage);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) vids.forEach((v) => v.pause()); else playState(); });
+}
+})();
+</script>
+</body>
+</html>

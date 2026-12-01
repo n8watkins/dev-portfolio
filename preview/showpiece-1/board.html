@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Showpiece 1 board</title>
+<style>
+@font-face{font-family:"Inter";src:url("/pf-components/app/fonts/inter-latin-wght-normal.woff2") format("woff2");font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;width:1600px;background:#0a1020;color:#f8fafc;font-family:"Inter",system-ui,sans-serif;padding:44px 48px 48px}
+.eyebrow{font:600 12px ui-monospace,Menlo,monospace;letter-spacing:.24em;text-transform:uppercase;color:#0ea5e9;margin:0 0 10px}
+h1{margin:0;font-size:40px;letter-spacing:-.02em}
+.lead{margin:12px 0 0;max-width:1080px;font-size:18px;line-height:1.55;color:#cbd5e1}
+.grid{display:grid;grid-template-columns:1fr 300px;gap:24px;margin-top:30px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px}
+.row3{display:grid;grid-template-columns:300px 300px 1fr;gap:24px;margin-top:24px}
+figure{margin:0}
+figure img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid rgba(148,163,184,.22)}
+figcaption{margin-top:10px;font-size:14.5px;line-height:1.5;color:#cbd5e1}
+figcaption b{color:#f8fafc}
+.tag{display:inline-block;font:600 10.5px ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#22d3ee;margin-right:8px}
+.foot{margin-top:26px;font:500 12.5px ui-monospace,Menlo,monospace;color:#94a3b8;line-height:1.7}
+</style></head><body>
+<p class="eyebrow">Projects showpiece, round 2 - territory: the machine</p>
+<h1>The Deck</h1>
+<p class="lead">One invented machine, drawn live in the browser by a single hand-written shader. His three projects are three cartridges. Load one and its real demo clip plays on the screen. With nothing loaded, the screen runs a small original pixel game, and catching a cartridge in the game loads the real one.</p>
+
+<div class="grid">
+  <figure><img src="frames/desktop-01.png" alt=""><figcaption><span class="tag">Desktop, at rest</span><b>The game is running and the three projects stand in the dock.</b> The floor is the site's grid in perspective. The seam, the cartridge lamps and the screen all light it.</figcaption></figure>
+  <figure><img src="frames/phone-01.png" alt=""><figcaption><span class="tag">Phone, at rest</span>The machine, three cartridge buttons under the thumb, and the text. A vertical swipe scrolls the page; a sideways one turns the machine.</figcaption></figure>
+</div>
+
+<div class="row2">
+  <figure><img src="frames/desktop-04.png" alt=""><figcaption><span class="tag">Mid-interaction</span><b>Wren's cartridge on its way to the slot.</b> The game holds on LOADING WREN, the camera is moving in, and the name, sentence and both buttons have already appeared.</figcaption></figure>
+  <figure><img src="frames/desktop-05.png" alt=""><figcaption><span class="tag">Playing</span><b>The real clip, on the machine's screen.</b> The clip's own colour lights the deck. Eject, or pick another cartridge.</figcaption></figure>
+</div>
+
+<div class="row3">
+  <figure><img src="frames/phone-02.png" alt=""><figcaption><span class="tag">Phone, loading</span>Tapped the NetTrailers cartridge itself.</figcaption></figure>
+  <figure><img src="frames/phone-06.png" alt=""><figcaption><span class="tag">Phone, playing</span>Clip, sentence, Live demo and Full story in one screen.</figcaption></figure>
+  <figure><img src="frames/desktopst-01.png" alt=""><figcaption><span class="tag">Reduced motion / no WebGL</span><b>A designed still:</b> a picture of the machine and the three projects as cards, each with its buttons. Nothing moves and no shader runs.</figcaption></figure>
+</div>
+
+<p class="foot">Every picture is a frame captured from the prototype running live in headless Chromium (software WebGL), not a mock. Frame time seen there: about 0.1 s at 390x844, about 1 s at 1440x900. Not yet run on a real GPU.<br>Prototype: http://localhost:3300/pf-components/preview/showpiece-1/index.html - Fable 5.2 (claude-fable-5-2)</p>
+</body></html>

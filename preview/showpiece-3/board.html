@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Showpiece 3 board</title>
+<style>
+@font-face{font-family:"Inter";src:url("/pf-components/app/fonts/inter-latin-wght-normal.woff2") format("woff2");font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;width:1600px;background:#0b1223;color:#e8eef9;font-family:"Inter",system-ui,sans-serif;padding:48px 48px 56px}
+.k{font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.24em;text-transform:uppercase;color:#2bb7f5;margin:0 0 12px}
+h1{font-size:44px;letter-spacing:-.03em;margin:0 0 14px}
+.lead{font-size:18px;line-height:1.55;color:#c5d1e6;max-width:1180px;margin:0 0 34px}
+.row{display:grid;gap:24px;margin-bottom:24px}
+.r1{grid-template-columns:1fr 1fr}
+.r2{grid-template-columns:232px 232px 232px 1fr}
+figure{margin:0}
+img{display:block;width:100%;border-radius:6px;border:1px solid rgba(160,180,220,.18)}
+figcaption{font-size:14.5px;line-height:1.5;color:#9fb0cc;margin-top:10px}
+figcaption b{color:#e8eef9;font-weight:650}
+.foot{font:500 12px/1.7 ui-monospace,Menlo,monospace;color:#5f7299;letter-spacing:.04em;margin-top:8px}
+</style></head><body>
+<p class="k">Showpiece 3 - open territory - Fable 5.2</p>
+<h1>The flooded grid</h1>
+<p class="lead">The site's grid becomes the floor of a dark hall under still water. The three clips stand in it as sheets of light and are the only lamps in the room: the reflections, the haze and the lit grid cells all come from the clips as they play. Scrolling walks you from one to the next, and the water is simulated, so a mouse, a thumb or your own walking leaves a wake. Every picture below is a frame from the prototype running live.</p>
+<div class="row r1">
+  <figure><img src="frames/desktop-01.png"><figcaption><b>Opening shot, desktop.</b> All three sheets and their reflections. The cells of the grid nearest each sheet take its colours.</figcaption></figure>
+  <figure><img src="frames/desktop-06.png"><figcaption><b>At rest, desktop.</b> The camera stands square to the clip, so it stays a sharp rectangle. The next project waits out of focus in the distance.</figcaption></figure>
+</div>
+<div class="row r1">
+  <figure><img src="frames/desktop-04.png"><figcaption><b>Mid-interaction.</b> The mouse has just been dragged through the water: the reflection breaks into bands and then settles.</figcaption></figure>
+  <figure><img src="frames/desktop-05.png"><figcaption><b>Walking.</b> Halfway between two projects. Scroll moves the camera, the page is never held.</figcaption></figure>
+</div>
+<div class="row r2">
+  <figure><img src="frames/phone-01.png"><figcaption><b>Phone, opening.</b></figcaption></figure>
+  <figure><img src="frames/phone-04.png"><figcaption><b>Phone, after a thumb drag.</b> Clip on top, its reflection under the thumb, the words and buttons below.</figcaption></figure>
+  <figure><img src="frames/phone-09.png"><figcaption><b>Phone, third stop.</b></figcaption></figure>
+  <figure><img src="frames/still-d-crop.png"><figcaption><b>Reduced motion.</b> One drawn frame, nothing moves, and the three projects as plates with their buttons. With no WebGL the same plates stand on the page grid without the drawn frame.</figcaption></figure>
+</div>
+<p class="foot">Frames taken in headless Chromium with software WebGL at 1440x900 and 390x844 (pixel ratio 2), while the machine was shared with two other render jobs. Frame times and what is rough: NOTES.md.</p>
+</body></html>

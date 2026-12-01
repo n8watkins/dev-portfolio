@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects showpiece 2 - Lamplighter</title>
+<style>
+  :root { color-scheme: dark; --navy: #060a1c; --line: rgba(110, 150, 255, 0.075); --cyan: #5cf2ff; --ink: #e8eefc; --dim: #8fa0c8; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--navy); color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  a { color: inherit; }
+
+  .lw { position: relative; --px: 3; --accent: #5cf2ff; overflow: hidden; }
+  .lw-head { padding: 20px 16px 12px; }
+  .lw-head .eyebrow { margin: 0 0 6px; font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.18em; text-transform: uppercase; color: var(--cyan); }
+  .lw-head h2 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+  .lw-head p.sub { margin: 6px 0 0; color: var(--dim); font-size: 14px; line-height: 1.45; }
+
+  /* The world. Hidden until the script turns it on; the still below is the default. */
+  .lw-stage, .lw-bar, .lw-dialog { display: none; }
+  .is-live .lw-stage { display: block; }
+  .is-live .lw-bar { display: flex; }
+  .is-live .lw-dialog { display: grid; }
+  .is-live .lw-stills { display: none; }
+
+  .lw-stage {
+    position: relative; width: 100%; overflow: hidden; outline: none; cursor: pointer;
+    touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    background-image: linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+    background-size: calc(8px * var(--px)) calc(8px * var(--px));
+  }
+  .lw-stage:focus-visible { box-shadow: inset 0 0 0 2px rgba(92, 242, 255, 0.6); }
+  .lw-stage canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; pointer-events: none; }
+  .lw-stage video { position: absolute; left: 0; top: 0; display: block; object-fit: cover; background: #05070f; opacity: 0; transition: opacity 0.45s ease; pointer-events: none; will-change: transform; }
+  .lw-stage video.on { opacity: 1; }
+
+  .lw-pad { position: absolute; left: 0; right: 0; bottom: 0; display: none; justify-content: space-between; padding: 0 12px 10px; pointer-events: none; }
+  .touch .lw-pad { display: flex; }
+  .lw-pad .grp { display: flex; gap: 10px; pointer-events: auto; }
+  .lw-pad button {
+    width: 52px; height: 48px; padding: 0; border: 2px solid rgba(92, 242, 255, 0.55); background: rgba(8, 14, 40, 0.78); color: var(--cyan);
+    font: 700 18px/1 ui-monospace, Menlo, Consolas, monospace; border-radius: 0; touch-action: none;
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45); -webkit-tap-highlight-color: transparent;
+  }
+  .lw-pad button.down { background: rgba(92, 242, 255, 0.28); transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45); }
+  .lw-pad button.jump { width: 64px; }
+
+  .lw-bar { align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px 0; flex-wrap: wrap; }
+  .lw-tabs { display: flex; gap: 6px; }
+  .lw-tabs button {
+    appearance: none; border: 1px solid rgba(143, 160, 200, 0.3); background: rgba(12, 20, 52, 0.7); color: var(--dim);
+    font: 600 12px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.04em; padding: 10px 12px; border-radius: 0; cursor: pointer; min-height: 40px;
+  }
+  .lw-tabs button[aria-selected="true"] { color: #0a0f24; background: var(--accent); border-color: var(--accent); }
+  .lw-tabs button:focus-visible, .lw-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .lw-hint { margin: 0; color: var(--dim); font: 500 12px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+
+  .lw-dialog {
+    grid-template-columns: 1fr auto; align-items: center; gap: 12px 28px; margin: 10px 16px 18px; padding: 16px 18px;
+    background: rgba(10, 16, 44, 0.86); border: 1px solid rgba(143, 160, 200, 0.28); border-left: 4px solid var(--accent);
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+  }
+  .lw-dialog h3 { margin: 0 0 6px; font-size: 26px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; }
+  .lw-dialog h3 small { font: 600 11px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-left: 10px; vertical-align: middle; }
+  .lw-dialog p { margin: 0; max-width: 68ch; color: #c9d4f0; font-size: 15px; line-height: 1.5; }
+  .lw-actions { display: flex; gap: 10px; }
+  .lw-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font-weight: 600; font-size: 14px; text-decoration: none; border: 1px solid var(--accent); white-space: nowrap; }
+  .lw-btn.primary { background: var(--accent); color: #0a0f24; }
+  .lw-btn.ghost { color: var(--ink); background: transparent; }
+
+  /* The designed still: reduced motion, no script, or ?still=1. */
+  .lw-stills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; max-width: 1340px; margin: 0 auto; padding: 8px 16px 28px; }
+  .lw-card { --accent: #5cf2ff; display: flex; flex-direction: column; background: rgba(10, 16, 44, 0.86); border: 1px solid rgba(143, 160, 200, 0.28); border-top: 4px solid var(--accent); box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35); }
+  .lw-card .pic { position: relative; overflow: hidden; background-image: linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to bottom, var(--line) 1px, transparent 1px); background-size: 16px 16px; }
+  .lw-card .pic canvas { display: none; margin: 0 auto; image-rendering: pixelated; }
+  .lw-card .pic img { display: block; width: 100%; height: auto; }
+  .lw-card .pic.drawn canvas { display: block; }
+  .lw-card .pic.drawn img { position: absolute; }
+  .lw-card .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .lw-card h3 { margin: 0; font-size: 22px; }
+  .lw-card p { margin: 0; color: #c9d4f0; font-size: 14.5px; line-height: 1.5; flex: 1; }
+
+  .after { padding: 56px 16px 120px; color: var(--dim); max-width: 720px; margin: 0 auto; font-size: 14px; line-height: 1.6; }
+
+  @media (min-width: 700px) {
+    .is-live .lw-head { display: flex; align-items: baseline; gap: 16px; height: 48px; padding: 14px 24px 0; white-space: nowrap; overflow: hidden; }
+    .is-live .lw-head .eyebrow, .is-live .lw-head .sub { margin: 0; }
+    .is-live .lw-head h2 { font-size: 20px; }
+    .lw-under { display: grid; grid-template-columns: auto 1fr; gap: 12px; margin: 12px 24px 20px; }
+    .is-live .lw-bar { display: block; padding: 0; }
+    .lw-tabs { flex-direction: column; height: 100%; }
+    .lw-tabs button { flex: 1; text-align: left; padding: 0 16px; min-width: 190px; }
+    .lw-dialog { margin: 0; }
+    .lw-stage .lw-hint { position: absolute; left: 24px; bottom: 20px; color: rgba(159, 220, 255, 0.75); }
+  }
+  @media (max-width: 699px) {
+    .lw-head h2 { font-size: 20px; }
+    .lw-head p.sub { font-size: 13px; }
+    .is-live .lw-head p.sub, .lw-tabs .n { display: none; }
+    .is-live .lw-head { padding-bottom: 10px; }
+    .lw-hint { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lw-dialog { grid-template-columns: 1fr; padding: 14px; }
+    .lw-dialog h3 { font-size: 22px; }
+    .lw-dialog p { font-size: 14px; }
+    .lw-actions .lw-btn { flex: 1; }
+    .lw-tabs { width: 100%; }
+    .lw-tabs button { flex: 1; padding: 10px 4px; font-size: 11px; }
+    .lw-hint { font-size: 11px; }
+    .lw-stills { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<section class="lw" id="lw" aria-labelledby="lw-title">
+  <header class="lw-head">
+    <p class="eyebrow">Projects</p>
+    <h2 id="lw-title">Three things I built. Walk over and watch.</h2>
+    <p class="sub">Blip the lamplighter does the rounds. Every screen in this town plays a real demo.</p>
+  </header>
+
+  <div class="lw-stage" tabindex="0" role="application" aria-label="Lamplighter: a small pixel world. Arrow keys walk, space jumps, 1 to 3 travel to a project. The project tabs below do the same without playing.">
+    <canvas class="back" aria-hidden="true"></canvas>
+    <div class="lw-screens" aria-hidden="true"></div>
+    <canvas class="front" aria-hidden="true"></canvas>
+    <div class="lw-pad" aria-hidden="true">
+      <div class="grp"><button type="button" data-k="left" tabindex="-1">&#9664;</button><button type="button" data-k="right" tabindex="-1">&#9654;</button></div>
+      <div class="grp"><button type="button" class="jump" data-k="jump" tabindex="-1">JUMP</button></div>
+    </div>
+  </div>
+
+  <div class="lw-under">
+  <div class="lw-bar">
+    <div class="lw-tabs" role="tablist" aria-label="Projects"></div>
+    <p class="lw-hint" aria-live="off"></p>
+  </div>
+
+  <div class="lw-dialog" role="tabpanel">
+    <div>
+      <h3><span class="t"></span><small></small></h3>
+      <p class="d"></p>
+    </div>
+    <div class="lw-actions">
+      <a class="lw-btn primary live" target="_blank" rel="noopener">Live demo</a>
+      <a class="lw-btn ghost story">Full story</a>
+    </div>
+  </div>
+  </div>
+
+  <!-- Default content: what shows with no script, with reduced motion, or with ?still=1. -->
+  <div class="lw-stills">
+    <article class="lw-card" style="--accent:#f08a3c">
+      <div class="pic"><canvas></canvas><img src="/pf-components/public/projects/clips/wren-poster.webp" alt="Wren as a guest: asking what to look for in an e-bike under $1,500, and the answer streaming in"></div>
+      <div class="body"><h3>Wren</h3>
+        <p>An AI assistant you can type or talk to, that researches the web for you and remembers what you save. Try it as a guest, no sign-up.</p>
+        <div class="lw-actions"><a class="lw-btn primary" href="https://wren.n8builds.dev" target="_blank" rel="noopener">Live demo</a><a class="lw-btn ghost" href="https://portfolio.n8builds.dev/projects/wren">Full story</a></div></div>
+    </article>
+    <article class="lw-card" style="--accent:#ef5350">
+      <div class="pic"><canvas></canvas><img src="/pf-components/public/projects/clips/net-trailer-poster.webp" alt="NetTrailers' home page: the featured titles, then the Trending and Top Rated rows"></div>
+      <div class="body"><h3>NetTrailers</h3>
+        <p>A streaming-style app with an AI brain: describe your mood in plain language and Gemini turns it into picks.</p>
+        <div class="lw-actions"><a class="lw-btn primary" href="https://net-trailers.n8builds.dev" target="_blank" rel="noopener">Live demo</a><a class="lw-btn ghost" href="https://portfolio.n8builds.dev/projects/net-trailers">Full story</a></div></div>
+    </article>
+    <article class="lw-card" style="--accent:#f59e0b">
+      <div class="pic"><canvas></canvas><img src="/pf-components/public/projects/clips/portfolio-rank-poster.webp" alt="Portfolio Rank: two developer portfolios side by side, waiting for a vote"></div>
+      <div class="body"><h3>Portfolio Rank</h3>
+        <p>2,000+ developer portfolios, ranked by head-to-head votes instead of A to Z. Vote on a matchup, or add your own.</p>
+        <div class="lw-actions"><a class="lw-btn primary" href="https://portfoliorank.n8builds.dev" target="_blank" rel="noopener">Live demo</a><a class="lw-btn ghost" href="https://portfolio.n8builds.dev/projects/portfolio-rank">Full story</a></div></div>
+    </article>
+  </div>
+</section>
+
+<div class="after">
+  <p class="mono">[ the rest of the page continues here ]</p>
+  <p>This block only exists in the prototype, to show that the page scrolls on past the world by wheel, by keyboard and by touch. Nothing in the section takes the scroll: the canvas lets vertical swipes through, and the keys belong to the game only while the world itself has focus.</p>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const CLIPS = '/pf-components/public/projects/clips/';
+  const PROJECTS = [
+    { id: 'wren', name: 'Wren', sign: 'WREN', place: 'The Roost', accent: '#f08a3c',
+      text: 'An AI assistant you can type or talk to, that researches the web for you and remembers what you save. Try it as a guest, no sign-up.',
+      live: 'https://wren.n8builds.dev', story: 'https://portfolio.n8builds.dev/projects/wren', clip: 'wren', poster: 'wren-poster.webp' },
+    { id: 'net', name: 'NetTrailers', sign: 'NETTRAILERS', place: 'The Drive-in', accent: '#ef5350',
+      text: 'A streaming-style app with an AI brain: describe your mood in plain language and Gemini turns it into picks.',
+      live: 'https://net-trailers.n8builds.dev', story: 'https://portfolio.n8builds.dev/projects/net-trailers', clip: 'net-trailer', poster: 'net-trailer-poster.webp' },
+    { id: 'rank', name: 'Portfolio Rank', sign: 'PORTFOLIO RANK', place: 'The Arena', accent: '#f59e0b',
+      text: '2,000+ developer portfolios, ranked by head-to-head votes instead of A to Z. Vote on a matchup, or add your own.',
+      live: 'https://portfoliorank.n8builds.dev', story: 'https://portfolio.n8builds.dev/projects/portfolio-rank', clip: 'portfolio-rank', poster: 'portfolio-rank-poster.webp' },
+  ];
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const section = $('#lw'), stage = $('.lw-stage'), back = $('canvas.back'), front = $('canvas.front');
+  const screensEl = $('.lw-screens'), hintEl = $('.lw-hint'), tabsEl = $('.lw-tabs'), dialog = $('.lw-dialog');
+  const params = new URLSearchParams(location.search);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const STILL = reduce || params.has('still');
+  const coarse = matchMedia('(pointer: coarse)').matches || params.has('touch');
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const mod = (v, m) => ((v % m) + m) % m;
+  const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+  /* ---------- pixel font (3x5) ---------- */
+  const FONT = {
+    A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100',
+    G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111',
+    M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '010101101110011', R: '110101110101101',
+    S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101',
+    Y: '101101010010010', Z: '111001010100111', 0: '111101101101111', 1: '010110010010111', 2: '110001010100111', 3: '110001010001110',
+    4: '101101111001001', 5: '111100110001110', 6: '011100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001110',
+    '/': '001001010100100', '>': '100010001010100', '-': '000000111000000',
+  };
+  // Three letters need more room to read: N is 4 wide, M and W are 5.
+  FONT.N = '10011101101110011001'; FONT.M = '1000111011101011000110001'; FONT.W = '1000110001101011101110001';
+  const glyphW = (ch) => (FONT[ch] ? FONT[ch].length / 5 : 3);
+  function text(ctx, str, x, y, col) {
+    ctx.fillStyle = col; x = Math.round(x); y = Math.round(y);
+    for (const ch of str) { const g = FONT[ch], w = glyphW(ch); if (g) for (let i = 0; i < g.length; i++) if (g[i] === '1') ctx.fillRect(x + (i % w), y + ((i / w) | 0), 1, 1); x += w + 1; }
+  }
+  const textW = (s) => { let w = -1; for (const ch of s) w += glyphW(ch) + 1; return w; };
+
+  /* ---------- sprites ---------- */
+  function sprite(rows, pal) {
+    const mk = (flip) => {
+      const c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length; const x = c.getContext('2d');
+      rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const col = pal[row[i]]; if (col) { x.fillStyle = col; x.fillRect(flip ? row.length - 1 - i : i, j, 1, 1); } } });
+      return c;
+    };
+    return { r: mk(false), l: mk(true), w: rows[0].length, h: rows.length };
+  }
+  const BLIP_ROWS = [
+    '......y.....',
+    '......a.....',
+    '...hhhhhh...',
+    '..hhhhhhhh..',
+    '..hhnnnnnnh.',
+    '..hhncnncnh.',
+    '..hhncnncnh.',
+    '..hHnnnnnnh.',
+    '..HHHhhhhh..',
+    '.ssssssss...',
+    '...bbbbbb...',
+    '...bBbbbl...',
+    '...bBbbbb...',
+  ];
+  const BLIP_PAL = { y: '#fff3a3', a: '#9fb0d8', h: '#eef3ff', H: '#b9c6ea', n: '#0c1436', c: '#5cf2ff', s: '#ffc94d', b: '#3b6cf6', B: '#2a4fc4', l: '#bfe3ff' };
+  const SPR = {
+    blip: sprite(BLIP_ROWS, BLIP_PAL),
+    blink: sprite(BLIP_ROWS, { ...BLIP_PAL, c: '#0c1436' }),
+    bird: sprite([
+      '.t.......',
+      '.t..hhh..',
+      '.tbbhehk.',
+      '..bbbbb..',
+      '..bcccb..',
+      '...ccc...',
+      '...l.l...',
+    ], { t: '#6e4526', b: '#8a5a34', h: '#9c6a40', e: '#1a1208', k: '#f08a3c', c: '#f1e4c8', l: '#c96a22' }),
+    dimA: sprite([
+      '..oooooo..',
+      '.oddddddo.',
+      'oddwddwddo',
+      'oddeddeddo',
+      'oddddddddo',
+      '.oddddddo.',
+      '.o.o..o.o.',
+    ], { o: '#6d79c9', d: '#262c5c', w: '#ffffff', e: '#0a0f24' }),
+    dimB: sprite([
+      '..........',
+      '..oooooo..',
+      'oodwddwdoo',
+      'oddeddeddo',
+      'oddddddddo',
+      '.oddddddo.',
+      '..o.oo.o..',
+    ], { o: '#6d79c9', d: '#262c5c', w: '#ffffff', e: '#0a0f24' }),
+  };
+
+  /* ---------- geometry and world ---------- */
+  let G = { W: 480, H: 228, gy: 206, sw: 256, sh: 160, sy: 16, gap: 30, phone: false, scale: 3 };
+  let S = 780, WORLD = 2340;
+  let places = [], plats = [], sparks = [], lamps = [], critters = [], signs = [];
+  const collected = new Set(), litLamps = new Set();
+  let litCells = 0;
+  const wrapD = (d) => mod(d + WORLD / 2, WORLD) - WORLD / 2;
+
+  // What lies between two places. t is the position along the stretch (0..1), dx an offset in pixels, h a height above the ground.
+  const STRETCH = [
+    { plats: [{ t: 0.3, h: 26, w: 32, bot: 1 }, { t: 0.3, dx: 44, h: 50, w: 24 }, { t: 0.74, h: 28, w: 40, bot: 1 }],
+      sparks: [{ t: 0.1, h: 10 }, { t: 0.16, h: 10 }, { t: 0.3, dx: -6, h: 38 }, { t: 0.3, dx: 6, h: 38 }, { t: 0.3, dx: 44, h: 62 }, { t: 0.56, h: 10 }, { t: 0.74, dx: -8, h: 40 }, { t: 0.74, dx: 8, h: 40 }],
+      critter: [0.46, 0.6] },
+    { plats: [{ t: 0.2, h: 28, w: 40, bot: 1 }, { t: 0.6, h: 26, w: 28, bot: 1 }, { t: 0.6, dx: 42, h: 50, w: 24 }],
+      sparks: [{ t: 0.2, dx: -8, h: 40 }, { t: 0.2, dx: 8, h: 40 }, { t: 0.36, h: 10 }, { t: 0.43, h: 10 }, { t: 0.6, h: 38 }, { t: 0.6, dx: 42, h: 62 }, { t: 0.9, h: 10 }, { t: 0.96, h: 10 }],
+      critter: [0.74, 0.86] },
+    { plats: [{ t: 0.25, h: 26, w: 28, bot: 1 }, { t: 0.25, dx: 40, h: 48, w: 28 }, { t: 0.7, h: 26, w: 36, bot: 1 }],
+      sparks: [{ t: 0.08, h: 10 }, { t: 0.25, h: 38 }, { t: 0.25, dx: 40, h: 60 }, { t: 0.46, h: 10 }, { t: 0.53, h: 10 }, { t: 0.7, dx: -7, h: 38 }, { t: 0.7, dx: 7, h: 38 }, { t: 0.14, h: 10 }],
+      critter: [0.84, 0.96] },
+  ];
+
+  function build() {
+    S = G.W + (G.phone ? 260 : 300); WORLD = S * 3;
+    places.forEach((p, i) => { p.x = i * S + (S >> 1); });
+    plats = []; sparks = []; lamps = []; critters = []; signs = [];
+    for (let i = 0; i < 3; i++) {
+      const a = places[i].x + G.sw / 2 + 24, L = S - G.sw - 48, st = STRETCH[i];
+      const at = (o) => Math.round(a + o.t * L + (o.dx || 0));
+      st.plats.forEach((p) => { const x = at(p); plats.push({ x, y: G.gy - p.h, w: p.w, bot: p.bot, jumpAt: x - p.w / 2 - 24 }); });
+      st.sparks.forEach((s, k) => sparks.push({ id: i * 10 + k, x: at(s), y: G.gy - s.h, ph: k * 1.3 + i }));
+      [0.03, 0.5, 0.97].forEach((t, k) => lamps.push({ id: i * 10 + k, x: Math.round(a + t * L) }));
+      critters.push({ x0: Math.round(a + st.critter[0] * L), x1: Math.round(a + st.critter[1] * L), x: Math.round(a + st.critter[0] * L), dir: 1, alive: true, back: 0 });
+      signs.push({ x: Math.round(a + 0.88 * L), label: PROJECTS[(i + 1) % 3].sign });
+    }
+    // The arena's podium: three steps you can stand on, and one cell above first place.
+    const ax = places[2].x;
+    plats.push({ x: ax - 16, y: G.gy - 10, w: 16, podium: '2' }, { x: ax, y: G.gy - 16, w: 16, podium: '1', bot: 1, jumpAt: ax - 50 }, { x: ax + 16, y: G.gy - 7, w: 16, podium: '3' });
+    sparks.push({ id: 99, x: ax, y: G.gy - 24, ph: 0 });
+  }
+
+  // The sky picture the collected cells fill in: N8, on the page's own grid.
+  const SKY = ['1001.111', '1101.101', '1011.111', '1001.101', '1001.111'];
+  const CELLS = []; SKY.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '1') CELLS.push([i, j]); });
+  { const r = rng(88); for (let i = CELLS.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [CELLS[i], CELLS[j]] = [CELLS[j], CELLS[i]]; } }
+  const TOTAL = CELLS.length; // 25, and the world holds 25 cells
+  const skyOrigin = () => (G.phone ? [((G.W - 64) >> 4) << 3, 0] : [(((G.W - 76) >> 3) << 3), 8]);
+
+  /* ---------- drawing helpers ---------- */
+  const R = (ctx, x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+  function glow(ctx, x, y, r, col) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over';
+  }
+  function skyline(seed, period, maxH, col, wins, density) {
+    const c = document.createElement('canvas'); c.width = period; c.height = maxH + 8; const x = c.getContext('2d'), r = rng(seed);
+    let px = 0;
+    while (px < period) {
+      const w = Math.min(10 + ((r() * 22) | 0), period - px), h = 12 + ((r() * (maxH - 12)) | 0), top = maxH + 8 - h;
+      x.fillStyle = col; x.fillRect(px, top, w, h);
+      if (r() < 0.3) x.fillRect(px + (w >> 1), top - 6, 1, 6);
+      if (r() < 0.25) x.fillRect(px + 2, top - 2, w - 4, 2);
+      for (let wy = top + 3; wy < maxH + 6; wy += 4) for (let wx = px + 2; wx < px + w - 2; wx += 3) if (r() < density) { x.fillStyle = wins[(r() * wins.length) | 0]; x.fillRect(wx, wy, 1, 2); }
+      px += w + (r() < 0.25 ? (r() * 8) | 0 : 0);
+    }
+    return c;
+  }
+  const FAR = skyline(7, 384, 74, '#0a1130', ['rgba(120,200,255,.32)', 'rgba(120,200,255,.18)'], 0.07);
+  const TALL = skyline(40, 448, 132, '#080d27', ['rgba(120,200,255,.2)'], 0.035);
+  const NEAR = skyline(21, 512, 46, '#0d1739', ['rgba(255,196,110,.5)', 'rgba(120,220,255,.4)', 'rgba(255,196,110,.25)'], 0.1);
+  const TWINKLE = (() => { const r = rng(5), a = []; for (let i = 0; i < 46; i++) a.push([r(), r(), 0.4 + r() * 1.2, r() * 6.28]); return a; })();
+
+  function drawSky(ctx, T) {
+    const top = G.gy - 20;
+    for (const [u, v, w, ph] of TWINKLE) {
+      const x = ((u * G.W) >> 3) << 3, y = ((v * top) >> 3) << 3, a = 0.035 + 0.075 * (0.5 + 0.5 * Math.sin(T * w + ph)) * (litCells >= TOTAL ? 2.2 : 1);
+      R(ctx, x + 1, y + 1, 7, 7, `rgba(96,170,255,${a.toFixed(3)})`);
+    }
+    const g = ctx.createLinearGradient(0, G.gy - 96, 0, G.gy); g.addColorStop(0, 'rgba(40,90,220,0)'); g.addColorStop(1, 'rgba(40,110,230,.26)');
+    ctx.fillStyle = g; ctx.fillRect(0, G.gy - 96, G.W, 96);
+  }
+  // A moon made of the grid's own cells.
+  function drawMoon(ctx) {
+    const mx = G.phone ? 16 : 96, my = G.phone ? 64 : 24;
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) {
+      const d = Math.hypot(i - 2, j - 2); if (d > 2.3) continue;
+      const shade = Math.hypot(i - 3.1, j - 1.2) < 1.9 ? 0.09 : 0.44 - d * 0.07;
+      R(ctx, mx + i * 8 + 1, my + j * 8 + 1, 7, 7, `rgba(170,210,255,${shade.toFixed(3)})`);
+    }
+  }
+  function drawConstellation(ctx, T) {
+    const [ox, oy] = skyOrigin(), done = litCells >= TOTAL;
+    CELLS.forEach(([i, j], n) => {
+      const x = ox + i * 8, y = oy + j * 8;
+      if (n < litCells) {
+        const p = 0.75 + 0.25 * Math.sin(T * 2.2 + n);
+        R(ctx, x + 1, y + 1, 7, 7, done ? `rgba(255,236,150,${p})` : `rgba(92,242,255,${(0.55 + 0.3 * p).toFixed(2)})`);
+        R(ctx, x + 3, y + 3, 3, 3, 'rgba(255,255,255,.8)');
+      } else {
+        ctx.fillStyle = 'rgba(92,242,255,.2)'; ctx.fillRect(x + 1, y + 1, 7, 1); ctx.fillRect(x + 1, y + 7, 7, 1); ctx.fillRect(x + 1, y + 1, 1, 7); ctx.fillRect(x + 7, y + 1, 1, 7);
+      }
+    });
+    if (done) glow(ctx, ox + 32, oy + 20, 54, 'rgba(255,220,120,.16)');
+    const label = done ? 'SKY LIT' : String(litCells).padStart(2, '0') + '/' + TOTAL;
+    if (G.phone) text(ctx, label, ox + 70, oy + 34, 'rgba(160,210,255,.8)'); else text(ctx, label, ox + 64 - textW(label), oy + 46, 'rgba(160,210,255,.8)');
+  }
+  function drawGround(ctx, cam) {
+    R(ctx, 0, G.gy, G.W, G.H - G.gy, '#070c24');
+    ctx.fillStyle = 'rgba(70,150,255,.13)';
+    for (let x = -mod(cam, 8); x < G.W; x += 8) ctx.fillRect(x, G.gy, 1, G.H - G.gy);
+    for (let y = G.gy + 8; y < G.H; y += 8) ctx.fillRect(0, y, G.W, 1);
+    R(ctx, 0, G.gy, G.W, 1, '#49c6ff'); R(ctx, 0, G.gy + 1, G.W, 1, 'rgba(73,198,255,.3)');
+  }
+  function drawScreen(ctx, pl, X0, active) {
+    R(ctx, X0, G.sy, G.sw, G.sh, '#05070f');
+    if (pl.posterC) ctx.drawImage(pl.posterC, X0, G.sy);
+    if (!active) { R(ctx, X0, G.sy, G.sw, G.sh, 'rgba(6,10,28,.5)'); ctx.fillStyle = 'rgba(0,0,0,.16)'; for (let y = G.sy; y < G.sy + G.sh; y += 2) ctx.fillRect(X0, y, G.sw, 1); }
+  }
+  function spill(ctx, X0, col) {
+    const g = ctx.createLinearGradient(0, G.sy + G.sh, 0, G.gy); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(X0 + 4, G.sy + G.sh, G.sw - 8, G.gap); ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // Place 1: the Roost. Cream timber, an orange roof, a hanging sign.
+  function drawRoost(ctx, pl, cx, T, active) {
+    const { sw, sh, sy, gy, gap, phone } = G, X0 = cx - sw / 2, f = phone ? 4 : 6, eave = phone ? 4 : 10, by = sy + sh;
+    const cream = '#f1e4c8', shade = '#d2c09a', wood = '#8a5a34', woodD = '#5c3a20', orange = '#f08a3c', orangeD = '#c96a22';
+    for (const px of [X0 + 12, X0 + sw - 20]) { R(ctx, px, by + f, 8, gap - f, wood); R(ctx, px + 6, by + f, 2, gap - f, woodD); R(ctx, px - 2, gy - 3, 12, 3, woodD); }
+    R(ctx, X0 + 20, by + f + Math.round(gap * 0.42), sw - 40, 2, woodD);
+    R(ctx, X0 - f - 4, by + f, sw + 2 * f + 8, 4, cream); R(ctx, X0 - f - 4, by + f + 3, sw + 2 * f + 8, 1, shade);
+    R(ctx, X0 - f, sy - f, sw + 2 * f, sh + 2 * f, cream);
+    ctx.fillStyle = shade; for (let x = X0 - f + 10; x < X0 + sw + f; x += 12) { ctx.fillRect(x, sy - f, 1, f - 2); ctx.fillRect(x + 5, by + 2, 1, f - 2); }
+    for (let y = sy + 8; y < by; y += 14) { ctx.fillRect(X0 - f, y, f - 2, 1); ctx.fillRect(X0 + sw + 2, y + 6, f - 2, 1); }
+    R(ctx, X0 - 2, sy - 2, sw + 4, sh + 4, '#1a1208');
+    for (let r = 0; r < 4; r++) { const w = Math.round((sw + 2 * f + 2 * eave) * (r + 1) / 4); R(ctx, Math.round(cx - w / 2), sy - f - 8 + r * 2, w, 2, r === 3 ? orangeD : orange); }
+    R(ctx, cx - 3, sy - f - 10, 6, 2, orangeD);
+    // hanging sign
+    const sgw = textW(pl.sign) + 8, sgy = by + f + 8, sl = Math.round(cx - sw / 4 - sgw / 2);
+    R(ctx, sl + 2, by + f + 4, 1, 4, woodD); R(ctx, sl + sgw - 3, by + f + 4, 1, 4, woodD);
+    R(ctx, sl, sgy, sgw, 9, cream); R(ctx, sl, sgy + 8, sgw, 1, shade); text(ctx, pl.sign, sl + 4, sgy + 2, woodD);
+    // porch lanterns
+    for (const lx of [X0 + 4, X0 + sw - 6]) { R(ctx, lx, by + f + 4, 2, 3, active ? '#ffe9a8' : '#6b5a3a'); if (active) glow(ctx, lx + 1, by + f + 6, 12, 'rgba(255,190,90,.35)'); }
+    drawScreen(ctx, pl, X0, active);
+    if (active) spill(ctx, X0, 'rgba(255,170,90,.16)');
+  }
+
+  // Place 2: the Drive-in. Black frame, chasing bulbs, steel legs, parked cars.
+  function drawDriveIn(ctx, pl, cx, T, active) {
+    const { sw, sh, sy, gy, gap, phone } = G, X0 = cx - sw / 2, f = phone ? 6 : 8, by = sy + sh;
+    const black = '#0b0b12', steel = '#232a45', steelL = '#3a4368', red = '#e5383b', amber = '#f5a524';
+    for (const px of [X0 + 8, X0 + sw - 18]) {
+      R(ctx, px, by + f, 1, gap - f, steelL); R(ctx, px + 9, by + f, 1, gap - f, steelL);
+      for (let y = by + f + 2, k = 0; y < gy - 4; y += 5, k++) for (let d = 0; d < 4; d++) R(ctx, px + 1 + (k % 2 ? 7 - d * 2 : d * 2), y + d, 2, 1, steel);
+      R(ctx, px - 2, gy - 2, 14, 2, steelL);
+    }
+    // ticket booth, left
+    const bx = X0 + (phone ? 26 : 40);
+    R(ctx, bx, gy - 17, 16, 17, '#1b2140'); R(ctx, bx + 3, gy - 13, 10, 6, active ? '#ffd98a' : '#3d3a4a'); R(ctx, bx + 6, gy - 5, 4, 5, '#0e1228');
+    for (let i = 0; i < 5; i++) R(ctx, bx - 2 + i * 4, gy - 20, 4, 3, i % 2 ? '#f1e4c8' : red);
+    // parked cars, right
+    for (const [ox, col] of [[sw / 2 - (phone ? 62 : 96), '#161d3a'], [sw / 2 - (phone ? 30 : 56), '#1b1830']]) {
+      const x = Math.round(cx + ox);
+      R(ctx, x, gy - 7, 26, 5, col); R(ctx, x + 6, gy - 11, 13, 4, col); R(ctx, x + 8, gy - 10, 4, 3, 'rgba(140,200,255,.25)'); R(ctx, x + 13, gy - 10, 4, 3, 'rgba(140,200,255,.25)');
+      R(ctx, x + 3, gy - 3, 5, 3, '#05070f'); R(ctx, x + 18, gy - 3, 5, 3, '#05070f'); R(ctx, x, gy - 6, 1, 2, red); R(ctx, x + 25, gy - 6, 1, 2, '#ffe9a8');
+    }
+    R(ctx, X0 - f - 1, sy - f - 1, sw + 2 * f + 2, sh + 2 * f + 2, steelL); R(ctx, X0 - f, sy - f, sw + 2 * f, sh + 2 * f, black);
+    // bulbs round the frame
+    const step = Math.floor(T * (active ? 9 : 2.5)), in_ = f >> 1, x0 = X0 - in_ - 1, x1 = X0 + sw + in_ - 1, y0 = sy - in_ - 1, y1 = by + in_ - 1;
+    let n = 0; const bulb = (x, y) => { const on = (n++ + step) % 3 === 0; R(ctx, x, y, 2, 2, on ? (active ? '#ffe9a8' : amber) : '#5a3a12'); };
+    for (let x = x0; x <= x1 - 4; x += 8) bulb(x, y0);
+    for (let y = y0; y <= y1 - 4; y += 8) bulb(x1, y);
+    for (let x = x1; x >= x0 + 4; x -= 8) bulb(x, y1);
+    for (let y = y1; y >= y0 + 4; y -= 8) bulb(x0, y);
+    // marquee
+    const mw = textW(pl.sign) + 12, my = sy - f - 6, ml = Math.round(cx - mw / 2);
+    R(ctx, ml - 1, my - 1, mw + 2, 13, amber); R(ctx, ml, my, mw, 11, black); text(ctx, pl.sign, ml + 6, my + 3, active && Math.sin(T * 5) > -0.6 ? '#ff6b6e' : red);
+    drawScreen(ctx, pl, X0, active);
+    if (active) { spill(ctx, X0, 'rgba(255,120,90,.14)'); glow(ctx, cx, my + 5, 40, 'rgba(255,120,60,.14)'); }
+  }
+
+  // Place 3: the Arena. Two pillars with a ladder of ranks that keeps reshuffling, flags, a podium.
+  function drawArena(ctx, pl, cx, T, active) {
+    const { sw, sh, sy, gy, gap, phone } = G, X0 = cx - sw / 2, by = sy + sh, pw = phone ? 6 : 12;
+    const slate = '#1b2340', slateL = '#2f3a63', amber = '#f59e0b', gold = '#ffd166', dark = '#0e1326';
+    const cols = ['#ffd166', '#f59e0b', '#5cf2ff', '#7aa2ff', '#c084fc', '#f08a3c'];
+    [X0 - 4 - pw, X0 + sw + 4].forEach((px, side) => {
+      R(ctx, px, sy - 8, pw, gy - sy + 8, slate); R(ctx, px, sy - 8, 1, gy - sy + 8, slateL); R(ctx, px - 1, sy - 9, pw + 2, 2, amber); R(ctx, px - 1, gy - 3, pw + 2, 3, slateL);
+      R(ctx, px + (pw >> 1), sy - 16, 1, 8, slateL);
+      for (let k = 0; k < 6; k++) R(ctx, px + (pw >> 1) + 1 + k, sy - 16 + Math.round(Math.sin(T * 5 + k * 0.9 + side) * 0.9), 1, 4 - (k > 3 ? 1 : 0), side ? gold : amber);
+      pl.rank[side].forEach((c, k) => { const y = sy + 6 + k * 7, hot = pl.flash[side] === k && T - pl.flashT[side] < 0.25; R(ctx, px + 2, y, pw - 4, 3, hot ? '#ffffff' : cols[c]); });
+    });
+    R(ctx, X0 - 4 - pw, by + 4, sw + 8 + 2 * pw, 5, slate); for (let x = X0 - pw; x < X0 + sw + pw; x += 8) R(ctx, x, by + 6, 4, 1, amber);
+    R(ctx, X0 - 4, sy - 4, sw + 8, sh + 8, amber); R(ctx, X0 - 3, sy - 3, sw + 6, sh + 6, dark);
+    const hw = textW(pl.sign) + 12, hy = sy - 13, hl = Math.round(cx - hw / 2);
+    R(ctx, hl, hy, hw, 10, amber); R(ctx, hl, hy + 9, hw, 1, '#b97304'); text(ctx, pl.sign, hl + 6, hy + 2, dark);
+    // podium
+    for (const [ox, h, num] of [[-24, 10, '2'], [-8, 16, '1'], [8, 7, '3']]) {
+      R(ctx, cx + ox, gy - h, 16, h, slateL); R(ctx, cx + ox, gy - h, 16, 1, gold); R(ctx, cx + ox + 15, gy - h + 1, 1, h - 1, slate);
+      if (h >= 7) text(ctx, num, cx + ox + 6, gy - h + 2, gold);
+    }
+    drawScreen(ctx, pl, X0, active);
+    if (active) spill(ctx, X0, 'rgba(255,190,70,.14)');
+  }
+  const DRAW_PLACE = [drawRoost, drawDriveIn, drawArena];
+
+  function drawBlip(ctx, x, feetY, face, o) {
+    // o: { run: phase or null, air: bool, blink: bool, T, speed, gold }
+    const left = Math.round(x) - 6, bob = o.run != null && !o.air && Math.sin(o.run * 2) > 0 ? 1 : 0, top = Math.round(feetY) - 16 + bob;
+    const s = o.blink ? SPR.blink : SPR.blip;
+    // scarf tail
+    const moving = Math.min(1, Math.abs(o.speed || 0) / 90), nx = face > 0 ? left + 1 : left + 10;
+    for (let k = 1; k <= 5; k++) {
+      const yy = top + 9 + Math.round(Math.sin(o.T * 9 - k * 0.9) * Math.min(1.4, k * 0.4) * (0.4 + moving) + k * (0.75 - 0.6 * moving) + (o.air ? -k * 0.3 : 0));
+      R(ctx, nx - face * k, yy, 1, k < 3 ? 2 : 1, k === 5 ? '#d99a22' : '#ffc94d');
+    }
+    ctx.drawImage(face > 0 ? s.r : s.l, left, top);
+    if (o.gold) R(ctx, left + (face > 0 ? 6 : 5), top, 1, 1, '#ffffff');
+    // legs
+    const lc = '#1c2752', fc = '#dfe7ff', a = face > 0 ? left + 4 : left + 6, b = face > 0 ? left + 7 : left + 3, base = top + 13;
+    if (o.air) { R(ctx, a, base, 2, 2, lc); R(ctx, b + face, base, 2, 2, lc); }
+    else if (o.run != null) {
+      const d = Math.round(Math.sin(o.run) * 2), la = Math.cos(o.run) > 0 ? 1 : 0, h = 3 - bob;
+      R(ctx, a + d * face, base, 2, h - la, lc); R(ctx, a + d * face, base + h - la - 1, 2, 1, fc);
+      R(ctx, b - d * face, base, 2, h - (1 - la), lc); R(ctx, b - d * face, base + h - (1 - la) - 1, 2, 1, fc);
+    } else { R(ctx, a, base, 2, 3, lc); R(ctx, b, base, 2, 3, lc); R(ctx, a, base + 2, 2, 1, fc); R(ctx, b, base + 2, 2, 1, fc); }
+    glow(ctx, left + 6, top + 1, o.gold ? 16 : 11, o.gold ? 'rgba(255,230,140,.5)' : 'rgba(255,240,160,.38)');
+  }
+  function drawBird(ctx, x, y, face, flying, T) {
+    const s = SPR.bird, lx = Math.round(x) - 4, ty = Math.round(y) - 7;
+    ctx.drawImage(face > 0 ? s.r : s.l, lx, ty);
+    if (flying) { const up = Math.sin(T * 26) > 0; R(ctx, lx + 2, ty + (up ? 0 : 4), 4, 1, '#5c3a20'); R(ctx, lx + 3, ty + (up ? 1 : 5), 3, 1, '#5c3a20'); }
+  }
+  function drawLamp(ctx, x, lit) {
+    R(ctx, x, G.gy - 28, 1, 28, '#2a3563'); R(ctx, x - 1, G.gy - 2, 3, 2, '#2a3563'); R(ctx, x, G.gy - 28, 5, 1, '#2a3563');
+    R(ctx, x + 3, G.gy - 27, 4, 3, lit ? '#fff3c4' : '#1a2248'); R(ctx, x + 3, G.gy - 24, 4, 1, '#2a3563');
+  }
+  function drawSpark(ctx, x, y, T, ph) {
+    const yy = Math.round(y + Math.sin(T * 3 + ph) * 1.6);
+    R(ctx, x - 3, yy - 3, 7, 7, 'rgba(92,242,255,.32)'); R(ctx, x - 2, yy - 2, 5, 5, '#5cf2ff'); R(ctx, x - 1, yy - 1, 3, 3, '#e9feff');
+    glow(ctx, x + 0.5, yy + 0.5, 10, 'rgba(92,242,255,.3)');
+  }
+  function drawPlat(ctx, x, p) {
+    const l = Math.round(x - p.w / 2);
+    R(ctx, l, p.y, p.w, 6, '#0d1740'); R(ctx, l, p.y, p.w, 1, '#49c6ff'); R(ctx, l, p.y + 5, p.w, 1, 'rgba(73,198,255,.35)');
+    R(ctx, l, p.y, 1, 6, 'rgba(73,198,255,.6)'); R(ctx, l + p.w - 1, p.y, 1, 6, 'rgba(73,198,255,.6)');
+    ctx.fillStyle = 'rgba(73,198,255,.25)'; for (let i = 8; i < p.w - 1; i += 8) ctx.fillRect(l + i, p.y + 1, 1, 4);
+  }
+  function drawSign(ctx, x, label) {
+    const w = textW(label) + 13, l = x - (w >> 1);
+    R(ctx, x, G.gy - 20, 1, 20, '#2a3563'); R(ctx, l, G.gy - 30, w, 11, '#0d1740'); R(ctx, l, G.gy - 30, w, 1, '#49c6ff'); R(ctx, l, G.gy - 20, w, 1, 'rgba(73,198,255,.4)');
+    text(ctx, label + ' >', l + 3, G.gy - 27, '#9fdcff');
+  }
+
+  /* ---------- places: poster and (in the live world) video ---------- */
+  places = PROJECTS.map((p, i) => ({ ...p, i, x: 0, posterC: null, img: null, video: null, loops: 0, lastT: 0, playing: false, rank: [[0, 1, 2, 3, 4, 5], [3, 5, 1, 0, 4, 2]], flash: [-1, -1], flashT: [0, 0] }));
+  function rasterPosters(after) {
+    places.forEach((pl) => {
+      const done = () => { const c = document.createElement('canvas'); c.width = G.sw; c.height = G.sh; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(pl.img, 0, 0, G.sw, G.sh); pl.posterC = c; if (after) after(); };
+      if (pl.img && pl.img.complete && pl.img.naturalWidth) return done();
+      if (!pl.img) { pl.img = new Image(); pl.img.src = CLIPS + pl.poster; }
+      pl.img.addEventListener('load', done, { once: true });
+    });
+  }
+
+  /* =====================================================================
+     STILL: reduced motion, or ?still=1. Three postcards from the same world.
+     ===================================================================== */
+  if (STILL) {
+    section.classList.add('is-still');
+    $('.lw-head .sub').textContent = 'Three places in one small town. Each screen shows a real product.';
+    const cards = [...document.querySelectorAll('.lw-card')];
+    const paint = () => cards.forEach((card, i) => {
+      const pic = $('.pic', card), cv = $('canvas', pic), img = $('img', pic), cw = pic.clientWidth, sc = 2;
+      const W = Math.floor(cw / sc), phone = W < 190, sw = (W - (phone ? 18 : 44)) & ~1, sh = Math.round(sw * 5 / 8), sy = 18, gap = 30, gy = sy + sh + gap, H = gy + 14;
+      G = { W, H, gy, sw, sh, sy, gap, phone, scale: sc }; S = W + 300; WORLD = S * 3;
+      cv.width = W; cv.height = H; cv.style.width = W * sc + 'px'; cv.style.height = H * sc + 'px';
+      const ctx = cv.getContext('2d'), pl = places[i], cx = W >> 1, T = 1.3 + i;
+      litCells = 0; drawSky(ctx, T);
+      drawMoon(ctx); ctx.drawImage(TALL, -120 * i, gy - 140); ctx.drawImage(FAR, -40 * i, gy - 82); ctx.drawImage(FAR, 384 - 40 * i, gy - 82); ctx.drawImage(NEAR, -90 * i - 30, gy - 54);
+      DRAW_PLACE[i](ctx, pl, cx, T, true);
+      drawGround(ctx, 0);
+      const bx = i === 2 ? cx : i === 0 ? cx + 30 : cx - 34, by = i === 2 ? gy - 16 : gy;
+      drawBlip(ctx, bx, by, 1, { run: null, air: false, blink: false, T, speed: 0, gold: false });
+      if (i === 0) drawBird(ctx, bx + 1, by - 16, 1, false, T);
+      if (i === 2) drawSpark(ctx, cx + 30, gy - 24, T, 0);
+      const off = (cw - W * sc) / 2;
+      Object.assign(img.style, { left: off + (cx - sw / 2) * sc + 'px', top: sy * sc + 'px', width: sw * sc + 'px', height: sh * sc + 'px' });
+      pic.classList.add('drawn');
+    });
+    paint(); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(paint, 150); });
+    window.__lw = { still: true };
+    return;
+  }
+
+  /* =====================================================================
+     LIVE WORLD
+     ===================================================================== */
+  section.classList.add('is-live'); if (coarse) section.classList.add('touch');
+  const bctx = back.getContext('2d'), fctx = front.getContext('2d');
+  const mp4ok = !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"');
+  places.forEach((pl) => {
+    const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'metadata';
+    v.poster = CLIPS + pl.poster; v.src = mp4ok ? CLIPS + pl.clip + '.mp4' : 'clips/' + pl.clip + '.webm'; // the webm copies only serve browsers without H.264 (the headless capture)
+    v.addEventListener('playing', () => { pl.playing = true; }); v.addEventListener('pause', () => { pl.playing = false; });
+    screensEl.appendChild(v); pl.video = v;
+  });
+
+  const P = { x: 0, y: 0, vx: 0, vy: 0, face: 1, ground: true, coyote: 0, buffer: 0, cut: false, run: 0, hurt: 0, blinkAt: 2 };
+  const cam = { x: 0 };
+  const bird = { mode: 'home', x: 0, y: 0, face: -1, t: 0 };
+  const input = { left: false, right: false, jump: false };
+  let control = 'bot', lastInput = -99, gotoX = null, gotoUntil = 0;
+  const bot = { state: 'travel', target: 0, dash: false, watchT: 0, loopsNeeded: 1 };
+  let active = -1, selected = -1, T = 0, particles = [], flyers = [], stars = [];
+  let lastW = 0, frameMs = 16.7, running = false, visible = true, raf = 0, prevTs = 0;
+
+  function layout(force) {
+    const vw = section.clientWidth, vh = window.innerHeight;
+    if (!force && vw === lastW && coarse) return; // phones resize when the address bar hides; only a width change matters
+    lastW = vw;
+    const phone = vw < 700, scale = phone ? 2 : clamp(Math.round(vw / 480), 2, 5), W = Math.ceil(vw / scale);
+    const H = clamp(Math.floor((vh - (phone ? 372 : 216)) / scale), 190, phone ? 244 : 250), gy = H - (phone ? 34 : 22), topRes = phone ? 56 : 16;
+    const sw = Math.min(256, W - 18, Math.floor((gy - topRes - 30) * 8 / 5)) & ~1, sh = Math.round(sw * 5 / 8), gap = clamp(gy - topRes - sh, 30, 60), sy = gy - gap - sh;
+    const near = active >= 0 ? active : bot.target;
+    G = { W, H, gy, sw, sh, sy, gap, phone, scale };
+    (phone ? $('.lw-bar') : stage).appendChild(hintEl);
+    section.style.setProperty('--px', scale);
+    stage.style.height = H * scale + 'px';
+    for (const c of [back, front]) { c.width = W; c.height = H; c.style.width = W * scale + 'px'; c.style.height = H * scale + 'px'; }
+    places.forEach((pl) => { pl.video.style.width = sw * scale + 'px'; pl.video.style.height = sh * scale + 'px'; pl.posterC = null; });
+    build(); rasterPosters();
+    if (!layout.done) { P.x = mod(places[0].x - sw / 2 - (phone ? 150 : 210), WORLD); layout.done = true; } else P.x = mod(places[near].x - (control === 'bot' && bot.state === 'travel' ? sw / 2 + 60 : 0), WORLD);
+    P.y = gy; P.vy = 0; cam.x = P.x; bird.mode = 'home'; particles = []; flyers = [];
+  }
+
+  /* ---------- dialog and tabs: real text ---------- */
+  PROJECTS.forEach((p, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.innerHTML = '<span class="n">' + (i + 1) + ' </span>' + p.name; b.setAttribute('aria-selected', 'false');
+    b.addEventListener('click', () => travelTo(i)); tabsEl.appendChild(b);
+  });
+  function select(i) {
+    if (i === selected) return; selected = i; const p = PROJECTS[i];
+    section.style.setProperty('--accent', p.accent);
+    $('.t', dialog).textContent = p.name; $('small', dialog).textContent = p.place; $('.d', dialog).textContent = p.text;
+    $('.live', dialog).href = p.live; $('.story', dialog).href = p.story;
+    [...tabsEl.children].forEach((b, k) => b.setAttribute('aria-selected', k === i ? 'true' : 'false'));
+  }
+  function travelTo(i) {
+    control = 'bot'; bot.target = i; bot.loopsNeeded = 2; gotoX = null; select(i);
+    if (active === i) { bot.state = 'watch'; bot.watchT = 0; places[i].loops = 0; } else { bot.state = 'travel'; bot.dash = true; }
+  }
+  let hintKey = '';
+  function hint() {
+    const k = control + (document.activeElement === stage);
+    if (k === hintKey) return; hintKey = k;
+    hintEl.textContent = control === 'bot'
+      ? (coarse ? 'Playing itself. Tap the world or the buttons.' : 'Playing itself. Click the world, then use the arrow keys and space.')
+      : (coarse ? 'You are driving. Stop and it carries on.' : 'You are driving: arrows walk, space jumps, 1-3 travel, Esc lets go.');
+  }
+  const holdBot = () => dialog.matches(':hover') || dialog.contains(document.activeElement);
+
+  /* ---------- input ---------- */
+  const touched = () => { control = 'player'; lastInput = T; };
+  stage.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') { input.left = true; gotoX = null; }
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') { input.right = true; gotoX = null; }
+    else if (k === ' ' || k === 'ArrowUp' || k === 'w' || k === 'W') { if (!e.repeat) { P.buffer = 0.12; P.cut = false; } input.jump = true; }
+    else if (k === '1' || k === '2' || k === '3') { travelTo(+k - 1); e.preventDefault(); return; }
+    else if (k === 'Escape') { stage.blur(); return; }
+    else return;
+    e.preventDefault(); touched();
+  });
+  stage.addEventListener('keyup', (e) => {
+    const k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') input.left = false;
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D') input.right = false;
+    else if (k === ' ' || k === 'ArrowUp' || k === 'w' || k === 'W') { input.jump = false; P.cut = true; }
+  });
+  stage.addEventListener('blur', () => { input.left = input.right = input.jump = false; });
+  document.querySelectorAll('.lw-pad button').forEach((b) => {
+    const k = b.dataset.k;
+    const down = (e) => { e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add('down'); touched(); gotoX = null; if (k === 'jump') { P.buffer = 0.12; P.cut = false; input.jump = true; } else input[k] = true; };
+    const up = (e) => { e.stopPropagation(); b.classList.remove('down'); if (k === 'jump') { input.jump = false; P.cut = true; } else input[k] = false; lastInput = T; };
+    b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+    b.addEventListener('click', (e) => e.stopPropagation()); b.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+  // Tap or click the world: Blip walks there. Tap Blip: jump. Tap a screen: go and watch it.
+  let tap = null;
+  stage.addEventListener('pointerdown', (e) => { tap = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  stage.addEventListener('pointerup', (e) => {
+    if (!tap) return; const moved = Math.hypot(e.clientX - tap.x, e.clientY - tap.y), dt = performance.now() - tap.t; tap = null;
+    if (moved > 10 || dt > 500) return; // a swipe is a scroll, not a tap
+    const r = stage.getBoundingClientRect(), sx = (e.clientX - r.left) / G.scale, sy = (e.clientY - r.top) / G.scale, wx = Math.round(cam.x) + sx - G.W / 2;
+    touched();
+    if (Math.abs(wrapD(wx - P.x)) < 12 && Math.abs(sy - (P.y - 8)) < 18) { P.buffer = 0.12; P.cut = false; return; }
+    for (const pl of places) if (Math.abs(wrapD(wx - pl.x)) < G.sw / 2 && sy > G.sy && sy < G.sy + G.sh) { gotoX = pl.x; gotoUntil = T + 8; return; }
+    gotoX = mod(wx, WORLD); gotoUntil = T + 6;
+    if (sy < P.y - 30) P.buffer = 0.12;
+  });
+
+  /* ---------- simulation ---------- */
+  const puff = (x, y, n, col, sp) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = (sp || 40) * (0.4 + Math.random()); particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 20, life: 0.35 + Math.random() * 0.35, col }); } };
+  function setActive(i) {
+    if (i === active) return;
+    if (active >= 0) { const o = places[active]; o.video.classList.remove('on'); o.video.pause(); }
+    active = i;
+    if (i >= 0) {
+      const pl = places[i]; pl.loops = 0; pl.lastT = 0; select(i);
+      try { pl.video.currentTime = 0; } catch (_) {}
+      pl.video.classList.add('on'); const pr = pl.video.play(); if (pr && pr.catch) pr.catch(() => {});
+      if (i === 0 && bird.mode === 'home') bird.mode = 'toPlayer';
+      if (i !== 0 && bird.mode === 'riding') { bird.mode = 'leave'; bird.t = 0; }
+    }
+  }
+  function step(dt) {
+    T += dt;
+    let move = 0, mul = 1, wantJump = false;
+    if (control === 'player') {
+      if (input.left) move -= 1; if (input.right) move += 1;
+      if (move) lastInput = T;
+      else if (gotoX != null) { const d = wrapD(gotoX - P.x); if (Math.abs(d) < 3 || T > gotoUntil) gotoX = null; else { move = Math.sign(d); lastInput = T; } }
+      if (T - lastInput > 9 && !input.jump) {
+        control = 'bot'; bot.dash = false; bot.loopsNeeded = 1; bot.watchT = 0;
+        if (active >= 0) { bot.state = 'watch'; bot.target = active; places[active].loops = 0; }
+        else { bot.state = 'travel'; let best = 0, bd = 1e9; places.forEach((pl, i) => { const d = mod(pl.x - P.x, WORLD); if (d < bd) { bd = d; best = i; } }); bot.target = best; }
+      }
+    } else {
+      const tgt = places[bot.target];
+      if (bot.state === 'travel') {
+        const runUp = bot.dash && bot.target === 2; // a dash to the arena stops short, so the last steps are the hop onto the podium
+        const d = wrapD(tgt.x - (runUp ? 50 : 0) - P.x);
+        if (Math.abs(d) < 4 && P.ground && runUp) bot.dash = false;
+        else if (Math.abs(d) < 4 && P.ground) { bot.state = 'watch'; bot.watchT = 0; bot.dash = false; tgt.loops = 0; }
+        else {
+          move = Math.sign(d); if (bot.dash && Math.abs(d) > 30) mul = 2.2;
+          if (P.ground) {
+            for (const c of critters) { const cd = wrapD(c.x - P.x) * move; if (c.alive && cd > 8 && cd < (mul > 1 ? 44 : 26)) wantJump = true; }
+            if (mul === 1 && move > 0) for (const p of plats) if (p.bot) { const jd = wrapD(p.jumpAt - P.x); if (jd <= 0 && jd > -7) wantJump = true; }
+          }
+        }
+      } else {
+        bot.watchT += dt;
+        const done = tgt.loops >= bot.loopsNeeded || (bot.watchT > 9 && !tgt.playing) || bot.watchT > 45;
+        if (done && !holdBot()) { bot.target = (bot.target + 1) % 3; bot.state = 'travel'; bot.loopsNeeded = 1; bot.dash = false; }
+      }
+      if (bot.state === 'travel' && active < 0) select(bot.target);
+    }
+    if (wantJump) P.buffer = 0.12;
+
+    // Blip
+    const tv = move * 105 * mul, acc = (P.ground ? 1100 : 700) * mul;
+    P.vx += clamp(tv - P.vx, -acc * dt, acc * dt);
+    if (move) P.face = move;
+    P.coyote = P.ground ? 0.09 : P.coyote - dt; P.buffer -= dt; P.hurt -= dt;
+    if (P.buffer > 0 && P.coyote > 0) { P.vy = -250; P.ground = false; P.coyote = 0; P.buffer = 0; P.cut = false; puff(P.x, P.y, 4, 'rgba(160,200,255,.7)', 26); }
+    if (P.cut && control === 'player' && P.vy < -90) P.vy = -90;
+    P.vy += 900 * dt; const prevY = P.y; P.y += P.vy * dt; P.x = mod(P.x + P.vx * dt, WORLD);
+    let floor = G.gy; const wasGround = P.ground; P.ground = false;
+    if (P.vy >= 0) for (const p of plats) if (Math.abs(wrapD(P.x - p.x)) <= p.w / 2 + 2 && prevY <= p.y + 0.01 && P.y >= p.y) floor = Math.min(floor, p.y);
+    if (P.y >= floor) { if (!wasGround && P.vy > 140) puff(P.x, floor, 5, 'rgba(160,200,255,.6)', 30); P.y = floor; P.vy = 0; P.ground = true; P.cut = false; }
+    if (P.ground && Math.abs(P.vx) > 8) P.run += dt * (9 + Math.abs(P.vx) * 0.06);
+
+    // cells
+    for (const s of sparks) if (!collected.has(s.id) && Math.abs(wrapD(P.x - s.x)) < 8 && s.y > P.y - 20 && s.y < P.y + 4) {
+      collected.add(s.id); puff(s.x, s.y, 8, '#5cf2ff', 50);
+      const [ox, oy] = skyOrigin(), c = CELLS[collected.size - 1];
+      flyers.push({ x: G.W / 2 + wrapD(s.x - Math.round(cam.x)), y: s.y, tx: ox + c[0] * 8 + 4, ty: oy + c[1] * 8 + 4, t: 0 });
+    }
+    for (const l of lamps) if (!litLamps.has(l.id) && Math.abs(wrapD(P.x - l.x)) < 6) { litLamps.add(l.id); puff(l.x + 5, G.gy - 26, 7, '#fff3c4', 36); }
+    // dims
+    for (const c of critters) {
+      if (!c.alive) { if (T > c.back && Math.abs(wrapD(c.x - cam.x)) > G.W / 2 + 20) c.alive = true; continue; }
+      c.x += c.dir * 16 * dt; if (c.x > c.x1) c.dir = -1; if (c.x < c.x0) c.dir = 1;
+      const dx = wrapD(P.x - c.x);
+      if (Math.abs(dx) < 9 && P.y > G.gy - 7) {
+        if (P.vy > 30 && prevY <= G.gy - 4) { c.alive = false; c.back = T + 14; P.vy = -210; P.cut = false; puff(c.x, G.gy - 4, 12, '#8f9bf0', 60); puff(c.x, G.gy - 4, 5, '#5cf2ff', 40); }
+        else if (P.hurt <= 0) { P.vx = Math.sign(dx || 1) * 150; P.vy = -150; P.ground = false; P.hurt = 0.7; c.dir = -Math.sign(dx || 1); }
+      }
+    }
+    // which place Blip is standing in front of
+    let a = -1; places.forEach((pl, i) => { if (Math.abs(wrapD(P.x - pl.x)) < G.sw / 2 - 4) a = i; });
+    setActive(a);
+    if (a >= 0) { const pl = places[a], ct = pl.video.currentTime; if (ct < pl.lastT - 0.5) pl.loops++; pl.lastT = ct; }
+    // arena ranks reshuffle
+    const ar = places[2]; if (T > (ar.next || 0)) { ar.next = T + (active === 2 ? 0.5 : 1.4); const side = Math.random() < 0.5 ? 0 : 1, k = (Math.random() * 5) | 0, r = ar.rank[side]; [r[k], r[k + 1]] = [r[k + 1], r[k]]; ar.flash[side] = k; ar.flashT[side] = T; }
+
+    // the wren
+    const home = { x: places[0].x + 22, y: G.sy - (G.phone ? 4 : 6) - 8 };
+    if (bird.mode === 'home') { bird.x = home.x; bird.y = home.y; bird.face = Math.sin(T * 0.7) > 0 ? 1 : -1; }
+    else if (bird.mode === 'riding') { bird.x = P.x + P.face; bird.y = P.y - 16 + (P.ground && Math.sin(P.run * 2) > 0 && Math.abs(P.vx) > 8 ? 1 : 0); bird.face = P.face; }
+    else {
+      const tx = bird.mode === 'toPlayer' ? P.x : bird.x + 60, ty = bird.mode === 'toPlayer' ? P.y - 16 : -30;
+      const dx = wrapD(tx - bird.x), dy = ty - bird.y, d = Math.hypot(dx, dy) || 1, sp = 150 + Math.abs(P.vx);
+      if (bird.mode === 'toPlayer' && d < 4) bird.mode = 'riding';
+      else { bird.x = mod(bird.x + dx / d * sp * dt, WORLD); bird.y += dy / d * sp * dt + Math.sin(T * 12) * 0.3; bird.face = dx >= 0 ? 1 : -1; }
+      if (bird.mode === 'leave') { bird.t += dt; if (bird.y < -20 || bird.t > 3) bird.mode = 'home'; }
+    }
+
+    // camera
+    let ctx_ = P.x + P.face * (G.phone ? 14 : 34); if (a >= 0) ctx_ = places[a].x;
+    cam.x += wrapD(ctx_ - cam.x) * (1 - Math.exp(-4.5 * dt));
+
+    for (const p of particles) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; }
+    particles = particles.filter((p) => p.life > 0);
+    for (const f of flyers) { f.t += dt / 0.8; if (f.t >= 1 && !f.done) { f.done = true; litCells++; } }
+    flyers = flyers.filter((f) => !f.done);
+    if (litCells >= TOTAL && Math.random() < dt * 0.7) stars.push({ x: Math.random() * G.W, y: Math.random() * 40, t: 0 });
+    for (const s of stars) s.t += dt; stars = stars.filter((s) => s.t < 0.7);
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    const { W, H, gy, sw, scale } = G, c = Math.round(cam.x), X = (wx) => Math.round(W / 2 + wrapD(wx - c));
+    bctx.clearRect(0, 0, W, H);
+    drawSky(bctx, T); drawConstellation(bctx, T);
+    for (const s of stars) { const k = s.t / 0.7; R(bctx, Math.round(s.x + k * 60), Math.round(s.y + k * 24), 6, 1, `rgba(255,240,180,${1 - k})`); }
+    drawMoon(bctx);
+    for (let x = -mod(c * 0.1, 448); x < W; x += 448) bctx.drawImage(TALL, Math.round(x), gy - 140);
+    for (let x = -mod(c * 0.2, 384); x < W; x += 384) bctx.drawImage(FAR, Math.round(x), gy - 82);
+    for (let x = -mod(c * 0.45, 512); x < W; x += 512) bctx.drawImage(NEAR, Math.round(x), gy - 54);
+    for (const l of lamps) { const x = X(l.x); if (x > -30 && x < W + 30) drawLamp(bctx, x, litLamps.has(l.id)); }
+    for (const s of signs) { const x = X(s.x); if (x > -50 && x < W + 50) drawSign(bctx, x, s.label); }
+    places.forEach((pl, i) => {
+      const x = X(pl.x), on = x > -sw && x < W + sw, v = pl.video;
+      if (on) DRAW_PLACE[i](bctx, pl, x, T, active === i);
+      if (on) { v.style.visibility = 'visible'; v.style.transform = `translate3d(${(x - sw / 2) * scale}px,${G.sy * scale}px,0)`; } else v.style.visibility = 'hidden';
+    });
+    for (const p of plats) if (!p.podium) { const x = X(p.x); if (x > -40 && x < W + 40) drawPlat(bctx, x, p); }
+    drawGround(bctx, c);
+    for (const l of lamps) if (litLamps.has(l.id)) { const x = X(l.x); if (x > -40 && x < W + 40) { glow(bctx, x + 5, gy - 25, 26, 'rgba(255,225,150,.34)'); glow(bctx, x + 5, gy + 2, 20, 'rgba(255,225,150,.12)'); } }
+    for (const s of sparks) if (!collected.has(s.id)) { const x = X(s.x); if (x > -12 && x < W + 12) drawSpark(bctx, x, s.y, T, s.ph); }
+    for (const cr of critters) if (cr.alive) { const x = X(cr.x); if (x > -12 && x < W + 12) { const sp = Math.sin(T * 7 + cr.x0) > 0 ? SPR.dimA : SPR.dimB; bctx.drawImage(cr.dir > 0 ? sp.r : sp.l, x - 5, gy - 7); } }
+
+    fctx.clearRect(0, 0, W, H);
+    const px = X(P.x), blink = T > P.blinkAt; if (T > P.blinkAt + 0.12) P.blinkAt = T + 2 + Math.random() * 3;
+    if (!(P.hurt > 0.3 && Math.sin(T * 50) > 0)) drawBlip(fctx, px, P.y, P.face, { run: Math.abs(P.vx) > 8 ? P.run : null, air: !P.ground, blink, T, speed: P.vx, gold: litCells >= TOTAL });
+    if (control === 'bot' && bot.dash && Math.abs(P.vx) > 150) for (let k = 1; k < 4; k++) R(fctx, px - P.face * (6 + k * 5), Math.round(P.y) - 12 + k * 2, 4, 1, `rgba(92,242,255,${0.5 - k * 0.12})`);
+    drawBird(fctx, X(bird.x), bird.y, bird.face, bird.mode === 'toPlayer' || bird.mode === 'leave', T);
+    for (const p of particles) { fctx.globalAlpha = clamp(p.life * 3, 0, 1); R(fctx, X(p.x), Math.round(p.y), 1, 1, p.col); } fctx.globalAlpha = 1;
+    for (const f of flyers) {
+      const k = f.t * f.t * (3 - 2 * f.t), x = f.x + (f.tx - f.x) * k, y = f.y + (f.ty - f.y) * k - Math.sin(k * 3.14) * 18;
+      R(fctx, Math.round(x) - 1, Math.round(y) - 1, 3, 3, '#e9feff'); glow(fctx, x, y, 8, 'rgba(92,242,255,.5)');
+    }
+    hint();
+  }
+
+  function frame(ts) {
+    raf = requestAnimationFrame(frame);
+    const raw = prevTs ? ts - prevTs : 16.7; prevTs = ts; frameMs += (raw - frameMs) * 0.05;
+    let dt = Math.min(raw / 1000, 0.12); const n = Math.max(1, Math.ceil(dt / (1 / 60)));
+    for (let i = 0; i < n; i++) step(dt / n);
+    render();
+  }
+  function setRunning(on) {
+    if (on === running) return; running = on;
+    if (on) { prevTs = 0; raf = requestAnimationFrame(frame); if (active >= 0) { const pr = places[active].video.play(); if (pr && pr.catch) pr.catch(() => {}); } }
+    else { cancelAnimationFrame(raf); places.forEach((pl) => pl.video.pause()); }
+  }
+  layout(true); select(0);
+  if (params.has('sky')) { sparks.forEach((s) => { if (s.id !== 99) collected.add(s.id); }); litCells = collected.size; } // prototype only: one cell short of a full sky
+  render();
+  new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; setRunning(visible && !document.hidden); }, { threshold: 0.05 }).observe(stage);
+  document.addEventListener('visibilitychange', () => setRunning(visible && !document.hidden));
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => layout(false), 160); });
+
+  window.__lw = { get frameMs() { return frameMs; }, get state() { return { control, bot: { ...bot }, active, lit: litCells, collected: collected.size, lamps: litLamps.size, x: Math.round(P.x), playing: places.map((p) => p.playing), vt: places.map((p) => +p.video.currentTime.toFixed(2)), T: +T.toFixed(1) }; } };
+})();
+</script>
+</body>
+</html>

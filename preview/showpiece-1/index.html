@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Showpiece 1 - The Deck</title>
+<style>
+@font-face{font-family:"Inter";src:url("/pf-components/app/fonts/inter-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  --bg:#0f172a;--ink:#f8fafc;--soft:#cbd5e1;--mute:#94a3b8;--line:rgba(148,163,184,.18);
+  --sky:#0ea5e9;--cyan:#22d3ee;
+  --acc:#22d3ee;--acc-ink:#020617;
+  --mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.pagegrid{position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(56,189,248,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.045) 1px,transparent 1px);
+  background-size:56px 56px}
+.stub{position:relative;height:38vh;min-height:220px;display:flex;align-items:flex-end;padding:0 max(calc((100vw - 1120px)/2),20px) 40px;color:var(--mute);font:500 12px var(--mono);letter-spacing:.2em;text-transform:uppercase}
+.stub.after{align-items:flex-start;padding-top:56px;height:60vh}
+.stub span{opacity:.6}
+
+/* ---------- the section ---------- */
+#projects{position:relative;isolation:isolate}
+.sp-wrap{position:relative;min-height:max(100vh,720px);display:flex;align-items:center}
+.sp-stage{position:absolute;inset:0;z-index:0}
+#deck{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;outline:none}
+#deck.is-point{cursor:pointer}
+#deck.is-drag{cursor:grabbing}
+.sp-col{pointer-events:none;width:372px;margin-left:max(calc((100vw - 1120px)/2),20px);padding:40px 0}
+.sp-col>*{pointer-events:auto}
+.sp-head,.carts,.panel{position:relative;z-index:1}
+.eyebrow{margin:0 0 10px;font:600 12px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--sky)}
+h2{margin:0;font-size:36px;line-height:1.1;letter-spacing:-.02em;font-weight:700}
+h2 em{font-style:normal;color:var(--sky)}
+.carts{display:flex;flex-direction:column;gap:8px;margin:28px 0 0;padding:0;list-style:none}
+.cart{appearance:none;display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px 10px 10px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(15,23,42,.72);color:var(--ink);font:600 15px "Inter",system-ui,sans-serif;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s}
+.cart:hover,.cart.is-hover{border-color:rgba(148,163,184,.5)}
+.cart:focus-visible,.btn:focus-visible,.ghost:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.cart i{flex:none;position:relative;width:22px;height:26px;border-radius:4px;background:var(--body);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.cart i::after{content:"";position:absolute;left:4px;right:4px;top:9px;bottom:4px;border-radius:2px;background:var(--label)}
+.cart small{margin-left:auto;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.cart[aria-pressed="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,rgba(15,23,42,.8));box-shadow:0 0 0 1px var(--c),0 10px 30px -18px var(--c)}
+.cart[aria-pressed="true"] small{color:var(--c)}
+.c0{--c:#ff7d4d;--body:#e9dcc3;--label:#ff7d4d}
+.c1{--t:#f87171;--c:#f0303a;--body:#0b0b0d;--label:#e50914}
+.c2{--c:#fbbf24;--body:#f0a51c;--label:#1a1407}
+.panel{margin-top:22px;min-height:236px;--acc:var(--cyan)}
+.panel h3{margin:0;font-size:26px;letter-spacing:-.015em;font-weight:700}
+.panel .sub{margin:6px 0 0;font:500 12px var(--mono);letter-spacing:.04em;color:var(--txt,var(--acc))}
+.panel p.body{margin:12px 0 0;font-size:15px;line-height:1.6;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:10px;font:600 14px "Inter",system-ui,sans-serif;text-decoration:none;border:1px solid transparent;cursor:pointer}
+.btn.pri{background:var(--acc);color:var(--acc-ink)}
+.btn.sec{border-color:rgba(148,163,184,.35);color:var(--ink);background:rgba(15,23,42,.6)}
+.ghost{appearance:none;background:none;border:0;color:var(--mute);font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;height:42px;padding:0 8px;cursor:pointer}
+.ghost:hover{color:var(--ink)}
+.hint{margin:10px 0 0;font:500 11.5px var(--mono);letter-spacing:.06em;color:var(--mute);line-height:1.7}
+.hint b{color:var(--cyan);font-weight:600}
+.pause{position:absolute;z-index:2;right:20px;bottom:20px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(15,23,42,.7);color:var(--soft);cursor:pointer;font:600 11px var(--mono)}
+
+/* ---------- phone ---------- */
+@media (max-width:820px){
+  .sp-wrap{display:block;min-height:0;padding:24px 0 28px}
+  .sp-col{display:contents}
+  .sp-head{padding:0 16px}
+  h2{font-size:28px}
+  .sp-stage{position:relative;inset:auto;height:min(108vw,50vh);margin-top:0}
+  .carts{flex-direction:row;gap:8px;margin:0;padding:0 16px}
+  .carts li{flex:1 1 0;min-width:0}
+  .cart{flex-direction:column;align-items:flex-start;gap:6px;padding:8px 10px;font-size:13px;min-height:60px;line-height:1.15}
+  .cart i{width:18px;height:20px}
+  .cart i::after{left:3px;right:3px;top:7px;bottom:3px}
+  .cart small{display:none}
+  .panel{padding:0 16px;margin-top:16px;min-height:250px}
+  .panel p.body{font-size:14.5px;line-height:1.55;margin-top:10px}
+  .row{margin-top:14px}
+  .panel h3{font-size:24px}
+  .pause{right:10px;bottom:8px;width:32px;height:32px}
+  .stub{height:22vh;min-height:140px}
+}
+.sp-order-stage{display:contents}
+
+/* ---------- the designed still: reduced motion, or no WebGL2 ---------- */
+.still{display:none}
+html.bare .sp-head,html.bare .carts,html.bare .panel,html.bare .pause,html.bare .stub{display:none}
+html.is-still .sp-wrap{display:none}
+html.is-still .still{display:block;position:relative;padding:40px max(calc((100vw - 1120px)/2),16px) 64px}
+.still-top{display:grid;grid-template-columns:400px 1fr;gap:24px;align-items:center}
+.still-top img{width:100%;max-width:560px;height:auto;display:block;margin:-30px auto -40px}
+.still-top p.lead{margin:14px 0 0;color:var(--soft);font-size:15px;line-height:1.6}
+.still-list{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:28px 0 0;padding:0;list-style:none}
+.still-list li{border:1px solid var(--line);border-radius:16px;padding:18px;background:rgba(15,23,42,.7);border-top:3px solid var(--c);--acc:var(--c)}
+.still-list img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:8px;display:block;margin-bottom:14px}
+.still-list h3{margin:0;font-size:20px}
+.still-list .sub{margin:4px 0 0;font:500 11.5px var(--mono);color:var(--t,var(--c))}
+.still-list p.body{margin:10px 0 0;font-size:14px;line-height:1.55;color:var(--soft)}
+@media (max-width:820px){
+  html.is-still .still{padding-top:28px}
+  .still-top{grid-template-columns:1fr;gap:0}
+  .still-top img{margin:-10px auto -30px}
+  .still-list{grid-template-columns:1fr}
+  .still-list li{display:grid;grid-template-columns:96px 1fr;column-gap:14px}
+  .still-list li img{grid-row:1/span 3;margin:0;aspect-ratio:1/1;object-position:left top}
+  .still-list li .row{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="stub"><div class="pagegrid"></div><span>the section before this one</span></div>
+
+<section id="projects" aria-labelledby="sp-h">
+  <div class="pagegrid"></div>
+
+  <div class="sp-wrap">
+    <div class="sp-col">
+      <div class="sp-head">
+        <p class="eyebrow">Selected projects</p>
+        <h2 id="sp-h">Building for the<br><em>AI&#8209;native web</em></h2>
+      </div>
+      <div class="sp-stage" id="stage">
+        <canvas id="deck" role="img" tabindex="-1" aria-label="A small navy game machine with a screen. Three cartridges stand in a dock in front of it, one per project. Loading a cartridge plays that project's demo clip on the screen."></canvas>
+        <button class="pause" id="pause" type="button" aria-pressed="false" aria-label="Pause the machine">II</button>
+      </div>
+      <ul class="carts" id="carts" aria-label="Cartridges">
+        <li><button class="cart c0" type="button" data-i="0" aria-pressed="false"><i></i>Wren<small>load</small></button></li>
+        <li><button class="cart c1" type="button" data-i="1" aria-pressed="false"><i></i>NetTrailers<small>load</small></button></li>
+        <li><button class="cart c2" type="button" data-i="2" aria-pressed="false"><i></i>Portfolio Rank<small>load</small></button></li>
+      </ul>
+      <div class="panel" id="panel" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- reduced motion / no WebGL2 -->
+  <div class="still" id="still">
+    <div class="still-top">
+      <div>
+        <p class="eyebrow">Selected projects</p>
+        <h2>Building for the<br><em>AI&#8209;native web</em></h2>
+        <p class="lead">Three projects, kept on three cartridges. Each one opens below.</p>
+      </div>
+      <img src="still.jpg" width="1000" height="800" alt="The Deck: a navy game machine with a lit screen and three cartridges in a dock, cream, black and amber.">
+    </div>
+    <ul class="still-list" id="still-list"></ul>
+  </div>
+</section>
+
+<div class="stub after"><div class="pagegrid"></div><span>the section after this one - the page keeps scrolling</span></div>
+
+<video id="v0" muted playsinline preload="none" src="/pf-components/public/projects/clips/wren.mp4" hidden></video>
+<video id="v1" muted playsinline preload="none" src="/pf-components/public/projects/clips/net-trailer.mp4" hidden></video>
+<video id="v2" muted playsinline preload="none" src="/pf-components/public/projects/clips/portfolio-rank.mp4" hidden></video>
+
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+precision highp int;
+uniform vec2 uRes;
+uniform float uTime;
+uniform vec3 uRo,uF,uR,uU;
+uniform vec2 uShift;
+uniform vec4 uCart[3];
+uniform sampler2D uTex;
+uniform vec3 uGlow,uSeam;uniform vec2 uFade;
+uniform float uPower,uPix,uKnob,uScan,uSel,uLod,uPress;
+out vec4 outC;
+
+const vec3 BG=vec3(.00478,.00857,.02315);
+const vec3 BGS=vec3(.0588,.0902,.1647);
+const vec3 HC=vec3(0.,1.02,-.12),HY=vec3(0.,.9902,-.1395),HZ=vec3(0.,.1395,.9902);
+const vec2 SCQ=vec2(-.17,.06);
+const vec3 SC=vec3(-.17,1.129,.224);
+const vec3 DC=vec3(0.,.29,.62),DN=vec3(0.,.980,.199),DT=vec3(0.,-.199,.980);
+const float SLX=-.17;
+const vec3 KEY=vec3(-.4061,.7671,.4964);
+const vec3 RIM=vec3(.7101,.3551,-.6087);
+const vec3 BMIN=vec3(-1.18,0.,-.78),BMAX=vec3(1.18,1.80,1.50);
+const int GLY[3]=int[3](__G0__,__G1__,__G2__);
+const int N8[5]=int[5](__N0__,__N1__,__N2__,__N3__,__N4__);
+
+float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float sdRB(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
+float cylY(vec3 p,float r,float h){vec2 d=vec2(length(p.xz)-r+.008,abs(p.y)-h+.008);return min(max(d.x,d.y),0.)+length(max(d,0.))-.008;}
+float cylZ(vec3 p,float r,float h){vec2 d=vec2(length(p.xy)-r+.008,abs(p.z)-h+.008);return min(max(d.x,d.y),0.)+length(max(d,0.))-.008;}
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+vec2 U(vec2 a,vec2 b){return a.x<b.x?a:b;}
+vec3 accent(int i){return i==0?vec3(1.,.42,.22):i==1?vec3(.9,.04,.07):vec3(.98,.72,.12);}
+
+vec2 map(vec3 p){
+  float slot=sdRB(p-vec3(SLX,.37,.62),vec3(.186,.17,.05),.01);
+  float d=sdRB(p-vec3(0.,.10,.20),vec3(1.12,.10,.78),.035);
+  d=min(d,sdRB(p-vec3(0.,.38,-.15),vec3(.50,.18,.28),.04));
+  vec2 r=vec2(max(d,-slot),1.);
+  // the deck: a sloped controller shelf with the cartridge slot
+  vec3 dp=p-DC;vec3 dq=vec3(dp.x,dot(dp,DN),dot(dp,DT));
+  float bd=sdRB(dq,vec3(.92,.085,.30),.04);
+  if(bd<.12){
+    r=U(r,vec2(max(bd,-slot),4.));
+    vec3 e=dq-vec3(-.66,.092,0.);
+    r=U(r,vec2(min(sdRB(e,vec3(.095,.022,.033),.012),sdRB(e,vec3(.033,.022,.095),.012)),5.));
+    r=U(r,vec2(cylY(dq-vec3(.50,.095-.012*uPress,.05),.05,.022),6.));
+    r=U(r,vec2(cylY(dq-vec3(.68,.095,-.06),.05,.022),6.6));
+  }else r=U(r,vec2(bd-.04,4.));
+  // the head
+  vec3 hp=p-HC;vec3 q=vec3(hp.x,dot(hp,HY),dot(hp,HZ));
+  float bh=sdRB(q-vec3(0.,.05,.02),vec3(.93,.70,.52),0.);
+  if(bh<.15){
+    float s=1.-.30*smoothstep(.10,-.40,q.z);
+    float hb=sdRB(vec3(q.xy/s,q.z),vec3(.90,.58,.40),.08)*s;
+    hb=smin(hb,sdRB(q-vec3(0.,.53,.43),vec3(.90,.06,.09),.05),.05);
+    hb=max(hb,-sdRB(q-vec3(SCQ,.40),vec3(.665,.425,.045),.025));
+    vec3 v=q-vec3(.70,-.30,.40);
+    v.y-=.045*clamp(round(v.y/.045),-3.,3.);
+    hb=max(hb,-sdRB(v,vec3(.13,.009,.03),.006));
+    r=U(r,vec2(hb*.9,2.));
+    r=U(r,vec2(sdRB(q-vec3(SCQ,.348),vec3(.67,.43,.02),.008),3.));
+    r=U(r,vec2(cylZ(q-vec3(.70,.33,.42),.085,.035),7.));
+    r=U(r,vec2(cylZ(q-vec3(.70,.08,.42),.058,.03),7.6));
+    vec3 hq=q-vec3(0.,.52,-.08);
+    vec2 w=vec2(max(abs(hq.x)-.26,0.),hq.y);
+    r=U(r,vec2(length(vec2(length(w)-.13,hq.z))-.03,8.));
+  }else r=U(r,vec2(bh,2.));
+  // the dock
+  float dk=sdRB(p-vec3(0.,.05,1.32),vec3(.98,.05,.14),.03);
+  if(dk<.1){
+    vec3 s3=p-vec3(0.,.09,1.32);s3.x-=.62*clamp(round(s3.x/.62),-1.,1.);
+    dk=max(dk,-sdRB(s3,vec3(.186,.06,.05),.008));
+  }
+  r=U(r,vec2(dk,9.));
+  // three cartridges
+  for(int i=0;i<3;i++){
+    vec3 cp=p-uCart[i].xyz;
+    float cb=length(cp)-.30;
+    if(cb<.1){
+      float c=sdRB(cp,vec3(.17,.20,.036),.022);
+      vec3 g=cp-vec3(0.,.145,.036);g.y-=.03*clamp(round(g.y/.03),-1.,1.);
+      c=max(c,-sdRB(g,vec3(.11,.007,.008),.003));
+      r=U(r,vec2(c,10.+float(i)));
+    }else r=U(r,vec2(cb,10.+float(i)));
+  }
+  return r;
+}
+
+vec3 calcN(vec3 p){
+  const vec2 e=vec2(.0012,-.0012);
+  return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);
+}
+vec2 boxHit(vec3 ro,vec3 rd);
+float shadow(vec3 ro,vec3 rd){
+  vec2 tb=boxHit(ro,rd);if(tb.x>tb.y||tb.y<0.)return 1.;
+  float res=1.,t=max(.03,tb.x);
+  for(int i=0;i<22;i++){
+    float h=map(ro+rd*t).x;
+    res=min(res,9.*h/t);
+    t+=clamp(h,.025,.25);
+    if(res<.01||t>tb.y)break;
+  }
+  res=clamp(res,0.,1.);
+  return res*res*(3.-2.*res);
+}
+float calcAO(vec3 p,vec3 n){
+  float o=0.,s=1.;
+  for(int i=1;i<=4;i++){float h=.035*float(i);o+=(h-map(p+n*h).x)*s;s*=.6;}
+  return clamp(1.-2.4*o,0.,1.);
+}
+vec2 boxHit(vec3 ro,vec3 rd){
+  vec3 inv=1./rd;vec3 t0=(BMIN-ro)*inv,t1=(BMAX-ro)*inv;
+  vec3 a=min(t0,t1),b=max(t0,t1);
+  return vec2(max(max(a.x,a.y),a.z),min(min(b.x,b.y),b.z));
+}
+float march(vec3 ro,vec3 rd,int steps,out float id){
+  id=0.;
+  vec2 tb=boxHit(ro,rd);
+  if(tb.x>tb.y||tb.y<0.)return -1.;
+  float t=max(tb.x,0.);
+  for(int i=0;i<steps;i++){
+    vec2 m=map(ro+rd*t);
+    if(m.x<.0007*t+.0004){id=m.y;return t;}
+    t+=m.x;
+    if(t>tb.y)break;
+  }
+  return -1.;
+}
+
+vec3 screenImg(vec2 qxy){
+  vec2 uv=(qxy-SCQ)/vec2(1.28,.80)+.5;
+  vec2 c=abs(qxy-SCQ)-vec2(.64,.40)+.03;
+  float mask=smoothstep(.004,-.004,length(max(c,0.))-.03);
+  vec3 base=vec3(.003,.005,.010);
+  float sy=smoothstep(0.,.7,uPower),sx=smoothstep(0.,.3,uPower);
+  vec2 u2=(uv-.5)/vec2(max(sx,.01),max(sy,.012))+.5;
+  if(uPower<.002||u2.x<0.||u2.x>1.||u2.y<0.||u2.y>1.)return base*mask;
+  vec3 t=textureLod(uTex,u2,uLod).rgb;
+  t=pow(t,vec3(2.2));
+  if(uPix>.5){
+    float sl=.5+.5*cos(u2.y*628.32);
+    t*=mix(1.,.70+.30*sl,uScan);
+    vec2 vg=uv-.5;t*=2.3-.8*dot(vg,vg);
+  }
+  t*=1.+3.*(1.-sy);
+  return (t+base)*mask;
+}
+
+struct M{vec3 a;float ro;vec3 e;float f0;};
+M mat(vec3 p,vec3 n,float id){
+  M m=M(vec3(.020,.031,.066),.45,vec3(0.),.04);
+  if(id<1.5){
+    if(p.y<.2&&abs(p.y-.115)<.011&&abs(n.y)<.5){m.e=uSeam*1.7;m.a=vec3(0.);}
+  }else if(id<3.5){
+    vec3 hp=p-HC;vec3 q=vec3(hp.x,dot(hp,HY),dot(hp,HZ));
+    if(id>2.5){m.a=vec3(0.);m.ro=.04;m.f0=.05;m.e=screenImg(q.xy);return m;}
+    float nz=dot(n,HZ);
+    m.a=vec3(.060,.092,.175);m.ro=.36;
+    bool inRec=abs(q.x-SCQ.x)<.668&&abs(q.y-SCQ.y)<.428;
+    if(q.z>.34&&inRec){m.a=vec3(.006,.008,.016);m.ro=.6;}
+    else if(q.z>.385&&nz>.8&&q.y<.468){
+      m.a=vec3(.012,.018,.036);m.ro=.2;m.f0=.05;
+      float l=length(q.xy-vec2(-.76,-.475));
+      vec3 lc=uSel<-.5?vec3(.1,.8,1.):accent(int(uSel+.5));
+      m.e+=lc*2.2*smoothstep(.018,.011,l)+lc*.12*exp(-l*38.);
+      vec2 bq=floor((q.xy-vec2(-.226,-.515))/.016);
+      if(bq.x>=0.&&bq.x<7.&&bq.y>=0.&&bq.y<5.){
+        if(((N8[4-int(bq.y)]>>int(bq.x))&1)==1){m.a=vec3(.25,.38,.55);m.e+=vec3(.03,.10,.16);}
+      }
+    }
+  }else if(id<4.5){
+    m.a=vec3(.034,.054,.108);m.ro=.40;
+  }else if(id<5.5){
+    m.a=vec3(.012,.015,.026);m.ro=.75;
+  }else if(id<6.3){
+    vec3 lc=uSel<-.5?vec3(.1,.8,1.):accent(int(uSel+.5));
+    m.a=lc*.5;m.ro=.3;m.e=lc*(.35+.9*uPress);
+  }else if(id<6.9){
+    m.a=vec3(.22,.30,.44);m.ro=.3;
+  }else if(id<7.9){
+    vec3 hp=p-HC;vec3 q=vec3(hp.x,dot(hp,HY),dot(hp,HZ));
+    m.a=vec3(.42,.48,.58);m.ro=.28;m.f0=.5;
+    bool big=id<7.3;
+    vec2 k=q.xy-(big?vec2(.70,.33):vec2(.70,.08));
+    float an=big?uKnob:uTime*.0+1.1;
+    vec2 dir=vec2(sin(an),cos(an));
+    float along=dot(k,dir),side=abs(dot(k,vec2(dir.y,-dir.x)));
+    if(dot(n,HZ)>.8){
+      m.a=vec3(.05,.065,.10);m.ro=.35;m.f0=.08;
+      if(along>.012&&side<.008){m.a=vec3(0.);m.e=(big?uSeam:vec3(.6,.7,.8))*1.4;}
+    }else{
+      float a=atan(k.y,k.x);m.a*=.75+.25*step(.5,fract(a*6.));
+    }
+  }else if(id<8.5){
+    m.a=vec3(.014,.018,.03);m.ro=.7;
+  }else if(id<9.5){
+    m.a=vec3(.03,.045,.09);m.ro=.5;
+    float xi=clamp(round(p.x/.62),-1.,1.);
+    float px=p.x-.62*xi;int ci=int(xi)+1;
+    if(n.z>.6&&abs(px)<.12&&abs(p.y-.048)<.009){
+      float parked=step(uCart[ci].y,.30);
+      m.a=vec3(0.);m.e=accent(ci)*(.12+1.6*parked);
+    }
+  }else{
+    int i=int(id-9.5);vec3 cp=p-uCart[i].xyz;
+    vec3 body=i==0?vec3(.74,.66,.52):i==1?vec3(.016,.016,.02):vec3(.80,.50,.05);
+    vec3 lab=i==0?vec3(1.,.40,.20):i==1?vec3(.80,.03,.05):vec3(.035,.03,.02);
+    vec3 ink=i==0?vec3(1.,.94,.82):i==1?vec3(1.,.96,.96):vec3(1.,.74,.14);
+    m.a=body;m.ro=.42;m.f0=.05;
+    if(n.z>.6&&abs(cp.x)<.125&&cp.y>-.155&&cp.y<.09){
+      m.a=lab;m.e=lab*.30;m.ro=.3;
+      vec2 cell=floor((cp.xy-vec2(-.08,-.1125))/.032);
+      if(cell.x>=0.&&cell.x<5.&&cell.y>=0.&&cell.y<5.){
+        int idx=int(cell.x)+5*(4-int(cell.y));
+        if(((GLY[i]>>idx)&1)==1){m.a=ink;m.e=ink*.75;}
+      }
+    }
+    m.e+=accent(i)*.25*uCart[i].w;
+  }
+  return m;
+}
+
+vec3 env(vec3 r){
+  vec3 c=BG*1.5;
+  c+=vec3(.015,.09,.15)*exp(-abs(r.y)*5.);
+  float sb=smoothstep(.86,.95,dot(r,normalize(vec3(-.35,.8,.45))));
+  c+=vec3(.75,.9,1.1)*sb*1.1;
+  float sb2=smoothstep(.93,.97,dot(r,normalize(vec3(.8,.3,-.4))));
+  c+=vec3(.05,.45,.7)*sb2;
+  return c;
+}
+
+vec3 shade(vec3 p,vec3 n,vec3 rd,float id,bool full){
+  M m=mat(p,n,id);
+  float ndl=max(dot(n,KEY),0.);
+  float sh=1.,ao=1.;
+  if(full){ao=calcAO(p,n);if(ndl>0.)sh=shadow(p+n*.006,KEY);}
+  vec3 c=m.a*(vec3(2.5,2.6,2.8)*ndl*sh+(vec3(.10,.16,.30)*(.6+.4*n.y))*ao);
+  c+=(m.a+.012)*vec3(.1,.6,1.)*max(dot(n,RIM),0.)*2.2*ao;
+  vec3 tsv=SC-p;float ds2=dot(tsv,tsv);vec3 ls=tsv*inversesqrt(ds2);
+  float front=max(dot(-ls,HZ),0.);
+  c+=m.a*uGlow*uPower*max(dot(n,ls),0.)*front*2.6/(.25+ds2)*(.4+.6*ao);
+  vec3 h=normalize(KEY-rd);
+  float gl=1.-m.ro;
+  c+=vec3(1.6,1.7,1.9)*pow(max(dot(n,h),0.),mix(12.,260.,gl*gl))*(.05+.9*gl*gl)*sh*ndl;
+  vec3 r=reflect(rd,n);
+  float fr=m.f0+(1.-m.f0)*pow(1.-max(dot(n,-rd),0.),5.);
+  c+=env(r)*fr*gl*(.3+.7*ao);
+  c+=m.e;
+  return c;
+}
+
+float sdBox2(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
+
+vec3 shoulder(vec3 c){
+  vec3 x=max(c,0.);
+  return mix(x,.8+.2*tanh((x-.8)/.2),step(.8,x));
+}
+vec3 toS(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
+
+void main(){
+  vec2 st=gl_FragCoord.xy/uRes;
+  vec2 ndc=st*2.-1.;
+  vec3 rd=normalize(uF+(ndc.x-uShift.x)*uR+(ndc.y-uShift.y)*uU);
+  float tF=rd.y<-.0005?-uRo.y/rd.y:1e9;
+  vec3 pf=uRo+rd*min(tF,60.);
+  vec2 g=pf.xz/.5;
+  vec2 fw=fwidth(g);
+  float id;
+  float t=march(uRo,rd,84,id);
+  vec3 col=BG;
+  if(t>0.&&t<tF){
+    vec3 p=uRo+rd*t;vec3 n=calcN(p);
+    col=shade(p,n,rd,id,true);
+  }else if(tF<1e8){
+    vec3 p=pf;
+    float rr=length(p.xz-vec2(0.,.35));
+    float fade=1.-smoothstep(uFade.x,uFade.y,rr);
+    if(fade>0.){
+      float spot=exp(-rr*rr/5.5);
+      float nr=sdBox2(p.xz-vec2(0.,.36),vec2(1.3,1.25));
+      float sh=1.,ao=1.;
+      if(nr<1.6){
+        sh=shadow(p+vec3(0.,.004,0.),KEY);
+        float a1=map(p+vec3(0.,.10,0.)).x,a2=map(p+vec3(0.,.25,0.)).x;
+        ao=clamp(.35+.65*min(a1/.10,1.)*(.5+.5*min(a2/.25,1.)),0.,1.);
+      }
+      vec3 c=BG*(1.+1.0*spot*sh)*ao;
+      // grid lines and softly lit cells
+      vec2 a=abs(fract(g-.5)-.5)/max(fw,vec2(1e-4));
+      float line=(1.-min(min(a.x,a.y),1.))*clamp(1.2-max(fw.x,fw.y)*5.,0.,1.);
+      c+=vec3(.012,.07,.13)*line*(.35+.65*spot)*ao;
+      vec2 cell=floor(g);float hsh=hash(cell);
+      vec2 cc=abs(fract(g)-.5);
+      float sq=smoothstep(.5,.40,max(cc.x,cc.y));
+      float lit=smoothstep(.80,1.,hsh)*(.5+.5*sin(uTime*.7+hsh*50.));
+      c+=vec3(.010,.055,.11)*lit*sq*ao;
+      // light spilled by the machine
+      float seam=sdBox2(p.xz-vec2(0.,.20),vec2(1.12,.78));
+      c+=uSeam*vec3(.16)*exp(-max(seam,0.)*6.5)*step(0.,seam);
+      for(int i=0;i<3;i++){
+        float parked=step(uCart[i].y,.30);
+        vec2 dd=p.xz-vec2(float(i-1)*.62,1.50);
+        c+=accent(i)*.10*parked*exp(-dot(dd,dd)*9.)*step(1.46,p.z);
+      }
+      vec3 tS=SC-p;float ds2=dot(tS,tS);vec3 ls=tS*inversesqrt(ds2);
+      c+=uGlow*uPower*vec3(.05,.06,.08)*max(dot(-ls,HZ),0.)*ls.y*5./(.3+ds2)*ao;
+      // the floor is a little glossy
+      vec3 r=reflect(rd,vec3(0.,1.,0.));
+      float rid;float tr=march(p+vec3(0.,.002,0.),r,30,rid);
+      if(tr>0.){
+        vec3 rp=p+r*tr;vec3 rn=calcN(rp);
+        float fr=.05+.95*pow(1.-max(-rd.y,0.),5.);
+        c=mix(c,shade(rp,rn,r,rid,false),clamp(fr*1.6,0.,.55)*exp(-tr*.9));
+      }
+      col=mix(BG,c,fade);
+    }
+  }
+  col=toS(shoulder(col));
+  float m=smoothstep(0.,.10,st.y)*smoothstep(0.,.07,1.-st.y)*smoothstep(0.,.05,st.x)*smoothstep(0.,.05,1.-st.x);
+  col=mix(BGS,col,m);
+  col+=(hash(gl_FragCoord.xy+fract(uTime))-.5)/255.;
+  outC=vec4(col,1.);
+}
+</script>
+
+<script id="fx" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform sampler2D uScene;uniform vec2 uPx;
+out vec4 outC;
+float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
+void main(){
+  vec2 uv=gl_FragCoord.xy*uPx;
+  vec3 nw=texture(uScene,uv+vec2(-1.,-1.)*uPx).rgb,ne=texture(uScene,uv+vec2(1.,-1.)*uPx).rgb;
+  vec3 sw=texture(uScene,uv+vec2(-1.,1.)*uPx).rgb,se=texture(uScene,uv+vec2(1.,1.)*uPx).rgb;
+  vec3 mm=texture(uScene,uv).rgb;
+  float lnw=luma(nw),lne=luma(ne),lsw=luma(sw),lse=luma(se),lm=luma(mm);
+  float lmin=min(lm,min(min(lnw,lne),min(lsw,lse))),lmax=max(lm,max(max(lnw,lne),max(lsw,lse)));
+  vec2 dir=vec2(-((lnw+lne)-(lsw+lse)),(lnw+lsw)-(lne+lse));
+  float red=max((lnw+lne+lsw+lse)*.03125,.0078125);
+  float rc=1./(min(abs(dir.x),abs(dir.y))+red);
+  dir=clamp(dir*rc,-8.,8.)*uPx;
+  vec3 a=.5*(texture(uScene,uv+dir*(1./3.-.5)).rgb+texture(uScene,uv+dir*(2./3.-.5)).rgb);
+  vec3 b=a*.5+.25*(texture(uScene,uv+dir*-.5).rgb+texture(uScene,uv+dir*.5).rgb);
+  float lb=luma(b);
+  outC=vec4((lb<lmin||lb>lmax)?a:b,1.);
+}
+</script>
+
+<script>
+(() => {
+'use strict';
+const P = [
+  { name:'Wren', slug:'wren', sub:'An AI assistant that researches and remembers', live:'https://wren.n8builds.dev',
+    body:'An AI assistant you can type or talk to, that researches the web for you and remembers what you save. Try it as a guest, no sign-up: it answers as it writes.',
+    acc:'#ff7d4d', txt:'#ff9670', ink:'#0f172a', rgb:[1,.49,.30], poster:'/pf-components/public/projects/clips/wren-poster.webp' },
+  { name:'NetTrailers', slug:'net-trailers', sub:'Describe a mood, get picks', live:'https://net-trailers.n8builds.dev',
+    body:'A streaming-style app with an AI brain: describe your mood in plain language and Gemini turns it into picks, while a recommender learns your taste and explains each one.',
+    acc:'#e50914', txt:'#f87171', ink:'#ffffff', rgb:[.95,.12,.14], poster:'/pf-components/public/projects/clips/net-trailer-poster.webp' },
+  { name:'Portfolio Rank', slug:'portfolio-rank', sub:'The developer portfolio leaderboard', live:'https://portfoliorank.n8builds.dev',
+    body:"2,000+ developer portfolios from Emma Bostian's open list, ranked by head-to-head votes instead of A to Z. Vote on a matchup, or add your own portfolio and see how it compares.",
+    acc:'#fbbf24', txt:'#fbbf24', ink:'#0f172a', rgb:[.98,.75,.14], poster:'/pf-components/public/projects/clips/portfolio-rank-poster.webp' },
+];
+const story = s => 'https://portfolio.n8builds.dev/projects/' + s;
+const $ = s => document.querySelector(s);
+const qs = new URLSearchParams(location.search);
+const bare = qs.has('bare'); if (bare) document.documentElement.classList.add('bare');
+
+/* ---------- the designed still ---------- */
+$('#still-list').innerHTML = P.map((p,i) => `<li class="c${i}"><img src="${p.poster}" alt="" loading="lazy"><h3>${p.name}</h3><p class="sub">${p.sub}</p><p class="body">${p.body}</p>
+  <div class="row"><a class="btn pri" style="color:${p.ink}" href="${p.live}">Live demo</a><a class="btn sec" href="${story(p.slug)}">Full story</a></div></li>`).join('');
+const canvas = $('#deck');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let gl = null;
+if (!qs.has('still') && !reduce) gl = canvas.getContext('webgl2', { antialias:false, alpha:false, powerPreference:'high-performance' });
+if (!gl) { document.documentElement.classList.add('is-still'); return; }
+
+/* ---------- the game: PIP, a courier who runs the grid ---------- */
+const GW = 160, GH = 100;
+const FONT = {A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',I:'111010010010111',J:'001001001101010',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',Q:'010101101111011',R:'110101110101101',S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',W:'101101111111101',X:'101101010101101',Y:'101101010010010',Z:'111001010100111',
+ 0:'111101101101111',1:'010110010010111',2:'110001010100111',3:'110001010001110',4:'101101111001001',5:'111100110001110',6:'011100111101111',7:'111001010010010',8:'111101111101111',9:'111101111001110','.':'000000000000010','!':'010010010000010','-':'000000111000000',':':'000010000010000',' ':'000000000000000'};
+const SPR = {
+  runA:['.....c......','.....k......','..kkkkkkkk..','..kwwwwwwk..','..kwwcccck..','..kwwcccck..','..kwwwwwwk..','ookkkkkkkk..','.ookbwwbk...','...kbwwbk...','...kkkkkk...','..kk...kk...','.kk.....kk..'],
+  runB:['.....c......','.....k......','..kkkkkkkk..','..kwwwwwwk..','..kwwcccck..','..kwwcccck..','..kwwwwwwk..','.okkkkkkkk..','oo.kbwwbk...','...kbwwbk...','...kkkkkk...','....kkkk....','....kk.kk...'],
+  jump:['.....c......','.....k......','..kkkkkkkk..','..kwwwwwwk..','..kwwcccck..','..kwwcccck..','..kwwwwwwk..','..kkkkkkkk..','.o.kbwwbk...','oo.kbwwbk...','o..kkkkkk...','..kkk..kkk..','............'],
+  bug:['.r....r.','..r..r..','.rrrrrr.','rrkrrkrr','rrrrrrrr','.rrrrrr.','r.r..r.r'],
+  cart:['.kkkkkk.','kaaaaaak','kallllak','kallllak','kallllak','kaaaaaak','kaa..aak','.kk..kk.'],
+};
+const PAL = { k:'#0a1024', w:'#e8f1ff', c:'#22d3ee', b:'#7ea6dc', o:'#ff7d4d', r:'#fb5c7c' };
+const CARTPAL = [{a:'#eadcc0',l:'#ff7d4d'},{a:'#23232b',l:'#e50914'},{a:'#f0a51c',l:'#2a1f06'}];
+
+function makeGame(onCollect) {
+  const cv = document.createElement('canvas'); cv.width = GW; cv.height = GH;
+  const g = cv.getContext('2d');
+  let seed = 7;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const h2 = (a, b) => { let x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const S = { scroll:0, y:0, vy:0, ground:true, score:0, ents:[], nextX:150, t:0, hurt:0, lastUser:-99, banner:null, bannerT:0, flash:0, pops:[] };
+  const HX = 34, GY = 84, V = 54, G = 430, JV = -152;
+  function spr(rows, x, y, pal) {
+    for (let r = 0; r < rows.length; r++) { const row = rows[r];
+      for (let c = 0; c < row.length; c++) { const ch = row[c]; if (ch === '.') continue; g.fillStyle = pal[ch]; g.fillRect(x + c, y + r, 1, 1); } }
+  }
+  function text(s, x, y, col) {
+    g.fillStyle = col; s = String(s).toUpperCase();
+    for (let i = 0; i < s.length; i++) { const f = FONT[s[i]] || FONT[' '];
+      for (let k = 0; k < 15; k++) if (f[k] === '1') g.fillRect(x + i * 4 + k % 3, y + (k / 3 | 0), 1, 1); }
+  }
+  const tw = s => s.length * 4 - 1;
+  function jump(user) {
+    if (user) S.lastUser = S.t;
+    if (S.ground && !S.banner) { S.vy = JV; S.ground = false; }
+  }
+  function spawnCart(i) {
+    const x = S.scroll + GW + 14;
+    S.ents = S.ents.filter(e => e.type === 'cart' ? false : (e.x < x - 64 || e.x > x + 40));
+    S.ents.push({ type:'cart', i, x, y: GY - 36 });
+    S.nextX = Math.max(S.nextX, x + 70);
+  }
+  function step(dt) {
+    S.t += dt;
+    if (S.banner) { S.bannerT += dt; return; }
+    S.scroll += V * dt; S.hurt = Math.max(0, S.hurt - dt); S.flash = Math.max(0, S.flash - dt);
+    if (!S.ground) { S.vy += G * dt; S.y += S.vy * dt; if (S.y >= 0) { S.y = 0; S.vy = 0; S.ground = true; } }
+    if (S.scroll + GW + 12 > S.nextX) {
+      const x = S.nextX;
+      if (rnd() < .5) S.ents.push({ type:'bug', x, y: GY - 7 });
+      else { const hi = rnd() < .6; for (let k = 0; k < 3; k++) S.ents.push({ type:'spark', x: x + k * 9, y: hi ? GY - 22 - (k === 1 ? 8 : 0) : GY - 6 }); }
+      S.nextX += 62 + rnd() * 64;
+    }
+    const hx = S.scroll + HX, auto = S.t - S.lastUser > 5;
+    for (const e of S.ents) {
+      const dx = e.x - hx;
+      if (auto && S.ground) {
+        if (e.type === 'bug' && dx - 11 < 8 && dx - 11 > 0) jump(false);
+        if (e.type === 'cart' && dx + 4 - 6 < 20 && dx > 6) jump(false);
+        if (e.type === 'spark' && e.y < GY - 12 && dx < 18 && dx > 10) jump(false);
+      }
+      const w = e.type === 'spark' ? 2 : 8, hgt = e.type === 'spark' ? 2 : 8;
+      const hy = GY - 13 + S.y;
+      const hit = e.x < hx + 10 && e.x + w > hx + 2 && e.y < hy + 13 && e.y + hgt > hy + 1;
+      if (!hit || e.dead) continue;
+      if (e.type === 'spark') { e.dead = true; S.score += 1; S.pops.push({ x:e.x, y:e.y, t:0 }); }
+      else if (e.type === 'bug') { if (S.hurt <= 0) { S.hurt = 1; S.score = Math.max(0, S.score - 5); } }
+      else if (e.type === 'cart') { e.dead = true; S.score += 10; S.flash = .25; onCollect(e.i); }
+    }
+    for (const p of S.pops) p.t += dt;
+    S.pops = S.pops.filter(p => p.t < .35);
+    S.ents = S.ents.filter(e => !e.dead && e.x > S.scroll - 20);
+  }
+  function update(dt) { while (dt > 0) { const d = Math.min(dt, 1 / 60); step(d); dt -= d; } }
+  function draw() {
+    const sc = S.scroll;
+    g.fillStyle = '#0a1330'; g.fillRect(0, 0, GW, GH);
+    g.fillStyle = '#0d1a3e'; g.fillRect(0, 40, GW, 44);
+    // far layer: the site's grid, with softly lit cells
+    const fo = (sc * .12) % 12, fc = Math.floor(sc * .12 / 12);
+    for (let cx = -1; cx < 15; cx++) for (let cy = 0; cy < 7; cy++) {
+      const k = h2(cx + fc, cy);
+      if (k > .82) { g.fillStyle = k > .93 ? '#1a5796' : '#143266'; g.fillRect(cx * 12 - fo + 1, cy * 12 + 1, 11, 11); }
+    }
+    g.fillStyle = '#16275a';
+    for (let x = -fo; x < GW; x += 12) g.fillRect(Math.round(x), 0, 1, 84);
+    for (let y = 0; y < 84; y += 12) g.fillRect(0, y, GW, 1);
+    // skyline
+    const so = sc * .35, k0 = Math.floor(so / 16);
+    for (let k = k0 - 1; k < k0 + 12; k++) {
+      const hh = 10 + Math.floor(h2(k, 9) * 34), x = Math.round(k * 16 - so), wd = 11 + Math.floor(h2(k, 3) * 5);
+      g.fillStyle = '#081027'; g.fillRect(x, GY - hh, wd, hh);
+      g.fillStyle = '#0f1f47'; g.fillRect(x, GY - hh, wd, 1);
+      for (let wy = 3; wy < hh - 3; wy += 4) for (let wx = 2; wx < wd - 2; wx += 3) {
+        const q = h2(k * 7 + wx, wy);
+        if (q > .72) { g.fillStyle = q > .93 ? '#22d3ee' : '#1d4ed8'; g.fillRect(x + wx, GY - hh + wy, 1, 2); }
+      }
+    }
+    // ground
+    g.fillStyle = '#0a1126'; g.fillRect(0, GY, GW, GH - GY);
+    g.fillStyle = '#22d3ee'; g.fillRect(0, GY, GW, 1);
+    g.fillStyle = '#12306a'; g.fillRect(0, GY + 1, GW, 1);
+    g.fillStyle = '#1e3a8a';
+    const go = sc % 16;
+    for (let x = -go; x < GW; x += 16) { g.fillRect(Math.round(x), GY + 2, 1, 6); g.fillRect(Math.round(x) + 8, GY + 8, 1, 8); }
+    g.fillRect(0, GY + 8, GW, 1);
+    // things on the road
+    for (const e of S.ents) {
+      const x = Math.round(e.x - sc);
+      if (e.type === 'bug') spr(SPR.bug, x, e.y + (Math.floor(S.t * 6) % 2), PAL);
+      else if (e.type === 'spark') { g.fillStyle = Math.floor(S.t * 8 + e.x) % 2 ? '#a5f3fc' : '#22d3ee'; g.fillRect(x, e.y, 2, 2); }
+      else { const by = Math.round(e.y + Math.sin(S.t * 5) * 2);
+        g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x - 2, by - 2, 12, 12);
+        spr(SPR.cart, x, by, { k:'#0a1024', a:CARTPAL[e.i].a, l:CARTPAL[e.i].l }); }
+    }
+    for (const p of S.pops) { g.fillStyle = '#a5f3fc'; const d = Math.round(p.t * 18); const x = Math.round(p.x - sc);
+      g.fillRect(x - d, p.y, 1, 1); g.fillRect(x + 2 + d, p.y, 1, 1); g.fillRect(x, p.y - d, 1, 1); g.fillRect(x, p.y + 2 + d, 1, 1); }
+    // PIP
+    if (!(S.hurt > 0 && Math.floor(S.t * 14) % 2)) {
+      const fr = !S.ground ? SPR.jump : (Math.floor(sc / 7) % 2 ? SPR.runA : SPR.runB);
+      spr(fr, HX, Math.round(GY - 13 + S.y), PAL);
+    }
+    // hud
+    text('PIP', 4, 4, '#22d3ee'); text(String(S.score).padStart(3, '0'), 20, 4, '#e8f1ff');
+    if (!S.banner && S.t - S.lastUser > 5 && Math.floor(S.t * 1.6) % 2) { const s = 'TAP TO JUMP'; text(s, GW - tw(s) - 4, 4, '#7ea6dc'); }
+    if (S.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + (S.flash * 2) + ')'; g.fillRect(0, 0, GW, GH); }
+    if (S.banner) {
+      const c = CARTPAL[S.banner.i];
+      g.fillStyle = 'rgba(4,8,20,.82)'; g.fillRect(0, 34, GW, 32);
+      g.fillStyle = c.l === '#2a1f06' ? c.a : c.l; g.fillRect(0, 34, GW, 1); g.fillRect(0, 65, GW, 1);
+      const s1 = 'LOADING', s2 = S.banner.name.toUpperCase();
+      text(s1, (GW - tw(s1)) >> 1, 41, '#7ea6dc');
+      text(s2, (GW - tw(s2)) >> 1, 51, '#ffffff');
+      const n = 1 + Math.floor(S.bannerT * 6) % 3; for (let k = 0; k < n; k++) g.fillRect(((GW + tw(s1)) >> 1) + 3 + k * 3, 45, 1, 1);
+    }
+  }
+  return { cv, update, draw, jump, spawnCart, S,
+    setBanner(i, name) { S.banner = { i, name }; S.bannerT = 0; },
+    clearBanner() { S.banner = null; } };
+}
+
+/* ---------- GL setup ---------- */
+const bits = rows => rows.join('').split('').reduce((a, ch, i) => a | ((ch === '#' ? 1 : 0) << i), 0);
+const G0 = bits(['..##.', '.####', '####.', '.##..', '.#.#.']);
+const G1 = bits(['#....', '###..', '#####', '###..', '#....']);
+const G2 = bits(['..#..', '..#..', '#.#..', '#.#.#', '#.#.#']);
+const N8 = ['##..###', '#.#.#.#', '#.#.###', '#.#.#.#', '#.#.###'].map(r => bits([r]));
+let fsSrc = $('#fs').textContent.replace('__G0__', G0).replace('__G1__', G1).replace('__G2__', G2);
+N8.forEach((v, i) => { fsSrc = fsSrc.replace('__N' + i + '__', v); });
+const VS = '#version 300 es\nvoid main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}';
+function prog(fs) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) {
+    const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error('shader:', gl.getShaderInfoLog(sh)); throw new Error('shader'); }
+    gl.attachShader(p, sh);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.error('link:', gl.getProgramInfoLog(p)); throw new Error('link'); }
+  return p;
+}
+let pScene, pFx;
+try { pScene = prog(fsSrc); pFx = prog($('#fx').textContent); }
+catch (e) { document.documentElement.classList.add('is-still'); return; }
+const u = n => gl.getUniformLocation(pScene, n);
+const U = { res:u('uRes'), time:u('uTime'), ro:u('uRo'), f:u('uF'), r:u('uR'), u:u('uU'), shift:u('uShift'), cart:u('uCart'), tex:u('uTex'),
+  glow:u('uGlow'), seam:u('uSeam'), power:u('uPower'), pix:u('uPix'), knob:u('uKnob'), scan:u('uScan'), sel:u('uSel'), lod:u('uLod'), press:u('uPress'), fade:u('uFade') };
+const UF = { scene:gl.getUniformLocation(pFx, 'uScene'), px:gl.getUniformLocation(pFx, 'uPx') };
+gl.bindVertexArray(gl.createVertexArray());
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+function tex(min, mag) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, min); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, mag);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+  return t;
+}
+const tGame = tex(gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR), tVid = tex(gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR), tScene = tex(gl.LINEAR, gl.LINEAR);
+const fbo = gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tScene, 0);
+gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+/* ---------- state ---------- */
+const stage = $('#stage'), panel = $('#panel'), chips = [...document.querySelectorAll('.cart')], vids = [0, 1, 2].map(i => $('#v' + i));
+const SCW = [-.17, 1.129, .224];
+const PARK = i => [(i - 1) * .62, .24, 1.32], SEAT = [-.17, .42, .62];
+const st = { key:'game', loaded:-1, auto:false, carts:[0, 0, 0], hover:-1, k:0, kv:0, src:'game', power:1, knob:0, seam:[.08, .75, 1], glow:[.1, .2, .4],
+  yaw:0, yawT:0, par:0, parT:0, press:0, time:0, userChose:false, nextCart:0, cartTimer:4.2, vidReady:false, paused:false, visible:false };
+let W = 0, H = 0, scale = 1, cam = null;
+const pinned = parseFloat(qs.get('scale'));
+const upCv = document.createElement('canvas'); upCv.width = 640; upCv.height = 400;
+const upCx = upCv.getContext('2d'); upCx.imageSmoothingEnabled = false;
+const glowCv = document.createElement('canvas'); glowCv.width = 8; glowCv.height = 5;
+const glowCx = glowCv.getContext('2d', { willReadFrequently:true });
+
+const game = makeGame(i => { if (st.loaded < 0) load(i, game.S.t - game.S.lastUser > 5); });
+let lastUserAct = 0;
+
+function renderPanel() {
+  const i = st.loaded;
+  chips.forEach((c, k) => { c.setAttribute('aria-pressed', String(k === i)); c.querySelector('small').textContent = k === i ? 'playing' : 'load'; });
+  if (i < 0) {
+    panel.style.setProperty('--acc', '#22d3ee');
+    panel.innerHTML = `<h3>Three projects, on cartridge</h3>
+      <p class="body">Load one and its demo plays on the screen. Between cartridges the machine runs a small game of its own.</p>
+      <p class="hint"><b>Pick a cartridge</b> to load a project.<br><b>Tap the screen</b> to jump. Catch a cartridge in the game and the machine loads it.<br><b>Drag</b> to turn the machine.</p>`;
+    return;
+  }
+  const p = P[i];
+  panel.style.setProperty('--acc', p.acc); panel.style.setProperty('--txt', p.txt);
+  panel.innerHTML = `<h3>${p.name}</h3><p class="sub">${p.sub}</p><p class="body">${p.body}</p>
+    <div class="row"><a class="btn pri" style="color:${p.ink}" href="${p.live}">Live demo</a><a class="btn sec" href="${story(p.slug)}">Full story</a>
+    <button class="ghost" type="button" id="eject">Eject</button></div>`;
+  $('#eject').addEventListener('click', () => { lastUserAct = Date.now(); st.userChose = true; eject(10); });
+}
+function load(i, auto) {
+  if (st.loaded === i) return;
+  if (st.loaded >= 0) { vids[st.loaded].pause(); }
+  st.loaded = i; st.auto = !!auto; st.vidReady = false;
+  const v = vids[i]; v.loop = !auto; v.preload = 'auto';
+  try { v.currentTime = 0; } catch (e) {}
+  const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});
+  v.pause();
+  game.setBanner(i, P[i].name);
+  renderPanel();
+}
+function eject(delay) {
+  if (st.loaded < 0) return;
+  vids[st.loaded].pause();
+  st.loaded = -1; st.auto = false; st.cartTimer = delay || 4.2;
+  renderPanel();
+}
+vids.forEach((v, i) => v.addEventListener('ended', () => { if (st.loaded === i && st.auto) { st.nextCart = (i + 1) % 3; eject(4.2); } }));
+chips.forEach(c => c.addEventListener('click', () => {
+  const i = +c.dataset.i; lastUserAct = Date.now(); st.userChose = true;
+  if (st.loaded === i) eject(10); else load(i, false);
+}));
+renderPanel();
+
+/* ---------- camera ---------- */
+const TAN = Math.tan(14 * Math.PI / 180);
+const lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function camera() {
+  const A = W / H, phone = W < 700 || bare;
+  const rest = { tgt:[0, phone ? .70 : .74, .40], yaw: phone ? -.34 : -.46, pitch:.25,
+    dist: Math.max(1.42 / (TAN * A * (phone ? .98 : .52)), 1.2 / (TAN * .80)), shift:[phone ? 0 : .30, phone ? .02 : -.02] };
+  const play = { tgt:SCW, yaw: phone ? -.10 : -.17, pitch:.115,
+    dist: Math.max(.64 / (TAN * A * (phone ? .86 : .485)), .40 / (TAN * .64)), shift:[phone ? 0 : .35, phone ? 0 : .06] };
+  const k = ease(clamp(st.k, 0, 1));
+  const tgt = [0, 1, 2].map(i => lerp(rest.tgt[i], play.tgt[i], k));
+  const yaw = lerp(rest.yaw, play.yaw, k) + st.yaw * lerp(1, .45, k) + st.par * lerp(1, .5, k) + Math.sin(st.time * .35) * lerp(.035, .012, k);
+  const pitch = lerp(rest.pitch, play.pitch, k) + Math.sin(st.time * .27) * .008;
+  const dist = lerp(rest.dist, play.dist, k), shift = [lerp(rest.shift[0], play.shift[0], k), lerp(rest.shift[1], play.shift[1], k)];
+  const ro = [tgt[0] + dist * Math.sin(yaw) * Math.cos(pitch), tgt[1] + dist * Math.sin(pitch), tgt[2] + dist * Math.cos(yaw) * Math.cos(pitch)];
+  let f = [tgt[0] - ro[0], tgt[1] - ro[1], tgt[2] - ro[2]]; const fl = Math.hypot(...f); f = f.map(v => v / fl);
+  let r = [-f[2], 0, f[0]]; const rl = Math.hypot(...r); r = r.map(v => v / rl);
+  const up = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  return { ro, f, r, up, A, shift, dist };
+}
+function project(p) {
+  const c = cam, v = [p[0] - c.ro[0], p[1] - c.ro[1], p[2] - c.ro[2]];
+  const z = v[0] * c.f[0] + v[1] * c.f[1] + v[2] * c.f[2];
+  const x = (v[0] * c.r[0] + v[1] * c.r[1] + v[2] * c.r[2]) / (z * TAN * c.A) + c.shift[0];
+  const y = (v[0] * c.up[0] + v[1] * c.up[1] + v[2] * c.up[2]) / (z * TAN) + c.shift[1];
+  return [(x * .5 + .5) * W, (1 - (y * .5 + .5)) * H, z];
+}
+function cartPos(i) {
+  const t = st.carts[i], a = PARK(i), b = SEAT;
+  const up = ease(clamp(t / .3, 0, 1)), mv = ease(clamp((t - .22) / .5, 0, 1)), dn = clamp((t - .74) / .26, 0, 1);
+  const hi = Math.max(a[1] + .56, b[1] + .50);
+  const yA = lerp(a[1], hi, up), y = lerp(yA, b[1], dn * dn);
+  return [lerp(a[0], b[0], mv), y + (st.hover === i && t === 0 ? .035 : 0), lerp(a[2], b[2], mv)];
+}
+
+/* ---------- pointer ---------- */
+function local(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function pick(x, y) {
+  if (!cam) return null;
+  for (let i = 0; i < 3; i++) {
+    const c = cartPos(i), a = project([c[0] - .19, c[1] + .22, c[2]]), b = project([c[0] + .19, c[1] - .22, c[2]]);
+    const pad = W < 700 ? 10 : 4;
+    if (x > Math.min(a[0], b[0]) - pad && x < Math.max(a[0], b[0]) + pad && y > Math.min(a[1], b[1]) - pad && y < Math.max(a[1], b[1]) + pad) return { cart:i };
+  }
+  const q = [[-.81, .733], [.47, .733], [.47, 1.525], [-.81, 1.525]].map(([px, py]) => project([px, py, .224 - (py - 1.129) * .14]));
+  const xs = q.map(p => p[0]), ys = q.map(p => p[1]);
+  if (x > Math.min(...xs) && x < Math.max(...xs) && y > Math.min(...ys) && y < Math.max(...ys)) return { screen:true };
+  return null;
+}
+let drag = null;
+canvas.addEventListener('pointerdown', e => { const [x, y] = local(e); drag = { x:e.clientX, yaw:st.yawT, moved:false, lx:x, ly:y }; });
+window.addEventListener('pointermove', e => {
+  if (drag) {
+    const dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 8) { drag.moved = true; canvas.classList.add('is-drag'); }
+    if (drag.moved) st.yawT = clamp(drag.yaw - dx * .006, -.7, .7);
+    return;
+  }
+  if (e.pointerType !== 'mouse') return;
+  const r = canvas.getBoundingClientRect();
+  const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  st.parT = inside ? -((e.clientX - r.left) / r.width - .5) * .16 : 0;
+  const h = inside && e.target === canvas ? pick(e.clientX - r.left, e.clientY - r.top) : null;
+  st.hover = h && h.cart != null ? h.cart : -1;
+  canvas.classList.toggle('is-point', !!h);
+  chips.forEach((c, k) => c.classList.toggle('is-hover', k === st.hover));
+});
+function endDrag(e, cancel) {
+  if (!drag) return;
+  const d = drag; drag = null; canvas.classList.remove('is-drag');
+  if (d.moved) { st.yawHold = 2.5; return; }
+  if (cancel) return;
+  const h = pick(d.lx, d.ly); if (!h) return;
+  lastUserAct = Date.now();
+  if (h.cart != null) { st.userChose = true; if (st.loaded === h.cart) eject(10); else load(h.cart, false); }
+  else if (h.screen && st.loaded < 0) { game.jump(true); st.press = 1; }
+}
+window.addEventListener('pointerup', e => endDrag(e, false));
+window.addEventListener('pointercancel', e => endDrag(e, true));
+$('#pause').addEventListener('click', e => {
+  st.paused = !st.paused; e.currentTarget.setAttribute('aria-pressed', String(st.paused)); e.currentTarget.textContent = st.paused ? '▶' : 'II';
+  if (st.loaded >= 0 && st.paused) vids[st.loaded].pause();
+});
+
+/* ---------- size ---------- */
+function resize() {
+  const r = stage.getBoundingClientRect();
+  W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
+  const dpr = window.devicePixelRatio || 1;
+  if (!scale || !resize.done) { scale = pinned > 0 ? pinned : Math.min(dpr, W < 700 ? 1.5 : 1.25); resize.done = true; }
+  const w = Math.round(W * scale), h = Math.round(H * scale);
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w; canvas.height = h;
+    gl.bindTexture(gl.TEXTURE_2D, tScene);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  }
+}
+new ResizeObserver(resize).observe(stage); resize();
+new IntersectionObserver(es => { st.visible = es[0].isIntersecting; }, { threshold:.12 }).observe(stage);
+
+/* ---------- loop ---------- */
+const stats = { frames:0, ema:0, last:0, max:0, slow:0 };
+window.__sp = { stats, st, game, load, eject, at(i) { const r = canvas.getBoundingClientRect(), q = project(i < 0 ? SCW : cartPos(i)); return [r.left + q[0], r.top + q[1]]; } };
+let last = performance.now(), fcount = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const raw = now - last; last = now;
+  if (!st.visible || st.paused || document.hidden) return;
+  stats.frames++; stats.last = raw; if (stats.frames > 3) { stats.ema = stats.ema ? stats.ema * .9 + raw * .1 : raw; stats.max = Math.max(stats.max, raw); }
+  // drop resolution if the GPU cannot hold the frame
+  if (!(pinned > 0) && stats.frames > 20) { if (raw > 30) stats.slow++; else stats.slow = Math.max(0, stats.slow - 1);
+    if (stats.slow > 24 && scale > .6) { scale = Math.max(.6, scale * .82); stats.slow = 0; resize(); } }
+  const dt = Math.min(raw / 1000, .25); st.time += dt; fcount++;
+  const sm = (r) => 1 - Math.exp(-dt * r);
+
+  // cartridges
+  for (let i = 0; i < 3; i++) { const tg = st.loaded === i ? 1 : 0; const sp = dt / (tg ? 1.15 : .9);
+    st.carts[i] = tg ? Math.min(1, st.carts[i] + sp) : Math.max(0, st.carts[i] - sp); }
+  const seated = st.loaded >= 0 && st.carts[st.loaded] >= 1;
+  const v = st.loaded >= 0 ? vids[st.loaded] : null;
+  if (v && v.readyState >= 2) st.vidReady = true;
+  // screen source, with a tube-style power cycle between game and clip
+  const want = st.loaded >= 0 ? 'v' + st.loaded : 'game';
+  if (st.key !== want) {
+    const ready = want === 'game' || (seated && st.vidReady);
+    // from the game, the LOADING banner holds until the cartridge is seated; from a clip, the screen cuts as the cartridge is pulled
+    if (ready || st.src === 'video') st.power = Math.max(0, st.power - dt / .2);
+    if (st.power <= 0 && ready) { st.key = want; st.src = want === 'game' ? 'game' : 'video';
+      if (st.src === 'video') { try { v.currentTime = 0; } catch (e) {} v.play().catch(() => {}); }
+      else game.clearBanner(); }
+  } else st.power = Math.min(1, st.power + dt / .38);
+  if (st.key === want && st.src === 'video' && v && v.paused && !v.ended && !st.paused) v.play().catch(() => {});
+  // attract mode: the game offers the next cartridge
+  if (st.src === 'game' && st.loaded < 0) {
+    st.cartTimer -= dt;
+    if (st.cartTimer <= 0) { game.spawnCart(st.nextCart); st.nextCart = (st.nextCart + 1) % 3; st.cartTimer = 9; }
+  }
+  if (st.src === 'game') game.update(dt);
+  // camera and small moving parts
+  st.k += ((st.loaded >= 0 ? 1 : 0) - st.k) * sm(2.6);
+  if (!drag) { st.yawHold = (st.yawHold || 0) - dt; if (st.yawHold <= 0) st.yawT += (0 - st.yawT) * sm(1.2); }
+  st.yaw += (st.yawT - st.yaw) * sm(9); st.par += (st.parT - st.par) * sm(4);
+  st.knob += (((st.loaded + 1) * .95 - .95) - st.knob) * sm(7);
+  st.press = Math.max(0, st.press - dt * 5);
+  const sc = st.loaded >= 0 ? P[st.loaded].rgb : [.08, .75, 1];
+  for (let i = 0; i < 3; i++) st.seam[i] += (sc[i] - st.seam[i]) * sm(3);
+  cam = camera();
+
+  // textures
+  gl.activeTexture(gl.TEXTURE0);
+  let srcEl = null;
+  if (st.src === 'game') { game.draw(); srcEl = game.cv; upCx.drawImage(game.cv, 0, 0, 640, 400); gl.bindTexture(gl.TEXTURE_2D, tGame); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, upCv); gl.generateMipmap(gl.TEXTURE_2D); }
+  else { const kv = vids[+st.key.slice(1)], vv = kv && kv.readyState >= 2 ? kv : null;
+    gl.bindTexture(gl.TEXTURE_2D, tVid);
+    if (vv) { srcEl = vv; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vv); gl.generateMipmap(gl.TEXTURE_2D); } }
+  if (srcEl && fcount % 3 === 0) {
+    try { glowCx.drawImage(srcEl, 0, 0, 8, 5); const d = glowCx.getImageData(0, 0, 8, 5).data; let r = 0, g = 0, b = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+      const n = d.length / 4 * 255, tg = [Math.pow(r / n, 2.2), Math.pow(g / n, 2.2), Math.pow(b / n, 2.2)];
+      const boost = st.src === 'game' ? 3 : 1;
+      for (let i = 0; i < 3; i++) st.glow[i] += (tg[i] * boost + .02 - st.glow[i]) * .4; } catch (e) {}
+  }
+  const scq = project(SCW), scq2 = project([SCW[0] + .64, SCW[1], SCW[2]]);
+  const pxW = Math.abs(scq2[0] - scq[0]) * 2 * scale;
+  const cw = canvas.width, ch = canvas.height;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, cw, ch);
+  gl.useProgram(pScene);
+  gl.uniform2f(U.res, cw, ch); gl.uniform1f(U.time, st.time);
+  gl.uniform3fv(U.ro, cam.ro); gl.uniform3fv(U.f, cam.f);
+  gl.uniform3fv(U.r, cam.r.map(x => x * TAN * cam.A)); gl.uniform3fv(U.u, cam.up.map(x => x * TAN));
+  gl.uniform2fv(U.shift, cam.shift);
+  const cp = []; for (let i = 0; i < 3; i++) { const c = cartPos(i); cp.push(c[0], c[1], c[2], st.hover === i ? 1 : 0); }
+  gl.uniform4fv(U.cart, cp);
+  gl.uniform1i(U.tex, 0);
+  gl.uniform3fv(U.glow, st.glow); gl.uniform3fv(U.seam, st.seam);
+  gl.uniform1f(U.power, st.power); gl.uniform1f(U.pix, st.src === 'game' ? 1 : 0); gl.uniform1f(U.knob, st.knob);
+  gl.uniform1f(U.scan, clamp((pxW / 100 / 1.6 - 1.6) / 1.5, 0, 1) * .8);
+  gl.uniform1f(U.sel, st.loaded); gl.uniform1f(U.lod, clamp(Math.log2((st.src === 'game' ? 640 : 960) / Math.max(pxW, 1)) - .55, 0, 4));
+  gl.uniform1f(U.press, st.press); gl.uniform2f(U.fade, W < 700 ? 1.25 : 1.7, W < 700 ? 3.1 : bare ? 3.4 : 4.0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cw, ch);
+  gl.useProgram(pFx); gl.bindTexture(gl.TEXTURE_2D, tScene);
+  gl.uniform1i(UF.scene, 0); gl.uniform2f(UF.px, 1 / cw, 1 / ch);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

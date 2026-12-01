@@ -1,0 +1,15 @@
+scroll stuck at 593
+{"file":"phone-01.png","label":"opening shot, just arrived","at":"37.7s","ms":208.9,"q":1,"size":"780x1688","s":0,"frames":186,"scrollY":593}
+{"file":"phone-02.png","label":"walking in to Wren","at":"54.3s","ms":226.9,"q":1,"size":"780x1688","s":0.867,"frames":257,"scrollY":1058}
+scroll stuck at 1358
+{"file":"phone-03.png","label":"Wren, at rest","at":"83.3s","ms":237.5,"q":1,"size":"780x1688","s":1,"frames":378,"scrollY":1358}
+{"file":"phone-04.png","label":"Wren, after stirring the water","at":"107.8s","ms":248.9,"q":1,"size":"780x1688","s":1,"frames":479,"scrollY":1358}
+{"file":"phone-05.png","label":"walking from Wren to NetTrailers","at":"130.9s","ms":250.8,"q":1,"size":"780x1688","s":1.847,"frames":564,"scrollY":1978}
+scroll stuck at 2287
+{"file":"phone-06.png","label":"NetTrailers, at rest","at":"160.0s","ms":253.9,"q":1,"size":"780x1688","s":2,"frames":680,"scrollY":2287}
+{"file":"phone-07.png","label":"NetTrailers, after stirring the water","at":"173.9s","ms":253.6,"q":1,"size":"780x1688","s":2,"frames":731,"scrollY":2287}
+{"file":"phone-08.png","label":"walking from NetTrailers to Portfolio Rank","at":"194.5s","ms":238.6,"q":1,"size":"780x1688","s":2.848,"frames":820,"scrollY":2907}
+scroll stuck at 3226
+{"file":"phone-09.png","label":"Portfolio Rank, at rest","at":"223.6s","ms":283.9,"q":1,"size":"780x1688","s":3,"frames":927,"scrollY":3226}
+{"file":"phone-10.png","label":"Portfolio Rank, 2.5 s later","at":"231.0s","ms":335.5,"q":1,"size":"780x1688","s":3,"frames":948,"scrollY":3226}
+ 22:56:52 up 3 days,  9:43,  1 user,  load average: 10.55, 9.14, 10.73
