@@ -20,7 +20,14 @@ const B = BUTTON.replace('px-4', 'px-3')
  * whole description, what it does, the tech, and Live demo, Source and Full
  * story. Its own page (/projects/<slug>) goes deeper still.
  */
-export default function ProjectFull({ project }: { project: Project }) {
+export default function ProjectFull({
+  project,
+  priority = false,
+}: {
+  project: Project
+  /** The first row on the page: its first screenshot is the page's first big paint. */
+  priority?: boolean
+}) {
   const accent = accents[project.accent]
   return (
     <article
@@ -37,6 +44,7 @@ export default function ProjectFull({ project }: { project: Project }) {
         <ProjectGallery
           title={project.title}
           images={project.images}
+          priority={priority}
           className="w-full"
           sizes="(max-width: 1024px) 100vw, 40rem"
           frameClassName={`${accent.outline} ${accent.shadow}`}

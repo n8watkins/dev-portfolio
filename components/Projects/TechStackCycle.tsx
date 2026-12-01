@@ -25,6 +25,8 @@ const getTechName = (icon: string): string =>
 /** The dock icon's image props: the preload must ask for the very same URLs as the `<Image>` below. */
 const ICON_IMAGE = { alt: '', fill: true, sizes: '48px' } as const
 const iconSrc = (icon: string) => `/projectIcons/${icon}`
+/** An SVG is already vector: the optimizer would only wrap it again. */
+const iconProps = (icon: string) => ({ ...ICON_IMAGE, src: iconSrc(icon), unoptimized: icon.endsWith('.svg') })
 
 /**
  * Fetches each icon after the load event, in an idle moment (with a timeout,
@@ -46,7 +48,7 @@ function useIdlePreload(icons: FlatIcon[], root: React.RefObject<HTMLElement | n
     const fetchAll = () => {
       if (cancelled) return
       for (const icon of key.split('|')) {
-        const { props } = getImageProps({ ...ICON_IMAGE, src: iconSrc(icon) })
+        const { props } = getImageProps(iconProps(icon))
         const img = new window.Image()
         img.decoding = 'async'
         if (props.sizes) img.sizes = props.sizes
@@ -257,7 +259,7 @@ const TechStackCycle: React.FC<TechStackCycleProps> = ({ technologies }) => {
                 }`}
               >
                 <span className="relative h-full w-full">
-                  <Image {...ICON_IMAGE} alt="" src={iconSrc(tech.icon)} style={{ objectFit: 'contain' }} />
+                  <Image {...iconProps(tech.icon)} alt="" style={{ objectFit: 'contain' }} />
                 </span>
               </span>
               <span className={`text-xs font-semibold leading-tight transition-colors duration-200 ${on ? 'text-blue-200' : 'text-slate-400'}`}>

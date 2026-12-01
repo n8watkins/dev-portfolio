@@ -793,3 +793,22 @@ test("the stack panel's icons for every tab are fetched once the page has loaded
     for (const src of await srcs()) expect([...before], `${tab}: ${src}`).toContain(src)
   }
 })
+
+test('the first picture on /projects is eager, high priority and preloaded; the later ones stay lazy', async ({ page }) => {
+  await page.goto('/projects')
+  const first = page.getByRole('article', { name: 'Portfolio Rank', exact: true }).locator('img').first()
+  await expect(first).toHaveAttribute('fetchpriority', 'high')
+  await expect(first).toHaveAttribute('loading', 'eager')
+  const later = page.getByRole('article', { name: 'NetTrailers', exact: true }).locator('img').first()
+  await expect(later).toHaveAttribute('loading', 'lazy')
+  await expect(later).not.toHaveAttribute('fetchpriority', 'high')
+  expect(await page.locator('link[rel="preload"][as="image"]').count()).toBeGreaterThan(0)
+})
+
+test('the poster at the top of a project page is eager, high priority and preloaded', async ({ page }) => {
+  await page.goto('/projects/net-trailers')
+  const poster = page.locator('header [data-photo] img').first()
+  await expect(poster).toHaveAttribute('fetchpriority', 'high')
+  await expect(poster).toHaveAttribute('loading', 'eager')
+  expect(await page.locator('link[rel="preload"][as="image"]').count()).toBeGreaterThan(0)
+})

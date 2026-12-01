@@ -5,6 +5,7 @@ import * as Sentry from '@sentry/cloudflare'
 import openNext from '../.open-next/worker.js'
 import { SENTRY_DSN } from '../lib/sentryDsn.mjs'
 import { healthCheck } from './health.js'
+import { withImageCache } from './image-cache.js'
 import { missingFile } from './missing-file.js'
 
 // The Durable Objects (wrangler.jsonc durable_objects): the ISR revalidation
@@ -34,7 +35,11 @@ const worker = {
    * @param {ExecutionContext} ctx
    */
   async fetch(request, env, ctx) {
-    return healthCheck(request) ?? missingFile(request) ?? forBrowsers(await openNext.fetch(request, env, ctx))
+    return (
+      healthCheck(request) ??
+      missingFile(request) ??
+      forBrowsers(await withImageCache(request, ctx, (req) => openNext.fetch(req, env, ctx)))
+    )
   },
 }
 

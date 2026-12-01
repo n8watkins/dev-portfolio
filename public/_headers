@@ -10,3 +10,15 @@
 # Hashed build files never change, so browsers keep them for a year.
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The files in public/ keep their names when their content changes (a screenshot
+# is replaced under the same name), so they are not immutable: a day, then a
+# day more of showing the old one while the browser fetches the new one.
+/projects/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
+/brand/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
+/hero/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=86400
+/builds/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=86400

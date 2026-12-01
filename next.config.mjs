@@ -1,4 +1,5 @@
 import { withSentryConfig } from '@sentry/nextjs/config'
+import { IMAGE_FORMATS } from './lib/image-formats.mjs'
 import { securityHeaders } from './lib/security/headers.mjs'
 import { SENTRY_DSN } from './lib/sentryDsn.mjs'
 
@@ -13,7 +14,7 @@ const nextConfig = {
         pathname: '/**',
       },
     ],
-    formats: ['image/avif', 'image/webp'],
+    formats: [...IMAGE_FORMATS],
     minimumCacheTTL: 86400, // 24 hours for better caching
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],

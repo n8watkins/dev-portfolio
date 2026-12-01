@@ -35,8 +35,8 @@ export default function ProjectsPage() {
             Projects, in detail
           </h1>
           <div className="mt-10 mb-24 flex flex-col gap-8 md:gap-10">
-            {projects.map((project) => (
-              <ProjectFull key={project.id} project={project} />
+            {projects.map((project, i) => (
+              <ProjectFull key={project.id} project={project} priority={i === 0} />
             ))}
           </div>
         </div>

@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { FiPause, FiPlay } from 'react-icons/fi'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { latestEntry } from '@/lib/intersection'
+import { priorityImage } from '@/lib/priorityImage'
 
 /**
  * A few muted seconds of the live demo in use, looping, in the project's
@@ -26,6 +27,7 @@ export default function ProjectClip({
   className = 'w-full shrink-0 md:w-1/2',
   aspectClassName = 'aspect-16/10',
   sizes = '(max-width: 768px) 100vw, 50vw',
+  priority = false,
 }: {
   title: string
   src: string
@@ -38,6 +40,8 @@ export default function ProjectClip({
   aspectClassName?: string
   /** The poster's `sizes`, for the box it is shown in. */
   sizes?: string
+  /** The poster is the page's first big paint: preload it and fetch it at high priority. */
+  priority?: boolean
 }) {
   const box = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
@@ -96,14 +100,21 @@ export default function ProjectClip({
           className={`absolute inset-0 ${onOpen ? 'cursor-pointer focus-visible:outline-hidden' : ''}`}
         >
           {/* The poster: the first paint, and all that shows under reduced motion. */}
-          <Image src={poster} alt={alt} fill sizes={sizes} className="object-cover object-top" />
+          <Image
+            src={poster}
+            alt={alt}
+            fill
+            sizes={sizes}
+            className="object-cover object-top"
+            {...priorityImage(priority)}
+          />
           {near && wanted && (
             <video
               ref={video}
               muted
               loop
               playsInline
-              preload="auto"
+              preload="metadata"
               poster={poster}
               aria-hidden="true"
               className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-300 ${playing ? 'opacity-100' : 'opacity-0'}`}
