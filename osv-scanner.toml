@@ -1,0 +1,7 @@
+# Findings accepted on purpose. Each entry expires, so the scan fails again
+# if the cause is still there after that date.
+
+[[IgnoredVulns]]
+id = "GHSA-37g9-w4hg-h9qr"
+ignoreUntil = 2026-12-31T00:00:00Z
+reason = "ws below 8.23.0 (memory exhaustion through pong replies). It comes only from local dev tools: miniflare (through wrangler) pins ws to exactly 8.21.0, and no miniflare or wrangler release takes 8.23.0 yet. Not part of the deployed Worker. Remove once wrangler ships a miniflare with ws 8.23.0 or newer."
