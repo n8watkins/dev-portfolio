@@ -81,8 +81,10 @@ test('the n8builds.dev teaser links each build to its n8builds.dev page', async 
 /**
  * The bento's build log card (rounds 4 and 5 of 2026-11-09, reworked
  * 2026-11-25): a month of n8builds.dev's build log, from its JSON (here the
- * fixture: November 2026 has 6, 3, 0, 13, 18, 0, 0, 9, 0 changes on its first
- * nine days and the rest still to come). Month arrows top left, a readout, a
+ * fixture, recorded 2026-12-02 by scripts/record-build-log-fixture.mjs: December
+ * 2026 has 27 and 11 changes on its first two days and the rest still to come,
+ * November 2026 is whole with 852 in 30 days, October 2026 has 238 and a quiet
+ * first twenty days). Month arrows top left, a readout, a
  * chart of block stacks whose days light up, and two plain text links along
  * the bottom: n8builds.dev and the build log.
  */
@@ -127,21 +129,30 @@ test('the build log card shows a month, cycles the months, and links the site an
   await expect(card).toHaveAttribute('data-build-log', 'ready', LOADED)
   await expect(card).toHaveAttribute('data-settled', '', LOADED)
   await cellAtRest(card)
+  await expect(card.locator('[data-month]')).toHaveText('December 2026')
+  await expect(card.locator('[data-changes]')).toHaveText('38')
+  // A slot per day; the two days so far are buttons named with their date and count.
+  await expect(card.locator('[data-chart] > *')).toHaveCount(31)
+  await expect(card.locator('[data-chart] button')).toHaveCount(2)
+  await expect(card.getByRole('button', { name: 'Tuesday, December 1: 27 changes, the busiest day' })).toBeVisible()
+  await expect(card.locator('[data-readout]')).toContainText('Peak Dec 1 · 27')
+  await expect(card.locator('[data-readout]')).toContainText('2 days active')
+  await card.getByRole('button', { name: 'Older month' }).click()
   await expect(card.locator('[data-month]')).toHaveText('November 2026')
-  await expect(card.locator('[data-changes]')).toHaveText('49')
-  // A slot per day; the nine days so far are buttons named with their date and count.
-  await expect(card.locator('[data-chart] > *')).toHaveCount(30)
-  await expect(card.locator('[data-chart] button')).toHaveCount(9)
-  await expect(card.getByRole('button', { name: 'Thursday, November 5: 18 changes, the busiest day' })).toBeVisible()
-  await expect(card.locator('[data-readout]')).toContainText('Peak Nov 5 · 18')
-  await expect(card.locator('[data-readout]')).toContainText('5 days active')
+  await expect(card.locator('[data-changes]')).toHaveText('852')
+  // A whole month: every day is a button.
+  await expect(card.locator('[data-chart] button')).toHaveCount(30)
+  await expect(card.locator('[data-readout]')).toContainText('Peak Nov 25 · 90')
+  await expect(card.locator('[data-readout]')).toContainText('24 days active')
   await card.getByRole('button', { name: 'Older month' }).click()
   await expect(card.locator('[data-month]')).toHaveText('October 2026')
-  await expect(card.locator('[data-changes]')).toHaveText('275')
+  await expect(card.locator('[data-changes]')).toHaveText('238')
   // Round and round: newer from the newest is the oldest.
   await card.getByRole('button', { name: 'Newer month' }).click()
   await card.getByRole('button', { name: 'Newer month' }).click()
-  await expect(card.locator('[data-month]')).toHaveText('September 2026')
+  await expect(card.locator('[data-month]')).toHaveText('December 2026')
+  await card.getByRole('button', { name: 'Newer month' }).click()
+  await expect(card.locator('[data-month]')).toHaveText('October 2026')
   // Two plain text links, and the card itself is not one.
   const links = card.getByRole('link')
   await expect(links).toHaveCount(2)
@@ -276,28 +287,31 @@ test('hovering a build log day lights it up, and the readout shows its date and 
   const card = await showBuildLog(page)
   const readout = card.locator('[data-readout]')
   const day = (name: string) => card.getByRole('button', { name: new RegExp(`^${name}:`) })
-  await day('Thursday, November 5').hover()
-  await expect(day('Thursday, November 5')).toHaveAttribute('aria-pressed', 'true')
-  await expect(day('Thursday, November 5')).toHaveAttribute('data-d', '0')
+  await day('Wednesday, November 25').hover()
+  await expect(day('Wednesday, November 25')).toHaveAttribute('aria-pressed', 'true')
+  await expect(day('Wednesday, November 25')).toHaveAttribute('data-d', '0')
   // Its neighbours lean in.
-  await expect(day('Wednesday, November 4')).toHaveAttribute('data-d', '1')
-  await expect(day('Tuesday, November 3')).toHaveAttribute('data-d', '2')
+  await expect(day('Tuesday, November 24')).toHaveAttribute('data-d', '1')
+  await expect(day('Monday, November 23')).toHaveAttribute('data-d', '2')
   await expect(card.locator('[data-chart]')).toHaveAttribute('data-exploring', '')
-  await expect(readout.locator('[data-number]')).toHaveText('18')
-  await expect(readout).toContainText(/changes on\s*Thu, Nov 5/)
+  await expect(readout.locator('[data-number]')).toHaveText('90')
+  await expect(readout).toContainText(/changes on\s*Wed, Nov 25/)
   await expect(readout).toContainText('Busiest day')
-  await expect(readout).toContainText('37% of month')
-  await expect(readout).toContainText('2-day streak')
+  await expect(readout).toContainText('11% of month')
+  await expect(readout).toContainText('7-day streak')
   // Sweep on to another day.
-  await day('Sunday, November 8').hover()
-  await expect(readout.locator('[data-number]')).toHaveText('9')
-  await expect(readout).toContainText(/changes on\s*Sun, Nov 8/)
-  await expect(readout).toContainText('#3 of 5 days')
-  await expect(day('Thursday, November 5')).toHaveAttribute('aria-pressed', 'false')
+  await day('Monday, November 9').hover()
+  await expect(readout.locator('[data-number]')).toHaveText('82')
+  await expect(readout).toContainText(/changes on\s*Mon, Nov 9/)
+  await expect(readout).toContainText('#2 of 24 days')
+  await expect(day('Wednesday, November 25')).toHaveAttribute('aria-pressed', 'false')
+  // A day with nothing shipped says so.
+  await day('Thursday, November 5').hover()
+  await expect(readout).toContainText('Nothing shipped')
   // Off the chart, the month again.
   await page.mouse.move(2, 2)
   await expect(card.locator('[data-chart]')).not.toHaveAttribute('data-exploring', '')
-  await expect(card.locator('[data-changes]')).toHaveText('49')
+  await expect(card.locator('[data-changes]')).toHaveText('852')
   await expect(readout).toContainText('changes shipped')
 })
 
@@ -305,35 +319,44 @@ test('the build log days can be walked with the arrow keys, Home and End, and le
   page,
 }) => {
   await page.goto('/')
-  const card = await showBuildLog(page)
+  // December: two days so far and the rest still to come, which the walk must not enter.
+  const card = await showBuildLog(page, { hold: 'December 2026' })
   const readout = card.locator('[data-readout]')
   // One stop in the tab order: the last day so far.
   const stop = card.locator('[data-chart] button[tabindex="0"]')
   await expect(stop).toHaveCount(1)
-  await expect(stop).toHaveAccessibleName('Monday, November 9: 0 changes')
+  await expect(stop).toHaveAccessibleName('Wednesday, December 2: 11 changes')
   await stop.focus()
   const focused = page.locator(':focus')
   await expect(focused).toHaveAttribute('aria-pressed', 'true')
-  await expect(readout).toContainText(/changes on\s*Mon, Nov 9/)
+  await expect(readout).toContainText(/changes on\s*Wed, Dec 2/)
   await page.keyboard.press('Home')
-  await expect(focused).toHaveAccessibleName('Sunday, November 1: 6 changes')
-  await expect(readout.locator('[data-number]')).toHaveText('6')
+  await expect(focused).toHaveAccessibleName('Tuesday, December 1: 27 changes, the busiest day')
+  await expect(readout.locator('[data-number]')).toHaveText('27')
   await page.keyboard.press('ArrowRight')
-  await expect(focused).toHaveAccessibleName('Monday, November 2: 3 changes')
-  await expect(readout).toContainText(/changes on\s*Mon, Nov 2/)
+  await expect(focused).toHaveAccessibleName('Wednesday, December 2: 11 changes')
+  await expect(readout).toContainText(/changes on\s*Wed, Dec 2/)
   await page.keyboard.press('ArrowLeft')
   await page.keyboard.press('ArrowLeft')
-  await expect(focused).toHaveAccessibleName('Sunday, November 1: 6 changes')
+  await expect(focused).toHaveAccessibleName('Tuesday, December 1: 27 changes, the busiest day')
   // End is the last day so far, not a day still to come, and the walk stops there.
   await page.keyboard.press('End')
   await page.keyboard.press('ArrowRight')
-  await expect(focused).toHaveAccessibleName('Monday, November 9: 0 changes')
-  await expect(readout).toContainText('Nothing shipped')
+  await expect(focused).toHaveAccessibleName('Wednesday, December 2: 11 changes')
   await page.keyboard.press('ArrowLeft')
-  await expect(focused).toHaveAccessibleName('Sunday, November 8: 9 changes')
+  await expect(focused).toHaveAccessibleName('Tuesday, December 1: 27 changes, the busiest day')
   await page.keyboard.press('Escape')
   await expect(card.locator('[data-chart] [aria-pressed="true"]')).toHaveCount(0)
-  await expect(card.locator('[data-changes]')).toHaveText('49')
+  await expect(card.locator('[data-changes]')).toHaveText('38')
+  // A whole month, and a day in it with nothing shipped: its readout says so.
+  await card.getByRole('button', { name: 'Older month' }).click()
+  await expect(card.locator('[data-month]')).toHaveText('November 2026')
+  await expect(card).toHaveAttribute('data-settled', '', LOADED)
+  await card.getByRole('button', { name: /^Thursday, November 5:/ }).focus()
+  await expect(focused).toHaveAccessibleName('Thursday, November 5: 0 changes')
+  await expect(readout).toContainText('Nothing shipped')
+  await page.keyboard.press('End')
+  await expect(focused).toHaveAccessibleName('Monday, November 30: 49 changes')
 })
 
 /**
@@ -351,15 +374,15 @@ test('the build log readout settles on the right number even when the page draws
   await page.goto('/')
   const card = await showBuildLog(page)
   const number = card.locator('[data-readout] [data-number]')
-  await expect(number).toHaveText('49')
+  await expect(number).toHaveText('852')
   await card.locator('[data-chart] button[tabindex="0"]').focus()
   await page.keyboard.press('Home')
-  await expect(number).toHaveText('6')
+  await expect(number).toHaveText('48')
   await page.keyboard.press('End')
   await page.keyboard.press('ArrowLeft')
-  await expect(number).toHaveText('9')
+  await expect(number).toHaveText('29')
   await page.keyboard.press('Escape')
-  await expect(number).toHaveText('49')
+  await expect(number).toHaveText('852')
 })
 
 test.describe('on a touch screen', () => {
@@ -371,14 +394,16 @@ test.describe('on a touch screen', () => {
     await page.goto('/')
     const card = await showBuildLog(page, { hold: false })
     await expect(card).toHaveAttribute('data-cycling', '')
-    // The month may already have moved on by itself, so pick the fifth day of whichever is showing.
-    const day = card.locator('[data-chart] button').nth(4)
+    // The month may already have moved on by itself, so pick the first day with changes of whichever is showing.
+    const day = card.locator('[data-chart] button:not([aria-label*=": 0 change"])').first()
     await day.tap()
     await expect(day).toHaveAttribute('aria-pressed', 'true')
     const month = await card.locator('[data-month]').textContent()
-    const [, weekday, monthName] = (await day.getAttribute('aria-label'))!.match(/^(\w{3})\w*, (\w{3})\w* 5:/)!
+    const [, weekday, monthName, dayNumber] = (await day.getAttribute('aria-label'))!.match(
+      /^(\w{3})\w*, (\w{3})\w* (\d+):/
+    )!
     await expect(card.locator('[data-readout]')).toContainText(
-      new RegExp(`changes? on\\s*${weekday}, ${monthName} 5`)
+      new RegExp(`changes? on\\s*${weekday}, ${monthName} ${dayNumber}`)
     )
     // Picked, the month holds well past its 5 s.
     await expect(card).not.toHaveAttribute('data-cycling', '')
@@ -440,25 +465,25 @@ test('the build log card moves on through the months by itself, and holds when a
       await expect(month).toHaveText(text, { timeout: 500 })
     }).toPass({ timeout: 40_000 })
   // Back through the months and round again, every 5 s. (The clock runs on its own until moved, so a
-  // slow machine may already have moved past November here; that the card starts on this month is
+  // slow machine may already have moved past December here; that the card starts on this month is
   // checked by the first build log test.)
+  await movesOnTo('December 2026')
   await movesOnTo('November 2026')
   await movesOnTo('October 2026')
-  await movesOnTo('September 2026')
-  await movesOnTo('November 2026')
+  await movesOnTo('December 2026')
   // Hovered, it holds.
   await card.hover()
   await expect(card).not.toHaveAttribute('data-cycling', '')
   await page.clock.runFor(6_000)
-  await expect(month).toHaveText('November 2026')
+  await expect(month).toHaveText('December 2026')
   // After an arrow, it holds about 15 s, then moves on again.
   await card.getByRole('button', { name: 'Older month' }).click()
   await page.mouse.move(2, 2)
-  await expect(month).toHaveText('October 2026')
+  await expect(month).toHaveText('November 2026')
   await expect(card).toHaveAttribute('data-cycling', '')
   await page.clock.runFor(10_000)
-  await expect(month).toHaveText('October 2026')
-  await movesOnTo('September 2026')
+  await expect(month).toHaveText('November 2026')
+  await movesOnTo('October 2026')
 })
 
 test('the build log card never moves on by itself under reduced motion', async ({ page }) => {
@@ -470,7 +495,7 @@ test('the build log card never moves on by itself under reduced motion', async (
   await expect(card).toHaveAttribute('data-build-log', 'ready', LOADED)
   await expect(card).not.toHaveAttribute('data-cycling', '')
   await page.clock.runFor(6_000)
-  await expect(card.locator('[data-month]')).toHaveText('November 2026')
+  await expect(card.locator('[data-month]')).toHaveText('December 2026')
 })
 
 test('under reduced motion a build log day still lights up and shows its numbers, in place', async ({
@@ -481,11 +506,11 @@ test('under reduced motion a build log day still lights up and shows its numbers
   const card = page.locator('[data-build-log]')
   await card.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
   await expect(card).toHaveAttribute('data-build-log', 'ready', LOADED)
-  const day = card.getByRole('button', { name: /^Thursday, November 5:/ })
+  const day = card.getByRole('button', { name: /^Tuesday, December 1:/ })
   await day.focus()
   await expect(day).toHaveAttribute('aria-pressed', 'true')
   // The number is there at once, with no count up.
-  await expect(card.locator('[data-readout] [data-number]')).toHaveText('18', { timeout: 100 })
+  await expect(card.locator('[data-readout] [data-number]')).toHaveText('27', { timeout: 100 })
   await expect(card.locator('[data-readout]')).toContainText('Busiest day')
   // Lit, but nothing lifts or slides: no transforms, and the blocks light all at once.
   const styles = await card.evaluate((el) => {
@@ -566,7 +591,7 @@ test('a build log month change flows in, holds the card still, and lands on the 
   expect([...boxes]).toEqual([before])
   await expect(card).toHaveAttribute('data-settled', '', LOADED)
   await expect(card.locator('[data-month]')).toHaveText('October 2026')
-  await expect(card.locator('[data-changes]')).toHaveText('275')
+  await expect(card.locator('[data-changes]')).toHaveText('238')
   expect(await barMismatches(card)).toEqual([])
 })
 
@@ -576,20 +601,20 @@ test('a build log month change interrupted by another, and by a day, lands where
 }) => {
   test.skip(isMobile, 'Hover is a desktop pointer.')
   await page.goto('/')
-  const card = await showBuildLog(page)
+  const card = await showBuildLog(page, { hold: 'December 2026' })
   const older = card.getByRole('button', { name: 'Older month' })
   await older.click()
   await older.click()
-  // A day of September, picked while its bars are still on their way.
-  const day = card.locator('[data-chart] button').nth(4)
+  // A day of October (the 25th), picked while its bars are still on their way.
+  const day = card.locator('[data-chart] button').nth(24)
   await day.hover()
-  await expect(card.locator('[data-month]')).toHaveText('September 2026')
+  await expect(card.locator('[data-month]')).toHaveText('October 2026')
   await expect(day).toHaveAttribute('aria-pressed', 'true')
   const count = (await day.getAttribute('aria-label'))!.match(/: (\d+) change/)![1]
   await expect(card.locator('[data-readout] [data-number]')).toHaveText(count)
   await page.mouse.move(2, 2)
   await expect(card).toHaveAttribute('data-settled', '', LOADED)
-  await expect(card.locator('[data-month]')).toHaveText('September 2026')
+  await expect(card.locator('[data-month]')).toHaveText('October 2026')
   expect(await barMismatches(card)).toEqual([])
 })
 
@@ -598,7 +623,7 @@ test('under reduced motion a new build log month is simply there', async ({ page
   await page.goto('/')
   const card = await showBuildLog(page)
   await card.getByRole('button', { name: 'Older month' }).click()
-  await expect(card.locator('[data-changes]')).toHaveText('275', { timeout: 200 })
+  await expect(card.locator('[data-changes]')).toHaveText('238', { timeout: 200 })
   await expect(card).toHaveAttribute('data-settled', '', { timeout: 200 })
   const moving = await card.evaluate(
     // Any that takes time: the site's reduced-motion rule leaves near-zero transitions,
@@ -624,11 +649,11 @@ test('the build log card rises in and changes month in the right state even when
   await page.goto('/')
   const card = await showBuildLog(page)
   await expect(card).toHaveAttribute('data-entrance', 'idle')
-  await expect(card.locator('[data-changes]')).toHaveText('49')
+  await expect(card.locator('[data-changes]')).toHaveText('852')
   await expect.poll(() => barMismatches(card)).toEqual([])
   await card.getByRole('button', { name: 'Older month' }).click()
   await expect(card).toHaveAttribute('data-settled', '', LOADED)
-  await expect(card.locator('[data-changes]')).toHaveText('275')
+  await expect(card.locator('[data-changes]')).toHaveText('238')
   await expect.poll(() => barMismatches(card)).toEqual([])
 })
 
@@ -644,7 +669,7 @@ for (const width of [1440, 390]) {
     await page.goto('/')
     const card = await showBuildLog(page)
     for (const state of ['month', 'day'] as const) {
-      if (state === 'day') await card.getByRole('button', { name: /^Thursday, November 5:/ }).focus()
+      if (state === 'day') await card.getByRole('button', { name: /^Wednesday, November 25:/ }).focus()
       const tags = card.locator('[data-readout] .logcard-chip')
       expect(await tags.count(), state).toBeGreaterThan(1)
       for (const tag of await tags.all()) await expect(tag.locator('svg[aria-hidden="true"]')).toHaveCount(1)
