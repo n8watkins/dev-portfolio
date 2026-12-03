@@ -103,7 +103,7 @@ const BUILDS: Build[] = [
     kind: 'Desktop app',
     tagline: 'Speech-to-text for Windows',
     desc: 'Hold a hotkey, talk and let go: your words land at the cursor in any app, transcribed by Whisper on your own PC.',
-    liveSite: 'https://scribe.n8builds.dev',
+    liveSite: 'https://n8builds.dev/builds/scribe',
     accent: {
       text: 'text-sky-300',
       glow: 'from-sky-400/[0.14]',
