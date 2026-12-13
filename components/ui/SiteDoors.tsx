@@ -6,7 +6,7 @@ import { N8BUILDS, N8BUILDS_BUILD_COUNT, TECH_FOR_PROS } from '@/lib/sites'
 /**
  * The two sites this one leads to, each in its own brand: n8builds.dev's
  * cyan-to-blue and its n8 mark, Tech for Pros' white-to-light-blue and its
- * worker with a gear (components/ui/SiteIcon.tsx).
+ * own icon, the man at a laptop (components/ui/SiteIcon.tsx).
  * A gradient hairline frames each card, and a soft glow in the brand's colour
  * always surrounds it; on hover (or keyboard focus) the brand's colour washes
  * in, the glow brightens, the mark grows a touch and the arrow nudges out.

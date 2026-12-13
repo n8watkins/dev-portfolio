@@ -6,9 +6,12 @@ import { fadeInUpVariants, defaultAnimationConfig } from '@/lib/animations'
 
 // Fades in on the spot: the box never moves, so a pointer that lands on it
 // mid-reveal is still on it when the button is released.
+// `y: 0` at once: under reduced motion the server still renders the rising
+// variant's start (40px down), and without it the heading stayed 40px low,
+// over the block under it (the Contact line over its card).
 const fadeInPlaceVariants: Variants = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0.7, ease: 'easeOut' } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: 'easeOut', y: { duration: 0 } } },
 }
 
 /**

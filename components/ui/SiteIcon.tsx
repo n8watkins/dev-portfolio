@@ -3,10 +3,11 @@ import { N8BUILDS, TECH_FOR_PROS } from '@/lib/sites'
 
 /**
  * A site's mark as a small rounded tile, the same size and shape for both
- * sites: n8builds.dev's n8 comes on its own dark tile; Tech for Pros' worker
- * (drawn for a light page, on a transparent background) sits on a light tile,
- * rising from its bottom edge. Size it with a width and height class.
- * Decorative: the link it sits in names the site.
+ * sites: n8builds.dev's n8 comes on its own dark tile, and Tech for Pros'
+ * icon (the man at a laptop with a cyan arrow) on its own blue square, the
+ * same full square n8builds.dev's navbar and footer show. The corners are
+ * rounded here, not baked into the images. Size it with a width and height
+ * class. Decorative: the link it sits in names the site.
  */
 export default function SiteIcon({
   site,
@@ -17,29 +18,15 @@ export default function SiteIcon({
   className?: string
   rounded?: string
 }) {
-  if (site === 'n8builds') {
-    return (
-      <Image
-        src={N8BUILDS.icon}
-        alt=""
-        width={72}
-        height={72}
-        className={`shrink-0 object-contain ${rounded} ${className}`}
-      />
-    )
-  }
+  const { icon } = site === 'n8builds' ? N8BUILDS : TECH_FOR_PROS
   return (
-    <span
+    <Image
+      src={icon}
+      alt=""
       aria-hidden="true"
-      className={`relative block shrink-0 overflow-hidden bg-linear-to-b from-white to-sky-100 ring-1 ring-inset ring-white/60 ${rounded} ${className}`}
-    >
-      <Image
-        src={TECH_FOR_PROS.icon}
-        alt=""
-        width={72}
-        height={72}
-        className="absolute inset-x-[8%] bottom-0 h-[88%] w-[84%] object-contain object-bottom"
-      />
-    </span>
+      width={72}
+      height={72}
+      className={`shrink-0 object-contain ${rounded} ${className}`}
+    />
   )
 }
