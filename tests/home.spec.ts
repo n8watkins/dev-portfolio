@@ -1244,12 +1244,18 @@ test('every role shows its basics; only the roles with more to say expand', asyn
   await experience.getByRole('button', { name: 'Expand all' }).scrollIntoViewIfNeeded()
   const role = (name: string) => experience.locator('div.group\\/exp', { hasText: name })
   // The basics show with no click, for every role.
+  // Lobi Technologies (from 2026-12): a line on what the company does, then the basics, no link.
+  const lobi = role('Lobi Technologies')
+  await expect(lobi.getByRole('heading', { name: 'Lead Developer', exact: true })).toBeVisible()
+  await expect(lobi.getByText(/supporters spend Points to back the option they want/)).toBeVisible()
+  await expect(lobi.getByText(/Lead engineering for the platform/)).toBeVisible()
+  await expect(lobi.getByRole('link')).toHaveCount(0)
   await expect(role('Tech for Pros').getByText(/Deployed AI receptionists in a 12-client pilot/)).toBeVisible()
   await expect(role('Lifeline Clinical Labs').getByText(/Python order-entry pipeline/)).toBeVisible()
   await expect(role('Realtek Solutions').getByText(/Launched 5\+ small-business websites/)).toBeVisible()
   await expect(role('The Coder School').getByText(/Taught JavaScript, Python/)).toBeVisible()
-  // Three roles expand; Realtek and The Coder School don't, and the school's site isn't linked.
-  for (const name of ['Tech for Pros', 'Appturnity', 'Donovan Golf']) {
+  // Four roles expand; Realtek and The Coder School don't, and the school's site isn't linked.
+  for (const name of ['Lobi Technologies', 'Tech for Pros', 'Appturnity', 'Donovan Golf']) {
     await expect(role(name).locator('[data-role-toggle]'), name).toHaveCount(1)
   }
   for (const name of ['Lifeline Clinical Labs', 'Realtek Solutions', 'The Coder School']) {
@@ -1264,18 +1270,18 @@ test('"Expand all" opens the roles with more in place, and closes them again', a
   const experience = page.locator('#experience')
   const toggles = experience.locator('[data-role-toggle]')
   await experience.getByRole('button', { name: 'Expand all' }).scrollIntoViewIfNeeded()
-  await expect(toggles).toHaveCount(3)
+  await expect(toggles).toHaveCount(4)
   const more = experience.getByText(/single configuration-driven Cloudflare Worker/)
   await expect(more).toBeHidden()
   await experience.getByRole('button', { name: 'Expand all' }).click()
-  for (let i = 0; i < 3; i++) await expect(toggles.nth(i)).toHaveAttribute('aria-expanded', 'true')
+  for (let i = 0; i < 4; i++) await expect(toggles.nth(i)).toHaveAttribute('aria-expanded', 'true')
   await expect(more).toBeVisible()
   // The sites built there come with it, as preview cards that link to them.
   const site = experience.getByRole('link', { name: /riverwoodranch\.web\.app/ })
   await expect(site).toBeVisible()
   await expect(site).toHaveAttribute('href', 'https://riverwoodranch.web.app/')
   await experience.getByRole('button', { name: 'Collapse all' }).click()
-  for (let i = 0; i < 3; i++) await expect(toggles.nth(i)).toHaveAttribute('aria-expanded', 'false')
+  for (let i = 0; i < 4; i++) await expect(toggles.nth(i)).toHaveAttribute('aria-expanded', 'false')
 })
 
 test('after "Expand all" every role, The Coder School included, lights up on hover', async ({
@@ -1286,9 +1292,10 @@ test('after "Expand all" every role, The Coder School included, lights up on hov
   const experience = page.locator('#experience')
   await experience.getByRole('button', { name: 'Expand all' }).scrollIntoViewIfNeeded()
   await experience.getByRole('button', { name: 'Expand all' }).click()
-  await expect(experience.locator('[data-role-toggle][aria-expanded="true"]')).toHaveCount(3)
+  await expect(experience.locator('[data-role-toggle][aria-expanded="true"]')).toHaveCount(4)
   const roles = experience.locator('div.group\\/exp')
   const names = [
+    'Lobi Technologies',
     'Tech for Pros',
     'Appturnity',
     'Lifeline Clinical Labs',

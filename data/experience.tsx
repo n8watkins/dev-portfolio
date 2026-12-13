@@ -6,9 +6,12 @@ export type WorkExperienceItem = {
    * and Donovan Golf (2026-11-24) have one; the sites built for clients are `sites`.
    */
   companyUrl?: string
-  location: string
+  /** Where the role is; left out when it isn't settled yet (Lobi Technologies). */
+  location?: string
   role: string
   period: string
+  /** One line on what the company does, under its name, for a company the reader won't know. */
+  about?: string
   /** A short list every visitor sees, with no click (owner, round 5 of 2026-11-09). */
   basics: string[]
   /**
@@ -50,6 +53,26 @@ export type WorkExperienceItem = {
 
 /** The roles follow the resume of November 2026: its titles, dates and claims. */
 export const workExperience: WorkExperienceItem[] = [
+  {
+    // Starting now (owner, 2026-12-13: "we're starting at lobi technologies ... im the
+    // lead developer there"), so the lines say what the role covers, not what it has
+    // done. No link and no picture: its real domain isn't confirmed yet.
+    id: 7,
+    company: 'Lobi Technologies',
+    role: 'Lead Developer',
+    period: 'December 2026 – Present',
+    about:
+      'Lobi lets creators and organizations run campaigns where supporters spend Points to back the option they want, and holds the organizer to the result.',
+    basics: [
+      'Lead engineering for the platform across its Supporter, Partner and Admin sides.',
+      'Taking the product from a working demo to its first paid pilot: checkout, wallet, and invite-only guest participation.',
+    ],
+    more: [
+      'Own money correctness: Points issued once per confirmed payment, an audited ledger, refunds and disputes, and Partner payouts reconciled against bank records.',
+      'Build the Partner tools: audiences with consent and opt-outs, invites, delivery tracking, and campaign follow-through with proof of outcome.',
+      'Run security and launch readiness: access and spend rules, database permissions, monitoring, restore drills, mobile and accessibility checks.',
+    ],
+  },
   {
     id: 5,
     company: 'Tech for Pros',

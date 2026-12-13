@@ -311,7 +311,9 @@ const Experience = () => {
                           <span className="rounded-full border border-sky-500/20 bg-sky-500/10 px-2.5 py-0.5 text-xs font-semibold tracking-wider text-sky-400 uppercase">
                             {item.period}
                           </span>
-                          <span className="text-xs text-slate-400">{item.location}</span>
+                          {item.location && (
+                            <span className="text-xs text-slate-400">{item.location}</span>
+                          )}
                         </div>
                         <h3 className="text-xl leading-snug font-bold text-slate-100 md:text-2xl/8">
                           {item.role}
@@ -332,6 +334,12 @@ const Experience = () => {
                             item.company
                           )}
                         </p>
+                        {/* What the company does, for one the reader won't know */}
+                        {item.about && (
+                          <p className="mt-1.5 text-sm leading-relaxed text-pretty text-slate-400">
+                            {item.about}
+                          </p>
+                        )}
                         {/* What I did, in short, for every role */}
                         <Bullets items={item.basics} className="mt-3" />
                         {/* "More" only on the roles with more to say */}
