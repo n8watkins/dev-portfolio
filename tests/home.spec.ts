@@ -1247,7 +1247,9 @@ test('every role shows its basics; only the roles with more to say expand', asyn
   // Lobi Technologies (from 2026-12): a line on what the company does, then the basics, no link.
   const lobi = role('Lobi Technologies')
   await expect(lobi.getByRole('heading', { name: 'Lead Developer', exact: true })).toBeVisible()
-  await expect(lobi.getByText(/supporters spend Points to back the option they want/)).toBeVisible()
+  await expect(lobi.getByText('Los Angeles, CA · Part-time')).toBeVisible()
+  await expect(lobi.getByText(/supporters spend Points/)).toHaveCount(0)
+  await expect(lobi.getByText('Building checkout, wallet, and invite-only guest participation.')).toBeVisible()
   await expect(lobi.getByText(/Lead engineering for the platform/)).toBeVisible()
   await expect(lobi.getByRole('link')).toHaveCount(0)
   await expect(role('Tech for Pros').getByText(/Deployed AI receptionists in a 12-client pilot/)).toBeVisible()

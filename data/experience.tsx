@@ -6,7 +6,7 @@ export type WorkExperienceItem = {
    * and Donovan Golf (2026-11-24) have one; the sites built for clients are `sites`.
    */
   companyUrl?: string
-  /** Where the role is; left out when it isn't settled yet (Lobi Technologies). */
+  /** Where the role is; left out when it isn't settled yet. */
   location?: string
   role: string
   period: string
@@ -60,12 +60,13 @@ export const workExperience: WorkExperienceItem[] = [
     id: 7,
     company: 'Lobi Technologies',
     role: 'Lead Developer',
+    // Owner, 2026-12-13: "its Los Angeles - PT position we dont need a company line", and
+    // the second line says what is being built, not what stage the product is at.
+    location: 'Los Angeles, CA · Part-time',
     period: 'December 2026 – Present',
-    about:
-      'Lobi lets creators and organizations run campaigns where supporters spend Points to back the option they want, and holds the organizer to the result.',
     basics: [
       'Lead engineering for the platform across its Supporter, Partner and Admin sides.',
-      'Taking the product from a working demo to its first paid pilot: checkout, wallet, and invite-only guest participation.',
+      'Building checkout, wallet, and invite-only guest participation.',
     ],
     more: [
       'Own money correctness: Points issued once per confirmed payment, an audited ledger, refunds and disputes, and Partner payouts reconciled against bank records.',
