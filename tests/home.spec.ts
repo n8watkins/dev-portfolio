@@ -39,6 +39,8 @@ test('the n8builds.dev teaser links each build to its n8builds.dev page', async 
   await teaser.scrollIntoViewIfNeeded()
   for (const [name, slug, live] of [
     ['Solara', 'solara', 'https://solara-uv.web.app'],
+    ['n8games', 'n8games', 'https://partygames.n8builds.dev'],
+    ['VoiceDock', 'voicedock', null],
     ['TL;DW', 'tldw', null],
   ] as const) {
     // A click that lands before the carousel hydrates does nothing (seen in
@@ -68,14 +70,18 @@ test('the n8builds.dev teaser links each build to its n8builds.dev page', async 
     'https://pivot.n8builds.dev/welcome'
   )
   await expect(teaser.getByRole('link', { name: /See the build: Pivot/ })).toHaveCount(0)
-  // Seven in all, a dot each, as the hero's n8builds.dev card says ("7 builds"): KeysReady left the
-  // teaser on 2026-11-11 (owner: it is not teased for now).
-  await expect(teaser.getByRole('button', { name: /^Show / })).toHaveCount(7)
-  await expect(teaser.getByText(/^Pivot, 7 of 7$/)).toBeVisible()
+  // Eight in all, a dot each, in n8builds.dev's order (2026-12-13), Pivot last. Piper TTS is
+  // VoiceDock since 2026-11-02. KeysReady left the teaser on 2026-11-11 (owner: it is not teased
+  // for now).
+  await expect(teaser.getByRole('button', { name: /^Show / })).toHaveCount(8)
+  await expect(teaser.getByText(/^Pivot, 8 of 8$/)).toBeVisible()
+  await expect(teaser.getByRole('button', { name: 'Show Piper TTS' })).toHaveCount(0)
   await expect(teaser.getByRole('button', { name: 'Show KeysReady' })).toHaveCount(0)
   await expect(teaser).not.toContainText('KeysReady')
   await expect(page.locator('a[href*="keysready"], img[src*="keysready"]')).toHaveCount(0)
-  await expect(page.getByRole('link', { name: /7 builds · all open source/ }).first()).toBeVisible()
+  // The hero's card counts every build page on n8builds.dev's /builds (13 on 2026-12-13), not
+  // the teaser's picks.
+  await expect(page.getByRole('link', { name: /13 builds · all open source/ }).first()).toBeVisible()
 })
 
 /**
