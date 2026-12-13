@@ -133,3 +133,19 @@ test.describe('the hero portrait without JavaScript or with reduced motion', () 
     await context.close()
   })
 })
+
+/** The same phone portrait size as n8builds.dev (owner, 2026-12-13: "190px"). */
+test.describe('the hero portrait on a phone', () => {
+  for (const [width, height] of [
+    [390, 844],
+    [360, 740],
+  ]) {
+    test(`is 190px across at ${width}px wide`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto('/')
+      const box = (await page.locator('#home [data-hero-portrait]').boundingBox())!
+      expect(box.width).toBeCloseTo(190, 0)
+      expect(box.height).toBeCloseTo(190, 0)
+    })
+  }
+})

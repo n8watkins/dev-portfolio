@@ -95,7 +95,7 @@ const PortraitRotator: React.FC<PortraitRotatorProps> = ({
   alt,
   intervalMs = 3000,
   transition = 'fade',
-  sizes = '(max-width: 320px) 17rem, (max-width: 768px) 17rem, 20rem',
+  sizes = '(max-width: 424px) 190px, (max-width: 768px) 19rem, 20rem',
 }) => {
   const [index, setIndex] = useState(0)
   const [hasRotated, setHasRotated] = useState(false)
