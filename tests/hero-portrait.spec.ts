@@ -139,6 +139,7 @@ test.describe('the hero portrait on a phone', () => {
   for (const [width, height] of [
     [390, 844],
     [360, 740],
+    [430, 932],
   ]) {
     test(`is 190px across at ${width}px wide`, async ({ page }) => {
       await page.setViewportSize({ width, height })

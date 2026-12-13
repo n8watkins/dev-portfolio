@@ -112,7 +112,7 @@ const Hero = () => {
           </div>
           <div
             data-hero-portrait=""
-            className="hero-slide-r w-[190px] h-[190px] 1lg:w-76 1lg:h-76 sm:w-[20rem] sm:h-80 2xl:w-104 2xl:h-104 relative shrink-0"
+            className="hero-slide-r w-[190px] h-[190px] sm:w-[20rem] sm:h-80 2xl:w-104 2xl:h-104 relative shrink-0"
           >
             <div className="aspect-square w-full h-full relative">
               <div className="absolute inset-0 dark:bg-black/20 rounded-full z-10"></div>
