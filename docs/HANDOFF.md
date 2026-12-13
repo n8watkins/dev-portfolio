@@ -213,7 +213,7 @@ Round three, once it was live (owner, 2026-11-25): "couple small snags. my head 
 ## Tech for Pros (owner, 2026-11-01)
 
 - Tech for Pros (techforpros.com), my SaaS for service businesses, is where I work now: the hero card ("Where I work"), the footer's card, the Experience entry, About and the footer name techforpros.com and link to it.
-- Its mark (a worker in a cap holding a blue gear) is `public/brand/techforpros-icon.webp`, shown on a light tile by `components/ui/SiteIcon.tsx`; `lib/sites.ts` holds both sites' names, URLs and marks.
+- Its mark (its own icon since 2026-12-12: a man at a laptop with a cyan arrow, on a blue square) is `public/brand/techforpros-icon-2026-12.webp`, a copy of n8builds-web's `public/brands/techforpros.webp`, rounded in CSS by `components/ui/SiteIcon.tsx`; `lib/sites.ts` holds both sites' names, URLs and marks.
 - Appturnity appears only as a past role in Experience (Full-Stack Developer, March 2023 to June 2026, with its client sites' screenshots, no links) and is never linked; About describes those years as building client apps at a consulting firm, without naming it. `tests/home.spec.ts` checks both.
 - The footer's site-map column "My sites" lists both sites with their marks, and the footer ends with "Built in public at n8builds.dev" (`components/ui/BuiltInPublic.tsx`).
 - Tech for Pros' Experience entry shows the landscaping template until Tech for Pros has its own screenshots.
@@ -242,8 +242,8 @@ Round three, once it was live (owner, 2026-11-25): "couple small snags. my head 
 
 ## The n8builds.dev teaser
 
-Under the projects, `components/Projects/BuildsTeaser.tsx` shows n8builds.dev's builds one at a time (Scribe, OpenPing, Solara, TubeVault, Piper TTS, TL;DW; Portfolio Rank left it for the project rows on 2026-11-08), each with its real icon (`public/builds/<slug>/`), its accent, a Live site link when it has one and "See the build" on n8builds.dev (owner, 2026-10-26; it replaced the "Building in public" bento card and the More builds strip).
-  Since round 4 of 2026-11-09 it also shows two upcoming builds (KeysReady, Pivot, from n8builds-web's `data/upcoming.ts`) with "Join the waitlist" (`https://n8builds.dev/upcoming?interest=<slug>#waitlist`) and their landing pages.
+Under the projects, `components/Projects/BuildsTeaser.tsx` shows n8builds.dev's builds one at a time, in that site's order (2026-12-13: OpenPing, Solara, Scribe, n8games, VoiceDock, TubeVault, TL;DW, then Pivot; Portfolio Rank left it for the project rows on 2026-11-08), each with its real icon (`public/builds/<slug>/`), its accent, a Live site link when it has one and "See the build" on n8builds.dev (owner, 2026-10-26; it replaced the "Building in public" bento card and the More builds strip).
+  Since round 4 of 2026-11-09 it also shows upcoming builds (Pivot today; KeysReady left it on 2026-11-11; from n8builds-web's `data/upcoming.ts`) with "Join the waitlist" (`https://n8builds.dev/upcoming?interest=<slug>#waitlist`) and their landing pages.
 
 ## The build log card
 

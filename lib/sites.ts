@@ -10,13 +10,25 @@ export const N8BUILDS = {
   icon: '/tab/n8-icon.png',
 }
 
-/** Open source builds on n8builds.dev; the hero card and the About chips both read this. */
-export const N8BUILDS_BUILD_COUNT = 7
+/**
+ * Open source builds on n8builds.dev, for the hero card's "13 builds · all
+ * open source": the build pages its /builds index links to (counted on the
+ * live site, 2026-12-13: release-kit, Scribe, Pulse, Traybay, n8builds.dev,
+ * the developer portfolio, Portfolio Rank, n8games, VoiceDock, OpenPing,
+ * TL;DW, TubeVault and Solara), each with a public repo on GitHub. Not the
+ * number of builds in the teaser under the projects, which picks a few.
+ */
+export const N8BUILDS_BUILD_COUNT = 13
 
 export const TECH_FOR_PROS = {
   name: 'Tech for Pros',
   domain: 'techforpros.com',
   url: 'https://techforpros.com',
-  /** A worker in a cap holding a blue gear, on a transparent background. */
-  icon: '/brand/techforpros-icon.webp',
+  /**
+   * Its own icon (owner, 2026-12-12): the man at a laptop with a cyan arrow, on
+   * its blue square, 256px. A copy of n8builds-web's public/brands/techforpros.webp
+   * (made by its scripts/gen-techforpros-icon.mjs); the corners are rounded in CSS.
+   * A new name, not the old worker's, so no browser or image cache keeps showing the worker.
+   */
+  icon: '/brand/techforpros-icon-2026-12.webp',
 }

@@ -15,11 +15,14 @@ import { trackProjectEvent } from '@/lib/analytics'
 
 /**
  * The n8builds.dev card under the projects: the site's name as a link, "See
- * more of my selected work" under it, then its builds one at a time, the
- * featured ones (OpenPing, Solara) first, shown in use. Each shows its
- * own icon and accent, what it is, a link to
- * its live site when it has one, and "See the build" on n8builds.dev. The
- * facts come from n8builds-web's data/builds.tsx and Lab rows.
+ * more of my selected work" under it, then its builds one at a time, in the
+ * order n8builds.dev shows them (2026-12-13): the Lab's Featured (OpenPing,
+ * Solara), Scribe (my daily driver), n8games (its party room ad), the Lab's
+ * Chrome extensions (VoiceDock, TubeVault, TL;DW), then Pivot from What's
+ * cookin'. Most are shown in use. Each shows its own icon and accent, what it
+ * is, a link to its live site when it has one, and "See the build" on
+ * n8builds.dev. The facts, clips and icons come from n8builds-web's
+ * data/builds.tsx, data/n8games and the Lab's rows.
  *
  * It advances every 7 seconds, pauses while hovered or focused (WCAG 2.2.2),
  * and holds still under reduced motion; the arrows and dots step by hand.
@@ -63,7 +66,7 @@ const BUILDS: Build[] = [
     icon: '/builds/openping/icon.svg',
     kind: 'Web tool',
     tagline: 'Uptime monitoring on your own Cloudflare',
-    desc: 'Watches live demos and sites without counting their scheduled off-hours as downtime.',
+    desc: 'Know the moment a site goes down and share a status page, all from your own Cloudflare account on its free plan. Scheduled off-hours never count as downtime.',
     liveSite: 'https://openping.n8builds.dev',
     accent: {
       text: 'text-emerald-300',
@@ -83,7 +86,7 @@ const BUILDS: Build[] = [
     icon: '/builds/solara/icon.png',
     kind: 'Web app',
     tagline: 'Personal UV planner',
-    desc: 'The UV index is a number, not an answer. Solara turns live UV, your skin type and your sunscreen into safe sun windows.',
+    desc: 'See when you can be outside without burning: Solara turns live UV, your skin type and your sunscreen into a lower-UV window for each activity. No account needed.',
     liveSite: 'https://solara-uv.web.app',
     accent: {
       text: 'text-orange-300',
@@ -112,6 +115,46 @@ const BUILDS: Build[] = [
     },
   },
   {
+    slug: 'n8games',
+    // The real party room, from the n8games page's hero clip (its phone crop).
+    clip: {
+      src: '/builds/n8games/clip.mp4',
+      poster: '/builds/n8games/clip-poster.webp',
+      alt: 'A loop from the real party room: on the bar floor, under the lights of the games you can play, a red pawn kicks a blue one over and it gets back up, a ghost points and laughs, and an orange pawn jumps.',
+    },
+    name: 'n8games',
+    icon: '/builds/n8games/icon.png',
+    kind: 'Web app',
+    tagline: 'Party games on your phones',
+    desc: 'Party games for friends in one room: everyone joins from their own phone with a code, walks a piece around the room and picks the next game by standing in its light.',
+    liveSite: 'https://partygames.n8builds.dev',
+    accent: {
+      text: 'text-amber-300',
+      glow: 'from-amber-400/[0.14]',
+      bar: 'bg-amber-400',
+      rgb: '240 162 75',
+    },
+  },
+  {
+    slug: 'voicedock',
+    clip: {
+      src: '/builds/voicedock/clip.mp4',
+      poster: '/builds/voicedock/clip-poster.webp',
+      alt: 'VoiceDock in use: two paragraphs of an n8builds.dev post selected, then read aloud by a local Piper voice, its player bar in the corner',
+    },
+    name: 'VoiceDock',
+    icon: '/builds/voicedock/icon.svg',
+    kind: 'Chrome extension',
+    tagline: 'Read any page aloud, locally',
+    desc: 'Highlight text on any page and hear it read aloud by Piper or Kokoro voices running on your own machine. No cloud, no keys.',
+    accent: {
+      text: 'text-violet-300',
+      glow: 'from-violet-400/[0.14]',
+      bar: 'bg-violet-400',
+      rgb: '167 139 250',
+    },
+  },
+  {
     slug: 'tubevault',
     shot: {
       src: '/builds/tubevault/shot-2026-10.webp',
@@ -131,31 +174,17 @@ const BUILDS: Build[] = [
     },
   },
   {
-    slug: 'piper-tts',
-    shot: {
-      src: '/builds/piper-tts/shot-2026-10.webp',
-      alt: "Piper TTS's popup, reading text aloud",
-      contain: true,
-    },
-    name: 'Piper TTS',
-    icon: '/builds/piper-tts/icon.png',
-    kind: 'Chrome extension',
-    tagline: 'Fully local read-aloud for Chrome',
-    desc: 'Highlight text, right-click, and hear it read aloud by a Piper model running fully on your machine. No cloud, no keys.',
-    accent: {
-      text: 'text-violet-300',
-      glow: 'from-violet-400/[0.14]',
-      bar: 'bg-violet-400',
-      rgb: '167 139 250',
-    },
-  },
-  {
     slug: 'tldw',
+    clip: {
+      src: '/builds/tldw/clip.mp4',
+      poster: '/builds/tldw/clip-poster.webp',
+      alt: "TL;DW in use: on a YouTube video, a press on TL;DW under it, then the video's summary from Gemini in a panel right on the page",
+    },
     name: 'TL;DW',
-    icon: '/builds/tldw/icon.png',
+    icon: '/builds/tldw/icon.svg',
     kind: 'Chrome extension',
-    tagline: 'One-keystroke YouTube to Gemini',
-    desc: "On any YouTube video, press Alt+G: it opens Gemini with your saved prompt and the video, and submits. Too Long; Didn't Watch.",
+    tagline: 'Short summaries of YouTube videos',
+    desc: 'Get a short summary of any YouTube video right on the page, from Gemini with your own free key, or open it in ChatGPT or Claude.',
     accent: {
       text: 'text-orange-300',
       glow: 'from-orange-400/[0.14]',
