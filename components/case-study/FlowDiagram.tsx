@@ -97,7 +97,8 @@ export default function FlowDiagram({ flow }: { flow: Flow }) {
                 }
                 style={{ left: `${label.x}%`, top: `${label.y}%` }}
               >
-                {edge.answer}
+                {/* Written out, not CSS capitalize: in Chromium's screenshots only some labels came out capitalized. */}
+                {edge.answer === 'yes' ? 'Yes' : 'No'}
               </span>
             )
           })}
