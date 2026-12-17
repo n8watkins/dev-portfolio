@@ -1,0 +1,477 @@
+/*
+ * FlowDiagram: a top-to-bottom outline on phones and tablets, a left-to-right
+ * grid with SVG lines from 1024px. Colors mean something and nothing else:
+ * sky blue (the portfolio's color for anything you can press) is a question
+ * and the reader's path, green an end that goes as planned, amber a fallback,
+ * slate a box that just keeps going. Ported from n8builds.dev, where the path
+ * is cyan.
+ */
+
+.figure {
+  --flow-line: rgb(100 116 139 / 0.7);
+  /* Tailwind's sky-300 and sky-400. */
+  --flow-lit: #7dd3fc;
+  --flow-lit-rgb: 56 189 248;
+  /* The card the diagram sits on (white at 2% over darkBlue), for the labels that cover a line. */
+  --flow-surface: #121b2e;
+  --flow-good: #34d399;
+  --flow-fallback: #fbbf24;
+  --flow-neutral: #94a3b8;
+  margin: 0;
+}
+
+.title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgb(203 213 225);
+}
+
+.canvas {
+  position: relative;
+  margin-top: 1rem;
+}
+
+.lines,
+.edgeLabel {
+  display: none;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  /* On a tablet the outline stays the width of a phone's, so boxes don't run long and thin. */
+  max-width: 34rem;
+}
+
+/* The outline: each branch indented one step, a decision's line running down its left past the yes branch to the no branch. */
+.item {
+  --indent: 1.25rem;
+  position: relative;
+  margin-left: calc(var(--depth) * var(--indent));
+}
+
+.rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc((var(--level) - var(--depth)) * var(--indent) + 0.75rem - 1px);
+  width: 2px;
+  background: var(--flow-line);
+}
+
+.lead {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+  padding-left: calc(0.75rem - 1px);
+  transition: opacity 200ms ease;
+}
+
+.lead[data-branch] {
+  position: relative;
+  padding-left: 0.5rem;
+}
+
+/* From the decision's line above, round the corner into the answer. */
+.elbow {
+  position: absolute;
+  top: 0;
+  left: calc(0.75rem - 1px - var(--indent));
+  width: calc(var(--indent) - 0.75rem + 1px + 1rem);
+  height: 50%;
+  border-left: 2px solid var(--flow-line);
+  border-bottom: 2px solid var(--flow-line);
+  border-bottom-left-radius: 0.5rem;
+}
+
+.lead[data-branch] .pill {
+  margin-left: 0.5rem;
+}
+
+/* A short line down from the box above, ending in an arrowhead. */
+.stem {
+  position: relative;
+  width: 2px;
+  height: 1.5rem;
+  background: var(--flow-line);
+}
+
+.stem::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  translate: -50% 0;
+  border: 5px solid transparent;
+  border-top: 6px solid var(--flow-line);
+  border-bottom-width: 0;
+}
+
+.pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgb(203 213 225);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 999px;
+  padding: 0.05rem 0.55rem;
+  background: #0a1222;
+}
+
+.box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 0.875rem;
+  background: #0b1222;
+  padding: 0.75rem 0.9rem;
+  color: rgb(226 232 240);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  transition:
+    box-shadow 200ms ease,
+    border-color 200ms ease;
+}
+
+.label {
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.item[data-kind='decision'] .box {
+  border-color: rgb(var(--flow-lit-rgb) / 0.45);
+  background: #081a26;
+}
+
+.item[data-tone='good'] .box {
+  border-color: rgb(52 211 153 / 0.55);
+  background: #07201b;
+}
+
+.item[data-tone='fallback'] .box {
+  border-color: rgb(251 191 36 / 0.55);
+  background: #211a08;
+}
+
+.item[data-tone='neutral'] .box {
+  border-style: dashed;
+  border-color: rgb(148 163 184 / 0.45);
+}
+
+.item[data-state='lit'] .box {
+  border-color: var(--flow-lit);
+  box-shadow:
+    0 0 0 1px var(--flow-lit),
+    0 0 1.25rem rgb(var(--flow-lit-rgb) / 0.25);
+}
+
+/* An end the path reaches keeps the color of what it means, lit around it. */
+.item[data-state='lit'][data-tone='good'] .box {
+  border-color: var(--flow-good);
+  box-shadow:
+    0 0 0 1px var(--flow-good),
+    0 0 1.25rem rgb(var(--flow-lit-rgb) / 0.3);
+}
+
+.item[data-state='lit'][data-tone='fallback'] .box {
+  border-color: var(--flow-fallback);
+  box-shadow:
+    0 0 0 1px var(--flow-fallback),
+    0 0 1.25rem rgb(var(--flow-lit-rgb) / 0.3);
+}
+
+.rail[data-state='lit'] {
+  background: var(--flow-lit);
+}
+
+.item[data-state='lit'] .elbow {
+  border-color: var(--flow-lit);
+}
+
+.item[data-state='lit'] .stem,
+.item[data-state='lit'] .stem::after {
+  background: var(--flow-lit);
+  border-top-color: var(--flow-lit);
+}
+
+.item[data-state='lit'] .stem::after {
+  background: none;
+}
+
+.item[data-state='lit'] .pill {
+  border-color: var(--flow-lit);
+  color: var(--flow-lit);
+}
+
+/* Dimmed by color, not opacity: a box stays opaque so the lines under it stay hidden. */
+.item[data-state='dim'] .lead {
+  opacity: 0.35;
+}
+
+.item[data-state='dim'] .box {
+  border-color: rgb(255 255 255 / 0.07);
+  background: #090e1a;
+  color: rgb(100 116 139);
+}
+
+.item[data-state='dim'] .answer {
+  opacity: 0.55;
+}
+
+.answers {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.answer {
+  flex: 1;
+  min-height: 2.75rem;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 0.625rem;
+  background: rgb(255 255 255 / 0.04);
+  color: rgb(241 245 249);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.answer:hover {
+  border-color: rgb(var(--flow-lit-rgb) / 0.6);
+  background: rgb(var(--flow-lit-rgb) / 0.08);
+}
+
+.answer:focus-visible {
+  outline: 2px solid var(--flow-lit);
+  outline-offset: 2px;
+}
+
+.answer[aria-pressed='true'] {
+  border-color: var(--flow-lit);
+  background: var(--flow-lit);
+  color: #0f172a;
+}
+
+.result {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.outcome {
+  flex: 1 1 18rem;
+  margin: 0;
+  min-height: 3rem;
+  border-left: 3px solid rgb(255 255 255 / 0.14);
+  padding: 0.25rem 0 0.25rem 0.875rem;
+  color: rgb(203 213 225);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.outcome[data-tone='good'] {
+  border-left-color: var(--flow-good);
+}
+
+.outcome[data-tone='fallback'] {
+  border-left-color: var(--flow-fallback);
+}
+
+.outcome[data-tone='neutral'] {
+  border-left-color: var(--flow-neutral);
+}
+
+.outcomeLabel {
+  font-weight: 700;
+  color: rgb(241 245 249);
+}
+
+.reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 0.625rem;
+  color: rgb(203 213 225);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reset:hover {
+  border-color: rgb(var(--flow-lit-rgb) / 0.6);
+  color: #bae6fd;
+}
+
+.reset:focus-visible {
+  outline: 2px solid var(--flow-lit);
+  outline-offset: 2px;
+}
+
+.legend {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  font-size: 0.8125rem;
+  color: rgb(148 163 184);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.25rem;
+  border: 2px solid var(--flow-neutral);
+}
+
+.legend [data-tone='good'] .swatch {
+  border-color: var(--flow-good);
+}
+
+.legend [data-tone='fallback'] .swatch {
+  border-color: var(--flow-fallback);
+}
+
+.legend [data-tone='path'] .swatch {
+  border-color: var(--flow-lit);
+  background: rgb(var(--flow-lit-rgb) / 0.25);
+}
+
+@media (min-width: 1024px) {
+  .lines {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .lines path {
+    fill: none;
+    stroke: var(--flow-line);
+    stroke-width: 1.5;
+    transition:
+      stroke 200ms ease,
+      opacity 200ms ease;
+  }
+
+  .lines path[data-state='lit'] {
+    stroke: var(--flow-lit);
+    stroke-width: 2.5;
+  }
+
+  .lines path[data-state='dim'] {
+    opacity: 0.3;
+  }
+
+  .edgeLabel {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    translate: -50% -50%;
+    padding: 0 0.3rem;
+    border-radius: 0.375rem;
+    background: var(--flow-surface);
+    color: rgb(203 213 225);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.4;
+    text-transform: capitalize;
+    transition: opacity 200ms ease;
+  }
+
+  .edgeLabel[data-along='across'] {
+    translate: -50% -130%;
+  }
+
+  .edgeLabel[data-state='lit'] {
+    color: var(--flow-lit);
+  }
+
+  .edgeLabel[data-state='dim'] {
+    opacity: 0.35;
+  }
+
+  .list {
+    max-width: none;
+    display: grid;
+    grid-template-columns: repeat(var(--ranks), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--lanes), minmax(5rem, 1fr));
+  }
+
+  .item {
+    position: relative;
+    grid-column: calc(var(--rank) + 1);
+    grid-row: calc(var(--lane) + 1);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 1.25rem;
+  }
+
+  .item[data-first] {
+    padding-left: 0;
+  }
+
+  .lead,
+  .rail {
+    display: none;
+  }
+
+  .box {
+    width: 100%;
+    font-size: 0.875rem;
+  }
+
+  /* The arrowhead where the line comes in, at the middle of the box's left side. */
+  .item:not([data-first]) .box::before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    top: 50%;
+    translate: 0 -50%;
+    border: 5px solid transparent;
+    border-left: 7px solid var(--flow-line);
+    border-right-width: 0;
+  }
+
+  .item[data-state='lit']:not([data-first]) .box::before {
+    border-left-color: var(--flow-lit);
+  }
+
+  .answer {
+    min-height: 2.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .box,
+  .answer,
+  .lines path,
+  .edgeLabel {
+    transition: none;
+  }
+}
