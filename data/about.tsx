@@ -20,20 +20,21 @@ export interface AboutScene {
 }
 
 /**
- * The one portrait (owner, 2026-11-08: one, not two). The owner hasn't picked
- * which yet; the photo portrait stands in.
+ * The one portrait (owner, 2026-11-08: one, not two): a close-up of him at the
+ * Claude Pasadena meetup, picked by the owner on 2026-12-16.
  */
 export const aboutPortrait = {
-  src: '/hero/portrait.jpg',
+  src: '/about/portrait.webp',
   alt: 'Photo of Nathan Watkins',
 }
 
 /**
  * The story, in a few scenes, each with a photo. To add a photo: put it in
  * public/about/ (4:3, at least 1200x900, WebP) and set its `src` here.
- * Until the owner makes his own (owner, 2026-11-25), the first two are stock
- * photos (credits in public/about/CREDITS.md) and the setup is a screenshot
- * of n8builds.dev; their alt text says what is in them, never that it is him.
+ * At work is his own talk at Claude Pasadena (owner, 2026-12-16). Until he
+ * makes his own for the others (owner, 2026-11-25), Los Angeles is a stock
+ * photo (credit in public/about/CREDITS.md) and the setup is a screenshot of
+ * n8builds.dev; their alt text says what is in them, never that it is him.
  */
 export const aboutScenes: Omit<AboutScene, 'body'>[] = [
   {
@@ -42,8 +43,8 @@ export const aboutScenes: Omit<AboutScene, 'body'>[] = [
     title: 'Using AI to help people get things done',
     mood: 'work',
     photo: {
-      src: '/about/at-work.webp',
-      alt: 'An electrician in a yellow hard hat and work gloves wiring a panel on a wall',
+      src: '/about/talk.webp',
+      alt: 'Nathan Watkins giving a talk at Claude Pasadena, at the mic beside the slide "Today: a conversation."',
       wanted: 'You at work: at your desk, or with a client or team, 4:3 landscape',
     },
   },

@@ -74,19 +74,17 @@ test('the About page tells the story in scenes with one portrait, and nothing el
   ]) {
     await expect(main.getByRole('heading', { level: 2, name: title })).toBeAttached()
   }
-  // Each scene has its photo (stock photos and an n8builds.dev screenshot until
-  // the owner makes his own, 2026-11-25), each saying what is in it and none
-  // claiming to be Nathan.
+  // Each scene has its photo, each saying what is in it. At work is Nathan's own
+  // talk at Claude Pasadena (owner, 2026-12-16); the other two are a stock photo
+  // and an n8builds.dev screenshot until he makes his own (2026-11-25), and
+  // neither claims to be him.
   const photo = (id: string) => main.locator(`section[aria-labelledby="scene-${id}"] img`)
-  await expect(photo('work')).toHaveAttribute('alt', /electrician/i)
+  await expect(photo('work')).toHaveAttribute('alt', /^Nathan Watkins giving a talk at Claude Pasadena/)
   await expect(photo('la')).toHaveAttribute('alt', /man pointing at a laptop screen while a boy/i)
   await expect(photo('setup')).toHaveAttribute('alt', 'The home page of n8builds.dev')
-  const scenePhotos = main.locator('section[aria-labelledby^="scene-"] img')
-  await expect(scenePhotos).toHaveCount(3)
-  for (const alt of await scenePhotos.evaluateAll((imgs) =>
-    imgs.map((img) => img.getAttribute('alt') ?? '')
-  )) {
-    expect(alt).not.toMatch(/nathan|\bme\b|\bmy\b/i)
+  await expect(main.locator('section[aria-labelledby^="scene-"] img')).toHaveCount(3)
+  for (const id of ['la', 'setup']) {
+    expect(await photo(id).getAttribute('alt')).not.toMatch(/nathan|\bme\b|\bmy\b/i)
   }
   await expect(main.locator('[data-photo-placeholder]')).toHaveCount(0)
   // The LA scene opens with where he is from (owner, 2026-11-25).
