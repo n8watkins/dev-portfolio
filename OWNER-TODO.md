@@ -79,21 +79,20 @@ Closing backlog item 1 in [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## 8. Photos for the About page
 
-- [ ] Pick the portrait, and make your own three photos for the About page's scenes.
+- [ ] Make your own photos for the About page's last two scenes.
 
 **What.**
 The About page (owner, 2026-11-08) uses one portrait and three photo scenes.
-Since 2026-11-25 the scenes show placeholders you asked for: two stock photos (an electrician at work, a man teaching a boy at a laptop) and a screenshot of n8builds.dev, credited in `public/about/CREDITS.md`.
+On 2026-12-16 you picked two photos from the Claude Pasadena meetup: a close-up as the portrait and your talk for At work.
+The other two scenes still show placeholders: a stock photo (a man teaching a boy at a laptop) and a screenshot of n8builds.dev, credited in `public/about/CREDITS.md`.
 Your own photos replace them.
 
 **Steps.**
 
-1. Pick the portrait: the photo (`public/hero/portrait.jpg`, used for now) or the watercolor (`public/hero/portrait-watercolor.jpg`), or send a new one (4:5 portrait, at least 800x1000).
-2. Make three landscape photos, 4:3, at least 1200x900:
-   - **At work**: a service business you help, or you working with one.
+1. Make two landscape photos, 4:3, at least 1200x900:
    - **Los Angeles**: you teaching, or somewhere in LA you like.
    - **The setup**: the desk, screens, keyboard and mic you build and stream from (the n8builds.dev screenshot stands in).
-3. Tell Claude, who puts them in `public/about/`, sets each scene's `src` and alt text in `data/about.tsx`, and drops the replaced stock photos from `CREDITS.md`.
+2. Tell Claude, who puts them in `public/about/`, sets each scene's `src` and alt text in `data/about.tsx`, and drops the replaced stock photos from `CREDITS.md`.
 
 **Why.**
 Only you have these photos; the placeholders are generic.
