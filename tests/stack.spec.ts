@@ -152,7 +152,7 @@ test.describe('the tech stack tiles (reduced motion: they hold still)', () => {
       .locator('figure')
       .filter({ has: page.locator('[data-tile-name]', { hasText: /^Gemini$/ }) })
     await tile.scrollIntoViewIfNeeded()
-    const link = tile.getByRole('link', { name: 'Portfolio Rank' })
+    const link = tile.getByRole('link', { name: 'NetTrailers' })
     // At rest the description is shut (clipped to no height): its link can't be hit.
     expect(
       await link.evaluate((a) => {
@@ -165,8 +165,8 @@ test.describe('the tech stack tiles (reduced motion: they hold still)', () => {
     await expect(tile.locator('.description')).toHaveCSS('opacity', '1')
     if (hasTouch) await link.tap()
     else await link.click()
-    await expect(page).toHaveURL(/\/#project-portfolio-rank$/)
-    await expect(page.locator('#project-portfolio-rank')).toHaveAttribute('data-landed', '')
+    await expect(page).toHaveURL(/\/#project-net-trailers$/)
+    await expect(page.locator('#project-net-trailers')).toHaveAttribute('data-landed', '')
   })
 })
 
@@ -211,7 +211,7 @@ test.describe('stack links land on the project on the home page', () => {
 
     test('from the home page: it scrolls to the card, highlights it, focuses it and puts it in the address', async ({ page }) => {
       await goHome(page)
-      const link = homeLink(page, 'Gemini', 'Portfolio Rank')
+      const link = homeLink(page, 'Turso', 'Portfolio Rank')
       await expect(link).toHaveAttribute('href', '/#project-portfolio-rank')
       // A click on the link itself (the row moves, so not by pointer position).
       await link.evaluate((a: HTMLElement) => a.click())
@@ -262,7 +262,7 @@ test.describe('stack links land on the project on the home page', () => {
 
     test('it jumps straight to the card, and still highlights it', async ({ page }) => {
       await goHome(page)
-      const link = homeLink(page, 'Gemini', 'Portfolio Rank')
+      const link = homeLink(page, 'Turso', 'Portfolio Rank')
       // Where the page is one frame after the click: already at the card.
       const jumped = await link.evaluate(
         (a: HTMLElement) =>
