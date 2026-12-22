@@ -41,7 +41,7 @@ test('/stack links each tool to the project that uses it', async ({ page }) => {
   // The portfolio's own projects go to their card on the home page.
   // (Never Wren: the tiles also show on n8builds.dev, which Wren left on 2026-11-11.)
   await expect(page.locator('main')).not.toContainText(/\bWren\b/)
-  await expect(links.filter({ hasText: 'NetTrailers' })).toHaveAttribute('href', '/#project-net-trailers')
+  for (const nt of await links.filter({ hasText: 'NetTrailers' }).all()) await expect(nt).toHaveAttribute('href', '/#project-net-trailers')
   for (const pr of await links.filter({ hasText: 'Portfolio Rank' }).all()) {
     await expect(pr).toHaveAttribute('href', '/#project-portfolio-rank')
     await expect(pr).not.toHaveAttribute('target', '_blank')
@@ -230,7 +230,7 @@ test.describe('stack links land on the project on the home page', () => {
 
     test('from /stack: the link goes home and lands on the card once the page has loaded', async ({ page }) => {
       await page.goto('/stack')
-      await page.locator('[data-stack-layer] a', { hasText: 'NetTrailers' }).click()
+      await page.locator('[data-stack-layer] a', { hasText: 'NetTrailers' }).first().click()
       await expect(page).toHaveURL(/\/#project-net-trailers$/)
       const card = anchor(page, 'net-trailers')
       await expect(card).toHaveAttribute('data-landed', '', { timeout: 10_000 })
