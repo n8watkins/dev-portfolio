@@ -642,12 +642,16 @@
 }
 
 /* The contact panel open (lib/pageScrollLock.ts): the page behind it doesn't
-   scroll, and --modal-gutter keeps the room its scrollbar took. */
+   scroll. The scrollbar's room is released (body's own `overflow-y: scroll`
+   too), so the panel is flush with the window's edge, and --modal-gutter keeps
+   the page where it was. */
 html.modal-open {
   overflow: hidden;
+  scrollbar-gutter: auto;
 }
 
 html.modal-open body {
+  overflow: hidden;
   padding-right: var(--modal-gutter, 0px);
 }
 

@@ -66,23 +66,24 @@ test('the navbar opens it, focus moves in, and closing returns to the link', asy
   await expect(page.locator('html')).not.toHaveClass(/\bmodal-open\b/)
 })
 
-test("the footer's button and site map open it on every page, and Back closes it", async ({ page }) => {
-  for (const path of ['/', '/projects', '/stack', '/about', '/projects/net-trailers']) {
+// One test a page: all five in one ran out of time on a loaded machine.
+for (const path of ['/', '/projects', '/stack', '/about', '/projects/net-trailers']) {
+  test(`the footer's button and site map open it on ${path}, and Back closes it`, async ({ page }) => {
     await visit(page, path)
     await openFromFooter(page)
-    await expect(page, path).toHaveURL(new RegExp(`${path}#contact$`))
+    await expect(page).toHaveURL(new RegExp(`${path}#contact$`))
     await page.goBack()
-    await expect(panel(page), path).toBeHidden()
+    await expect(panel(page)).toBeHidden()
 
     await expect(async () => {
       await page.locator('footer').getByRole('navigation', { name: 'Site map' }).getByRole('link', { name: 'Contact' }).click()
       await expect(panel(page)).toBeVisible({ timeout: 2000 })
     }).toPass()
     await page.keyboard.press('Escape')
-    await expect(panel(page), path).toBeHidden()
-    await expect(page, path).toHaveURL(new RegExp(`${path}$`))
-  }
-})
+    await expect(panel(page)).toBeHidden()
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+  })
+}
 
 test('the navbar opens it in place on another page', async ({ page }) => {
   await visit(page, '/projects')
@@ -113,8 +114,11 @@ test('focus stays inside, and a press on the dimmed page closes it', async ({ pa
 })
 
 test('/#contact opens it on arrival; Back closes it and stays on the page', async ({ page }) => {
+  await visit(page, '/stack')
   await visit(page, '/projects#contact')
   await expect(panel(page)).toBeVisible()
+  // The arrival entry is split in two once the router has written its state: the page, then the panel.
+  await page.waitForFunction(() => !!(window.history.state as { contactPanel?: boolean } | null)?.contactPanel)
   await page.goBack()
   await expect(panel(page)).toBeHidden()
   await expect(page).toHaveURL(/\/projects$/)
