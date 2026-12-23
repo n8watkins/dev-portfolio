@@ -642,12 +642,7 @@
 }
 
 /* The contact panel open (lib/pageScrollLock.ts): the page behind it doesn't
-   scroll; the stable gutter keeps its width, and where WebKit gives that room
-   up anyway, --modal-gutter keeps the page clear of it. */
-html {
-  scrollbar-gutter: stable;
-}
-
+   scroll, and --modal-gutter keeps the room its scrollbar took. */
 html.modal-open {
   overflow: hidden;
 }

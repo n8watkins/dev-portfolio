@@ -151,7 +151,8 @@ const Footer = () => {
         {/* A slow light runs around the card's edge, inviting contact
             (.contact-glow in globals.css): still under reduced motion,
             paused off screen. */}
-        <motion.div variants={fadeInVariants} {...defaultAnimationConfig} className="mx-auto mt-8 mb-8 w-full">
+        {/* No fade-in: it would stay invisible until the scripts run, and contact links lead here. */}
+        <div className="mx-auto mt-8 mb-8 w-full">
           <PauseOffscreen className="contact-glow rounded-3xl p-[1.5px] shadow-xl shadow-black/30">
           <div className="relative overflow-hidden rounded-[22.5px] bg-[#0b1324] px-5 py-8 text-center sm:px-10 sm:py-10">
             <div
@@ -200,7 +201,7 @@ const Footer = () => {
             </div>
           </div>
           </PauseOffscreen>
-        </motion.div>
+        </div>
       </div>
 
       {/* The site footer: the two other sites as the hero's cards, a site map, then the fine print. */}

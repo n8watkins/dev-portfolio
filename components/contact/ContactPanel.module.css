@@ -8,9 +8,7 @@
 
 .panel {
   position: fixed;
-  /* Flush with the window's edge: past the empty scrollbar gutter the page keeps
-     while it is locked (`scrollbar-gutter: stable` on html), not beside it. */
-  inset: 0.625rem calc(100% - 100vw) 0 auto;
+  inset: 0.625rem 0 0 auto;
   width: min(460px, 100vw);
   height: auto;
   max-width: none;
