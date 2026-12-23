@@ -801,11 +801,14 @@ test.describe('the bold map', () => {
     // It draws once per change (the start, the visitor's answer, a late resize
     // as the page settles), never in a loop.
     await expect(map).toHaveAttribute('data-running', 'false')
-    await page.waitForTimeout(800)
-    const before = await frames(map)
-    await page.waitForTimeout(1500)
-    expect(await frames(map)).toBe(before)
-    expect(before).toBeLessThan(6)
+    // A busy machine can bring the late resize in at any moment, so wait for a
+    // stretch with no drawing in it. A loop never has one.
+    await expect(async () => {
+      const before = await frames(map)
+      await page.waitForTimeout(1500)
+      expect(await frames(map)).toBe(before)
+    }).toPass({ timeout: 15_000 })
+    expect(await frames(map)).toBeLessThan(6)
   })
 
   test('moves on screen and pauses off screen', async ({ page }) => {
