@@ -33,6 +33,8 @@
   ],
   // The revalidation queue renders pages again by calling the worker itself.
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "dev-portfolio" }],
+  // The browser's Sentry reports (worker/index.js): 300 a minute per connection.
+  "ratelimits": [{ "name": "SENTRY_RELAY_RATE_LIMITER", "namespace_id": "2201", "simple": { "limit": 300, "period": 60 } }],
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   // portfolio.n8builds.dev as a Workers custom domain: Cloudflare creates and
   // manages its DNS record and certificate. The workers.dev address is off.

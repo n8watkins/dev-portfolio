@@ -117,8 +117,8 @@ export default withSentryConfig(nextConfig, {
   // Upload a larger set of source maps for prettier stack traces (increases build time)
   widenClientFileUpload: true,
 
-  // Route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
-  tunnelRoute: '/monitoring',
+  // No `tunnelRoute`: its rewrite stopped matching what the browser SDK sends (every report got a
+  // 404, found 2026-12-23), and it forwards to any Sentry project. lib/sentry/tunnel.ts instead.
 
   // Delete source maps after upload to prevent serving them to users
   sourcemaps: {
