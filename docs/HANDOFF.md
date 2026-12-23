@@ -245,6 +245,22 @@ Round three, once it was live (owner, 2026-11-25): "couple small snags. my head 
 Under the projects, `components/Projects/BuildsTeaser.tsx` shows n8builds.dev's builds one at a time, in that site's order (2026-12-13: OpenPing, Solara, Scribe, n8games, VoiceDock, TubeVault, TL;DW, then Pivot; Portfolio Rank left it for the project rows on 2026-11-08), each with its real icon (`public/builds/<slug>/`), its accent, a Live site link when it has one and "See the build" on n8builds.dev (owner, 2026-10-26; it replaced the "Building in public" bento card and the More builds strip).
   Since round 4 of 2026-11-09 it also shows upcoming builds (Pivot today; KeysReady left it on 2026-11-11; from n8builds-web's `data/upcoming.ts`) with "Join the waitlist" (`https://n8builds.dev/upcoming?interest=<slug>#waitlist`) and their landing pages.
 
+## Kept in sync with n8builds-web
+
+`npm run check:sync -- <n8builds-web checkout>` compares the files in `SHARED` (`scripts/check-n8builds-sync.mjs`, also in `.prettierignore`) with n8builds-web's `origin/main`.
+Never edit a shared file here to make it fit: change it in n8builds-web and copy it, and adapt this site around it.
+
+What the shared files expect from this site (last synced at n8builds-web `ea4503e`):
+
+- The dino panel (`components/features/TechStack.tsx`, `[data-dino-panel]`) is the size container `@container/kit`: `DinoMusic` shows the word "Sound" from 28rem.
+- The panel is clipped with `overflow-clip`, not `overflow-hidden`, or the browser scrolls it sideways to a focused tile on top of the marquee's own slide.
+  Under reduced motion it still scrolls vertically (`motion-reduce:overflow-y-auto`).
+- `app/globals.css` defines what the files name: the `muted-blue` color and the `tight:` variant (`StackTile`; no page here has `[data-tight]`), and the `focus-ring` utility (`DinoMusic`).
+- The marquee's `data-hold="css"` is read by n8builds-web's `lib/offscreenAnimations.ts`, which pauses animations from script.
+  This site has nothing that does (only CSS, `[data-offscreen]`), so nothing reads it; a future script that pauses animations must honor it.
+- `components/features/dino/physics.ts` is the dino's footing rules (`tests/unit/dinoPhysics.test.mts`).
+- The specs that are copies of n8builds-web's, to update along with the files: `tests/dino.spec.ts` (its `tests/e2e/ai-kit.spec.ts`), `tests/dino-music.spec.ts`, and `tests/marquee-focus.spec.ts`.
+
 ## The build log card
 
 `components/build-log/BuildLogCard.tsx` shows a month of n8builds.dev's build log, live from https://n8builds.dev/builds/months.json through `app/api/build-log` (an hour of cache; the E2E suite reads `tests/fixtures/build-log-months.json` instead).
