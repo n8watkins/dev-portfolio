@@ -8,6 +8,8 @@ import { WebVitalsHUD } from '@/components/WebVitalsHUD'
 import { WebAnalytics } from '@/components/WebAnalytics'
 import { consentBootstrapScript } from '@/lib/consent'
 import ConsentLoader from '@/components/consent/ConsentLoader'
+import ContactPanelLoader from '@/components/contact/ContactPanelLoader'
+import { EARLY_TAP_SCRIPT } from '@/lib/contactPanel'
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SHARE_DESCRIPTION, SITE_TITLE, SITE_URL } from '@/lib/seo'
 
 // Inter, bundled (variable weight, Latin subset, from @fontsource-variable/inter
@@ -60,6 +62,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* A contact link tapped before the page hydrates (lib/contactPanel.ts). */}
+        <script id="contact-early-tap" dangerouslySetInnerHTML={{ __html: EARLY_TAP_SCRIPT }} />
         <meta name="google-site-verification" content="UaCoLg9YeNobXjRaOb59YzQxzc8RDb1yiOZEKdmNECU" />
 
         {/* Project external links */}
@@ -86,6 +90,8 @@ export default function RootLayout({
           <ErrorBoundary>
             {children}
           </ErrorBoundary>
+          {/* Every link to #contact opens the contact form over the page. */}
+          <ContactPanelLoader />
           {/* Asks European and Quebec visitors about analytics; the banner loads only when needed. */}
           {GA_ID && <ConsentLoader />}
           <WebVitals />

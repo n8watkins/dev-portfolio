@@ -128,7 +128,8 @@ export default function Home() {
             </SectionErrorBoundary>
           </section>
 
-          <section id="contact">
+          {/* The footer carries id="contact" itself, on every page. */}
+          <section aria-label="Contact">
             <SectionErrorBoundary sectionName="Contact Section">
               <Footer />
             </SectionErrorBoundary>

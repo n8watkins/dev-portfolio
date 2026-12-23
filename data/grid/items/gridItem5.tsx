@@ -12,7 +12,7 @@ const EmailButton = dynamic(() => import('@/components/ui/BentoComponents/EmailB
  * INTERACTION STRATEGY:
  * - Dynamically loaded email button (client-side only)
  * - Animated shimmer effect on button
- * - Opens contact form modal on click
+ * - Copies the email address on click
  */
 const buttonContainer = 'flex items-center justify-center z-50 w-full'
 const buttonClass =

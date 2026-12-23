@@ -641,6 +641,21 @@
   }
 }
 
+/* The contact panel open (lib/pageScrollLock.ts): the page behind it doesn't
+   scroll; the stable gutter keeps its width, and where WebKit gives that room
+   up anyway, --modal-gutter keeps the page clear of it. */
+html {
+  scrollbar-gutter: stable;
+}
+
+html.modal-open {
+  overflow: hidden;
+}
+
+html.modal-open body {
+  padding-right: var(--modal-gutter, 0px);
+}
+
 /* Default keyboard-focus indicator for interactive elements that don't set
    their own focus-visible style. Tailwind focus utilities (higher specificity)
    still win where elements opt into a custom ring, so this is a safety net that

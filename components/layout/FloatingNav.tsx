@@ -21,6 +21,8 @@ export type NavItem = {
   link?: string
   href?: string
   home?: string
+  /** Opens the contact panel (a link to #contact, which lib/contactPanel.ts catches). */
+  contact?: boolean
   /** This item is the page being shown. */
   current?: boolean
   icon?: React.ReactElement
@@ -66,7 +68,11 @@ export const FloatingNav = ({
               }
               onMouseLeave={() => setHovered(null)}
             >
-              {item.link ? (
+              {item.contact ? (
+                <a href="#contact" aria-haspopup="dialog" className={LINK_CLASS}>
+                  <span className="text-xs sm:text-sm lg:text-base">{item.name}</span>
+                </a>
+              ) : item.link ? (
                 <Link
                   to={item.link}
                   activeClass="active"

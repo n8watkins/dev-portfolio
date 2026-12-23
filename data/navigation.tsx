@@ -9,15 +9,16 @@ const SECTIONS = [
   { name: 'About', id: 'about' },
   { name: 'Projects', id: 'projects' },
   { name: 'Experience', id: 'experience' },
-  { name: 'Contact', id: 'contact' },
 ]
 
+/** Contact opens the form over the page it is on (components/contact). */
+const CONTACT: NavItem = { name: 'Contact', contact: true }
+
 /** On the home page: scroll to the section. */
-export const navItems: NavItem[] = SECTIONS.map(({ name, id }) => ({ name, link: id }))
+export const navItems: NavItem[] = [...SECTIONS.map(({ name, id }) => ({ name, link: id })), CONTACT]
 
 /** On the other pages: go home, then scroll to the section. */
-export const subpageNavItems: NavItem[] = SECTIONS.map(({ name, id }) => ({
-  name,
-  href: '/',
-  home: id,
-}))
+export const subpageNavItems: NavItem[] = [
+  ...SECTIONS.map(({ name, id }) => ({ name, href: '/', home: id })),
+  CONTACT,
+]

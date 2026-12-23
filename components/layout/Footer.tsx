@@ -9,6 +9,7 @@ import { SCROLL_TO_KEY } from '@/lib/returnTo'
 import PauseOffscreen from '@/components/ui/PauseOffscreen'
 import { FiGithub, FiMail } from 'react-icons/fi'
 import { CiLinkedin } from 'react-icons/ci'
+import { LuSend } from 'react-icons/lu'
 import { fadeInVariants, defaultAnimationConfig } from '@/lib/animations'
 import SectionHeading from '@/components/ui/SectionHeading'
 import SiteDoors from '@/components/ui/SiteDoors'
@@ -19,7 +20,6 @@ import BuiltInPublic from '@/components/ui/BuiltInPublic'
 import { N8BUILDS, TECH_FOR_PROS } from '@/lib/sites'
 
 const EMAIL = 'contact@n8builds.dev'
-const CONTACT_FORM = 'https://n8builds.dev/#contact-form'
 
 const ICON_BUTTON =
   'inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-600 text-slate-200 transition-all duration-200 hover:border-sky-400/60 hover:text-sky-300 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-400 sm:h-11 sm:w-11'
@@ -55,6 +55,8 @@ type SitemapLink = {
   external?: boolean
   /** A home page section: from another page, go home and scroll there (as the nav does). */
   home?: string
+  /** Opens the contact panel. */
+  contact?: boolean
   /** A site of mine, shown with its mark. */
   site?: 'n8builds' | 'techforpros'
 }
@@ -67,7 +69,7 @@ const sitemap: { title: string; links: SitemapLink[] }[] = [
       { label: 'About', href: '/#about', home: 'about' },
       { label: 'Projects', href: '/#projects', home: 'projects' },
       { label: 'Experience', href: '/#experience', home: 'experience' },
-      { label: 'Contact', href: '/#contact', home: 'contact' },
+      { label: 'Contact', href: '#contact', contact: true },
     ],
   },
   {
@@ -131,7 +133,8 @@ const Footer = () => {
         />
       </div>
 
-      <div className="px-4 pt-6 md:pt-20">
+      {/* #contact: where the contact links lead before the scripts have loaded. */}
+      <div id="contact" className="px-4 pt-6 md:pt-20">
         <SectionHeading
           eyebrow="Contact"
           title={
@@ -144,7 +147,7 @@ const Footer = () => {
         </SectionHeading>
 
         {/* One centred block, framed in the site's cyan-to-blue like the hero's
-            cards: the address, LinkedIn and X, then the form on n8builds.dev. */}
+            cards: the address, LinkedIn and X, then the contact form's button. */}
         {/* A slow light runs around the card's edge, inviting contact
             (.contact-glow in globals.css): still under reduced motion,
             paused off screen. */}
@@ -186,19 +189,14 @@ const Footer = () => {
                 </a>
               </div>
               <div className="h-px w-full max-w-sm bg-linear-to-r from-transparent via-white/15 to-transparent" />
-              <p className="text-sm text-slate-300 sm:text-base">
-                Or message me through{' '}
-                <a
-                  href={CONTACT_FORM}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-sky-300 underline decoration-sky-300/40 underline-offset-4 transition-colors hover:text-sky-200 hover:decoration-sky-200"
-                >
-                  n8builds.dev
-                  <span className="sr-only"> (its contact form, in a new tab)</span>
-                </a>
-                .
-              </p>
+              <a
+                href="#contact"
+                aria-haspopup="dialog"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-slate-900 transition-colors duration-200 hover:bg-sky-100 sm:text-base"
+              >
+                <LuSend className="h-4 w-4" aria-hidden="true" />
+                Send me a message
+              </a>
             </div>
           </div>
           </PauseOffscreen>
@@ -237,6 +235,10 @@ const Footer = () => {
                           {l.site && <SiteIcon site={l.site} className="h-4 w-4" rounded="rounded" />}
                           {l.label}
                           <span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                      ) : l.contact ? (
+                        <a href={l.href} aria-haspopup="dialog" className={LINK}>
+                          {l.label}
                         </a>
                       ) : l.home ? (
                         <HomeLink id={l.home}>{l.label}</HomeLink>

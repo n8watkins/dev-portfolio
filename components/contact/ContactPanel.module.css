@@ -1,0 +1,93 @@
+/*
+ * The contact panel: it slides in from the right over a dimmed page, and on a
+ * phone it rises from the bottom as a sheet. Closing plays the same move back,
+ * quicker. Under reduced motion it simply appears. The native <dialog> puts it
+ * in the top layer; `transition-behavior: allow-discrete` on display and
+ * overlay keeps it there while it slides out.
+ */
+
+.panel {
+  position: fixed;
+  /* Flush with the window's edge: past the empty scrollbar gutter the page keeps
+     while it is locked (`scrollbar-gutter: stable` on html), not beside it. */
+  inset: 0.625rem calc(100% - 100vw) 0 auto;
+  width: min(460px, 100vw);
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* A focused field never sits flush under the sticky header or at the very foot. */
+  scroll-padding-block: 5rem 1.5rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: 1.5rem 0 0 0;
+  background: linear-gradient(160deg, #0b1324, #0e1a30 45%, #0a1120);
+  color: rgb(226 232 240);
+  box-shadow: -24px 0 60px -12px rgb(0 0 0 / 0.6);
+  translate: 100% 0;
+  transition:
+    translate 0.24s cubic-bezier(0.4, 0, 1, 1),
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
+}
+
+.panel[open] {
+  translate: 0 0;
+  transition-duration: 0.42s;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.panel::backdrop {
+  background: rgb(2 6 16 / 0.72);
+  opacity: 0;
+  transition:
+    opacity 0.24s,
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
+}
+
+.panel[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .panel[open] {
+    translate: 100% 0;
+  }
+  .panel[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* A phone: a sheet from the bottom. It sits on top of the on-screen keyboard
+   (--kb, set from the visual viewport by ContactPanel) and is never taller
+   than what the keyboard leaves (--vvh), so the field and Send stay in view. */
+@media (max-width: 639.98px) {
+  .panel {
+    inset: auto auto var(--kb, 0px) 0;
+    width: 100vw;
+    max-height: calc(var(--vvh, 100dvh) - 1.5rem);
+    border-right: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 1.5rem 1.5rem 0 0;
+    box-shadow: 0 -24px 60px -12px rgb(0 0 0 / 0.6);
+    translate: 0 100%;
+  }
+
+  @starting-style {
+    .panel[open] {
+      translate: 0 100%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .panel::backdrop {
+    transition: none;
+  }
+}
