@@ -1165,7 +1165,7 @@ test.describe('dino easter egg (reduced motion)', () => {
   test("shows n8builds.dev's tiles: the AI kit, then the dev stack", async ({ page }) => {
     await page.goto(STACK_PAGE)
     const ai = page.getByRole('region', { name: 'AI kit' })
-    for (const tool of ['Claude Code', 'Claude Opus 5.5', 'ChatGPT', 'whisper.cpp', 'Hugging Face']) {
+    for (const tool of ['Claude Code', 'Claude Opus 5.6', 'ChatGPT', 'whisper.cpp', 'Hugging Face']) {
       await expect(ai.getByText(tool, { exact: true })).toHaveCount(1)
     }
     const dev = page.getByRole('region', { name: 'Dev stack' })
