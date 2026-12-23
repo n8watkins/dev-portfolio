@@ -126,15 +126,26 @@ test('failing counters fail open, as an error logged without the request', async
   for (const line of lines) assert.doesNotMatch(String(line), /203\.0\.113\.7|where:[0-9a-f]/)
 })
 
-test('a counter slower than 3 seconds fails open', async () => {
+test('a counter slower than 3 seconds fails open', async (t) => {
+  // A mocked clock: a real one made this fail on a loaded machine.
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let asked = () => {}
+  const called = new Promise<void>((done) => (asked = done))
   const slow: CounterNamespace = {
     idFromName: (n) => n,
     get: () => ({
-      limit: () => new Promise<boolean>((done) => setTimeout(() => done(true), 3500)),
+      limit: () => {
+        asked()
+        return new Promise<boolean>(() => {})
+      },
     }),
   }
-  const started = Date.now()
-  const { value } = await quietly(() => checkLimit(slow, '203.0.113.7'))
-  assert.equal(value, 'error')
-  assert.ok(Date.now() - started < 3400)
+  let state: string | undefined
+  const answered = quietly(() => checkLimit(slow, '203.0.113.7').then((s) => (state = s)))
+  await called
+  t.mock.timers.tick(2999)
+  await new Promise(setImmediate)
+  assert.equal(state, undefined)
+  t.mock.timers.tick(1)
+  assert.equal((await answered).value, 'error')
 })
