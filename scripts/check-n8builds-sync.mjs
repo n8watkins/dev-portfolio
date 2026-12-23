@@ -19,6 +19,7 @@ export const SHARED = [
   'components/features/dino/DinoGame.tsx',
   'components/features/dino/DinoMusic.tsx',
   'components/features/dino/music.ts',
+  'components/features/dino/physics.ts',
   'components/features/dino/sprite.ts',
   'hooks/usePrefersReducedMotion.ts',
   'hooks/useHydrated.ts',

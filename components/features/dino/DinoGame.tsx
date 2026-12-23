@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { DINO_COLS, DINO_FRAMES, DINO_ROWS, framePaths, type DinoFrame } from './sprite'
 import { latestEntry } from '@/lib/intersection'
+import { hopHeight, nearestTile, nextTileEdge, support } from './physics'
 
 /**
  * The easter egg itself (loaded lazily by DinoEasterEgg.tsx). A pixel dino
@@ -350,7 +351,9 @@ export default function DinoGame() {
         const tracks = [...el.children] as HTMLElement[]
         const first = tracks[0]
         const figures = first ? ([...first.children] as HTMLElement[]) : []
-        if (!first || figures.length === 0) return []
+        // A row not shown at this width (the tight phone page's two rows stand in
+        // for the three, AITechStack.tsx) is no level.
+        if (!first || figures.length === 0 || !el.getClientRects().length) return []
         const trackLeft = first.getBoundingClientRect().left
         const tiles = figures.map((f): [number, number] => {
           const r = f.getBoundingClientRect()
@@ -622,21 +625,6 @@ export default function DinoGame() {
     const rowSpeed = (row: Row | null | undefined) =>
       Math.max(-MAX_ROW_SPEED, Math.min(MAX_ROW_SPEED, row?.velocity ?? 0))
 
-    const support = (foot: number, spans: [number, number][]) =>
-      spans.find(([a, b]) => foot >= a && foot <= b)
-
-    // The tile nearest its feet, if one is within `reach`: the shift that puts its
-    // feet 2px inside that tile's near edge, as a landing does.
-    const nearestTile = (foot: number, spans: [number, number][], reach: number) => {
-      let best: { shift: number; span: [number, number] } | null = null
-      for (const span of spans) {
-        const [a, b] = span
-        const shift = foot < a ? a + 2 - foot : foot > b ? b - 2 - foot : 0
-        if (Math.abs(shift) <= reach && (!best || Math.abs(shift) < Math.abs(best.shift))) best = { shift, span }
-      }
-      return best
-    }
-
     // Turning round, it stays on the tile it stood on. It looks for a tile's
     // edge from where it stood before this frame's step, and on a slow frame
     // that step can carry its feet just past the edge: turned round there, it
@@ -853,8 +841,26 @@ export default function DinoGame() {
           }
           if (under) reentering = false
           if (under && turned) stayOn(under)
+          // A lunge from its feet over a gap of `gap` px: it clears it and lands a
+          // little way onto the next tile (relative to the row, which carries it
+          // along meanwhile), in an arc that grows with it and always leaves the
+          // row (hopHeight), so it never walks on air.
+          const lunge = (gap: number) => {
+            const reach = gap + LANDING
+            const T = Math.min(Math.max(reach / (SPEED * 1.4), 0.26), 0.6)
+            hop = { t: 0, T, h: hopHeight(gap, current.y - H - ceiling), floor: current.y, vx: (dir * reach) / T }
+            mode = 'hop'
+          }
           if (!under && reentering) {
-            // Still off the edge: keep walking.
+            // Coming in from a side over a gap: off the panel (in the edge fade's
+            // outer part) it walks on, but once it shows it hops to the next tile
+            // rather than walk on air (owner, 2026-12-17).
+            const showing = dir > 0 ? x + W > 0 : x < panelW
+            const next = showing ? nextTileEdge(at, dir, spans) : undefined
+            if (next !== undefined) {
+              reentering = false
+              lunge(Math.abs(next - at))
+            }
           } else if (!under) {
             mode = 'fall'
             carry = rowSpeed(current.row)
@@ -864,22 +870,8 @@ export default function DinoGame() {
             // Within one frame's step of the edge (relative to the tile).
             if (ahead >= 0 && ahead < Math.max(5, (SPEED + 40) * dt + 1)) {
               // The next tile's near edge, to size the jump.
-              const next = spans
-                .map(([a, b]) => (dir > 0 ? a : b))
-                .filter((e) => (e - edge) * dir > 0)
-                .sort((p, q) => (p - edge) * dir - (q - edge) * dir)[0]
+              const next = nextTileEdge(edge, dir, spans)
               const gap = next === undefined ? 16 : Math.abs(next - edge)
-              // A lunge sized to the gap: it clears it and lands a little way
-              // onto the next tile (relative to the row, which carries it
-              // along meanwhile), in an arc that grows with it.
-              const lunge = () => {
-                const reach = gap + LANDING
-                const T = Math.min(Math.max(reach / (SPEED * 1.4), 0.26), 0.6)
-                // The top row's arc stays inside the panel (which clips).
-                const h = Math.max(0, Math.min(8 + gap * 0.4, current.y - H - ceiling))
-                hop = { t: 0, T, h, floor: current.y, vx: (dir * reach) / T }
-                mode = 'hop'
-              }
               if (missPending) {
                 // Mistimed: a late little hop that comes down in the gap
                 // (relative to the row, which carries it along meanwhile).
@@ -912,9 +904,9 @@ export default function DinoGame() {
                   // its edge, it would otherwise walk into it and fall),
                   // until it leaves the panel.
                   leaving = true
-                  lunge()
+                  lunge(gap)
                 }
-              } else lunge()
+              } else lunge(gap)
             }
           }
         }
@@ -1254,7 +1246,7 @@ export default function DinoGame() {
           left of it and drops the extras (a new best, the all-time record),
           and on the narrowest its text gets smaller. */}
       <div ref={bandRef} aria-hidden="true" className="@container pointer-events-none absolute inset-x-0 top-2.5 z-10">
-        <div className="flex justify-center gap-2 px-2 @max-[36rem]:pr-11 @max-[20rem]:gap-1.5">
+        <div className="flex justify-center gap-2 px-2 @max-[36rem]:pr-[7.5rem] @max-[28rem]:pr-[4.75rem] @max-[20rem]:gap-1.5">
           <div
             ref={scoreRef}
             data-dino-score
