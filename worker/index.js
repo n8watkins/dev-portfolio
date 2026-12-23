@@ -3,6 +3,7 @@
 // wrapped by Sentry. See DEPLOY.md.
 import * as Sentry from '@sentry/cloudflare'
 import openNext from '../.open-next/worker.js'
+import { TUNNEL_PATH, forwardEnvelope } from '../lib/sentry/tunnel'
 import { SENTRY_DSN } from '../lib/sentryDsn.mjs'
 import { healthCheck } from './health.js'
 import { withImageCache } from './image-cache.js'
@@ -28,14 +29,29 @@ function forBrowsers(response) {
   return fresh
 }
 
+/**
+ * The browser's Sentry reports (lib/sentry/tunnel.ts), answered before Next.
+ * The limit is far above what one visitor's browser sends; the SDK takes a 429
+ * as "wait a minute".
+ * @param {Request} request
+ * @param {{ SENTRY_RELAY_RATE_LIMITER: RateLimit }} env
+ */
+async function sentryReport(request, env) {
+  if (request.method !== 'POST' || new URL(request.url).pathname !== TUNNEL_PATH) return null
+  const { success } = await env.SENTRY_RELAY_RATE_LIMITER.limit({ key: request.headers.get('cf-connecting-ip') ?? 'unknown' })
+  if (!success) return new Response(null, { status: 429, headers: { 'Retry-After': '60' } })
+  return forwardEnvelope(request, SENTRY_DSN)
+}
+
 const worker = {
   /**
    * @param {Request} request
-   * @param {unknown} env
+   * @param {any} env
    * @param {ExecutionContext} ctx
    */
   async fetch(request, env, ctx) {
     return (
+      (await sentryReport(request, env)) ??
       healthCheck(request) ??
       missingFile(request) ??
       forBrowsers(await withImageCache(request, ctx, (req) => openNext.fetch(req, env, ctx)))
