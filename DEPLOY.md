@@ -27,6 +27,7 @@ After changing bindings in `wrangler.jsonc`, run `npm run cf-typegen` to update 
 It needs a `CLOUDFLARE_API_TOKEN` repository secret: a Cloudflare API token made from the "Edit Cloudflare Workers" template, limited to the owner's account.
 Until that secret exists, the workflow builds and then skips the deploy with a notice.
 The Web Analytics token comes from the `NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN` repository variable.
+After each deploy the workflow removes the caches of all but the newest two builds from the R2 bucket (`scripts/prune-build-cache.mjs`).
 
 ## Deploy by hand
 
@@ -40,6 +41,7 @@ CI runs `npm run check:deploy` (`wrangler deploy --dry-run`) after an OpenNext b
 Run `npx wrangler deployments list` to see recent deployments, or `npx wrangler versions list` to see versions.
 Run `npx wrangler rollback` to return to the previous version, or `npx wrangler rollback <version-id>` for a specific one.
 Static assets are versioned with the Worker, so a rollback restores the old pages too.
+A rollback of more than one build finds its cache gone, so the first visits render those pages again.
 Fix forward afterwards by reverting the commit and deploying again, so the repository matches what is live.
 
 ## Moving portfolio.n8builds.dev over
