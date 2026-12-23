@@ -1517,3 +1517,20 @@ test('the buttons beside a section heading arrive with it, in a reveal of their 
     await expect(row.locator('[data-reveal]').filter({ hasText: button }), button).toHaveCount(1)
   }
 })
+
+// The longest month name fits beside the arrows (the shared card keeps it at 18px from lg up).
+for (const width of [390, 768, 1024, 1280, 1440]) {
+  test(`the build log card's longest month name is not cut off at ${width}px`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    const card = page.locator('[data-build-log]')
+    await card.scrollIntoViewIfNeeded()
+    await expect(card).toHaveAttribute('data-build-log', 'ready', LOADED)
+    const cut = await card.locator('[data-month]').evaluate((el) => {
+      el.textContent = 'September 2026'
+      return el.scrollWidth - el.clientWidth
+    })
+    expect(cut).toBeLessThanOrEqual(0)
+  })
+}

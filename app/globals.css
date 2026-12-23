@@ -7,6 +7,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* n8builds.dev's tighter phone page, used by the shared StackTile (`tight:`):
+   under 640px on a page with a [data-tight] element. No page here has one, so
+   those classes do nothing; defined as in its globals.css so they compile. */
+@custom-variant tight {
+  @media (width < 40rem) {
+    body:has([data-tight]) & {
+      @slot;
+    }
+  }
+}
+
 @utility container {
   margin-inline: auto;
   padding-inline: 2rem;
@@ -26,6 +37,8 @@
   --breakpoint-1lg: 425px;
 
   --color-darkBlue: #0f172a;
+  /* The blue-gray of a stack tile's line (the shared StackTile). */
+  --color-muted-blue: #9cadc5;
 
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
@@ -241,6 +254,14 @@
   &::-webkit-scrollbar-thumb:hover {
     background: var(--color-blue-500);
   }
+}
+
+/* The shared DinoMusic's `focus-visible:focus-ring`, as n8builds.dev defines it. */
+@utility focus-ring {
+  outline-style: var(--tw-outline-style);
+  outline-width: 2px;
+  outline-offset: 2px;
+  outline-color: var(--color-cyan-300);
 }
 
 @utility heading {

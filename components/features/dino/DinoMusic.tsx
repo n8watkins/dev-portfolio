@@ -6,8 +6,8 @@ import type { Music } from './music'
 import { latestEntry } from '@/lib/intersection'
 
 /**
- * The dino game's music toggle: a small button in the top right corner of the
- * game panel (an element with `data-dino-panel`) that plays "Desert Run"
+ * The dino game's sound toggle: a small on/off switch in the top right corner
+ * of the game panel (an element with `data-dino-panel`) that plays "Desert Run"
  * (./music.ts) on a loop. Off by default.
  *
  * Nothing audio happens before a click: the first press creates the
@@ -61,6 +61,16 @@ export default function DinoMusic() {
   // then the synth loads and plays.
   const start = () => {
     if (typeof AudioContext === 'undefined') return
+    // On an iPhone, Web Audio is silenced by the ring/silent switch unless the page says it
+    // plays media (Safari 16.4+): asked for with a press, so it plays like a video would.
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+    if (session) {
+      try {
+        session.type = 'playback'
+      } catch {
+        // Not settable here: it plays as before.
+      }
+    }
     let e = engine.current
     if (!e) {
       const ctx = new AudioContext()
@@ -142,6 +152,8 @@ export default function DinoMusic() {
   }, [])
 
   const state = on ? 'on' : ready ? 'ready' : 'off'
+  // A clear on/off switch (owner, 2026-12-17: "a visible sound control"): a speaker, the word
+  // Sound where the panel has room, and a switch whose knob slides over and lights up when on.
   return (
     <button
       ref={button}
@@ -149,18 +161,26 @@ export default function DinoMusic() {
       disabled={!hydrated}
       data-dino-music={state}
       aria-pressed={on}
-      aria-label="Game music"
-      title={on ? 'Music on: press to stop' : ready ? 'Music ready: press, or catch the dino' : 'Music off: press to play'}
+      aria-label="Game sound"
+      title={on ? 'Sound on: press to stop' : ready ? 'Sound ready: press, or catch the dino' : 'Sound off: press to play'}
       onClick={() => (on ? stop() : start())}
-      className="group/music absolute top-2.5 right-2.5 z-20 flex size-[1.625rem] items-center justify-center rounded-full border border-white/10 bg-[#081427]/85 text-slate-400 backdrop-blur-sm before:absolute before:-inset-2 before:content-[''] hover:border-white/25 hover:text-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 motion-safe:transition-colors data-[dino-music=on]:border-cyan-300/40 data-[dino-music=on]:text-cyan-200 data-[dino-music=ready]:text-slate-200"
+      className="group/music absolute top-2.5 right-2.5 z-20 flex h-[1.625rem] items-center gap-1.5 rounded-full border border-white/12 bg-[#081427]/85 pr-1 pl-2 text-[11px] font-semibold text-slate-300 backdrop-blur-sm before:absolute before:-inset-2 before:content-[''] hover:border-white/25 hover:text-slate-100 focus-visible:focus-ring motion-safe:transition-colors data-[dino-music=on]:border-cyan-300/45 data-[dino-music=on]:text-cyan-100"
     >
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M9 18V5l12-2v13" />
-        <circle cx="6" cy="18" r="3" />
-        <circle cx="18" cy="16" r="3" />
-        {/* Off: struck through. */}
-        <path d="M3 3l18 18" className="hidden group-data-[dino-music=off]/music:inline" />
+        <path d="M11 5 6 9H2v6h4l5 4V5z" />
+        {/* On: sound waves. Off or ready: a cross. */}
+        <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" className="hidden group-data-[dino-music=on]/music:inline" />
+        <path d="m16 9 6 6m0-6-6 6" className="group-data-[dino-music=on]/music:hidden" />
       </svg>
+      {/* The word where the panel has room (AITechStack's panel is a size container). */}
+      <span className="hidden @[28rem]/kit:inline">Sound</span>
+      {/* The switch: its knob on the left and dim when off, on the right and lit when on. */}
+      <span
+        aria-hidden="true"
+        className="relative flex h-4 w-7 items-center rounded-full bg-white/12 px-0.5 motion-safe:transition-colors group-data-[dino-music=on]/music:bg-cyan-400/80"
+      >
+        <span className="size-3 rounded-full bg-slate-300 motion-safe:transition-transform group-data-[dino-music=on]/music:translate-x-3 group-data-[dino-music=on]/music:bg-white" />
+      </span>
       {/* Ready (remembered as on): a dot that says the next catch starts it. */}
       <span
         aria-hidden="true"

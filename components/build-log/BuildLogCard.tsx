@@ -659,7 +659,8 @@ export default function BuildLogCard({
             <Heading
               key={month.id}
               className={`${swap} truncate font-bold tracking-tight text-slate-50 ${
-                wide ? 'text-xl lg:text-2xl' : 'text-lg lg:text-xl'
+                // "September 2026" has 144px beside the arrows from lg up: it fits at 18px, not at 20px.
+                wide ? 'text-xl lg:text-2xl' : 'text-lg'
               }`}
               data-month
             >

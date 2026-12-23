@@ -33,6 +33,10 @@ const tile = (tech: AIStackItem) => (
  * scoreboards sit in a band there that the dino never enters. Nothing in the
  * panel can be selected or tap-highlighted.
  *
+ * The panel is the size container the shared DinoMusic asks for (`kit`), and
+ * clipped with `overflow-clip`: `overflow-hidden` is still a scroll container,
+ * which the browser scrolls sideways to a focused tile and leaves there.
+ *
  * While the rows move, the tiles sit well apart (2.5rem across) so the gaps
  * read clearly wider than the dino that hops and falls through them. Under
  * reduced motion there is no dino and the tiles wrap into a grid the card scrolls.
@@ -53,7 +57,7 @@ export function TechStack() {
       // The dino game sends its rounds to n8builds.dev (app/api/game there):
       // counts only, no cookies; n8builds.dev's privacy page covers both sites.
       data-dino-stats="https://n8builds.dev/api/game"
-      className="absolute inset-0 flex w-full flex-col items-center justify-end overflow-hidden rounded-3xl bg-linear-to-br from-[#0d304c] to-[#0d304c] pb-18 select-none [-webkit-tap-highlight-color:transparent] sm:pb-24 motion-safe:gap-5 motion-reduce:justify-start motion-reduce:overflow-y-auto motion-reduce:pt-12"
+      className="@container/kit absolute inset-0 flex w-full flex-col items-center justify-end overflow-clip rounded-3xl bg-linear-to-br from-[#0d304c] to-[#0d304c] pb-18 select-none [-webkit-tap-highlight-color:transparent] sm:pb-24 motion-safe:gap-5 motion-reduce:justify-start motion-reduce:overflow-y-auto motion-reduce:pt-12"
     >
       <Marquee
         label="AI kit"

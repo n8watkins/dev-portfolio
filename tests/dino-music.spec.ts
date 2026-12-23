@@ -37,7 +37,7 @@ const pushPanelDown = (page: import('@playwright/test').Page) =>
 
 const PANEL = '[data-dino-panel]'
 const dino = (page: Page) => page.locator('[data-dino]')
-const music = (page: Page) => page.getByRole('button', { name: 'Game music' })
+const music = (page: Page) => page.getByRole('button', { name: 'Game sound' })
 // The toggle is disabled until hydrated, so a press is never lost.
 const hydratedMusic = async (page: Page) => {
   await expect(music(page)).toBeEnabled({ timeout: 15_000 })
