@@ -12,6 +12,26 @@ export * from '@playwright/test'
  */
 export const GAME_STATS_URL = 'https://n8builds.dev/api/game'
 
+/**
+ * The contact form sends to n8builds.dev too (lib/contactForm.ts). No test may
+ * send a real message: every context refuses that call unless a spec answers it
+ * itself, and gets a stand-in for Cloudflare's Turnstile script that issues a
+ * made-up token when the form asks for one.
+ */
+export const CONTACT_API_URL = 'https://n8builds.dev/api/contact'
+const TURNSTILE_STUB = `(() => {
+  let options
+  let tokens = 0
+  window.turnstile = {
+    render: (_el, o) => ((options = o), 'stub'),
+    execute: () => setTimeout(() => options.callback('test-token-' + ++tokens), 20),
+    reset: () => {},
+    remove: () => {},
+    getResponse: () => 'test-token-' + tokens,
+  }
+  window.onloadTurnstileCallback?.()
+})()`
+
 export const test = base.extend({
   context: async ({ context }, provide) => {
     await context.route(GAME_STATS_URL, async (route) => {
@@ -21,6 +41,10 @@ export const test = base.extend({
         headers: { 'access-control-allow-origin': '*' },
       })
     })
+    await context.route(CONTACT_API_URL, (route) => route.abort())
+    await context.route('https://challenges.cloudflare.com/turnstile/**', (route) =>
+      route.fulfill({ contentType: 'text/javascript', body: TURNSTILE_STUB })
+    )
     await provide(context)
   },
 })
