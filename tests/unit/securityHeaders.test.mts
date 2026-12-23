@@ -7,10 +7,11 @@ import { SENTRY_DSN } from '../../lib/sentryDsn.mjs'
 const directive = (policy: string, name: string) =>
   policy.split('; ').find((d) => d.startsWith(`${name} `))?.slice(name.length + 1).split(' ') ?? []
 
-test('production policy: no eval, no frames, no plugins, and the dino stats origin allowed', () => {
+test('production policy: no eval, no plugins, Turnstile the only frame, and the n8builds.dev API allowed', () => {
   const policy = buildContentSecurityPolicy()
   assert.ok(!directive(policy, 'script-src').includes("'unsafe-eval'"))
-  assert.deepEqual(directive(policy, 'frame-src'), ["'none'"])
+  assert.deepEqual(directive(policy, 'frame-src'), ['https://challenges.cloudflare.com'])
+  assert.ok(directive(policy, 'script-src').includes('https://challenges.cloudflare.com'))
   assert.deepEqual(directive(policy, 'object-src'), ["'none'"])
   assert.deepEqual(directive(policy, 'frame-ancestors'), ["'none'"])
   assert.ok(directive(policy, 'connect-src').includes('https://n8builds.dev'))

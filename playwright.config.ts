@@ -80,6 +80,8 @@ export default defineConfig({
     timeout: 300000,
     env: Object.fromEntries(
       Object.entries({
+        // Cloudflare's always-pass test key, never the real widget (the contact form).
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
         // A made-up GA ID, never the real property, so the consent banner and
         // the GA loader are built and tested (tests/consent.spec.ts).
         NEXT_PUBLIC_GA_ID: 'G-E2ETEST000',

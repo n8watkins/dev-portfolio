@@ -18,6 +18,8 @@ The hostname is a Workers custom domain (`routes` in `wrangler.jsonc`), so Cloud
 - Cloudflare Web Analytics replaces Vercel Speed Insights (`components/WebAnalytics.tsx`), once `NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN` is set at build time.
 
 The Worker has no secrets.
+The contact form (`components/contact/`) has no backend here either: the browser posts to `https://n8builds.dev/api/contact`, which answers this site's origin, checks the Turnstile token, applies the per-visitor and daily limits, and marks the email's topic `[Portfolio]` (n8builds-web, `lib/security/contactSite.ts`).
+It uses n8builds.dev's Turnstile widget, whose `n8builds.dev` hostname covers this subdomain; the public site key is in `lib/contactForm.ts`.
 The Sentry DSN is public and lives in `lib/sentryDsn.mjs`.
 After changing bindings in `wrangler.jsonc`, run `npm run cf-typegen` to update `cloudflare-env.d.ts`.
 

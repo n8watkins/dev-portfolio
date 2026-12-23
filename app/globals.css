@@ -641,6 +641,20 @@
   }
 }
 
+/* The contact panel open (lib/pageScrollLock.ts): the page behind it doesn't
+   scroll. The scrollbar's room is released (body's own `overflow-y: scroll`
+   too), so the panel is flush with the window's edge, and --modal-gutter keeps
+   the page where it was. */
+html.modal-open {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+html.modal-open body {
+  overflow: hidden;
+  padding-right: var(--modal-gutter, 0px);
+}
+
 /* Default keyboard-focus indicator for interactive elements that don't set
    their own focus-visible style. Tailwind focus utilities (higher specificity)
    still win where elements opt into a custom ring, so this is a safety net that
