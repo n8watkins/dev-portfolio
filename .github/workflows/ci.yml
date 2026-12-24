@@ -74,10 +74,14 @@ jobs:
       - run: npm run build:worker
       - run: npm run check:deploy
 
+  # Not on a push to main: the pull request already ran it. The checks above do
+  # run again there, because a pull request needn't be up to date to merge and
+  # they are the quick way to notice two that only break together. "Run
+  # workflow" runs these tests on main too.
   e2e:
     name: E2E (${{ matrix.project }}${{ matrix.shard && format(' {0}', matrix.shard) || '' }})
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: github.event_name != 'push' && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # Browsers and their libraries come with the image, so no job waits on
@@ -107,7 +111,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
+      # No npm cache: it saves this job no time, and as main doesn't run it,
+      # every pull request would store its own copy (about 300 MB).
       - run: npm ci
       - run: npx playwright test --project=${{ matrix.project }} ${{ matrix.shard && format('--shard={0}', matrix.shard) || '' }} ${{ matrix.workers && format('--workers={0}', matrix.workers) || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -119,8 +124,10 @@ jobs:
             test-results/
           retention-days: 7
 
-  # The one check branch protection requires: passes when every job passed or
-  # was skipped on purpose (a docs-only change).
+  # The one check branch protection requires. It passes when every job above
+  # passed, or was skipped on purpose: the checks and the browser tests on a
+  # docs-only change, and the browser tests on a push to main. Any other skip, a
+  # failure, a timeout or a cancellation fails it.
   result:
     name: CI result
     if: always()
@@ -129,12 +136,27 @@ jobs:
     timeout-minutes: 5
     steps:
       - env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          EVENT: ${{ github.event_name }}
+          CODE: ${{ needs.changes.outputs.code }}
+          CHANGES: ${{ needs.changes.result }}
+          CHECKS: ${{ needs.checks.result }}
+          E2E: ${{ needs.e2e.result }}
         run: |
-          echo "Job results: $RESULTS"
-          for result in $RESULTS; do
-            case "$result" in
-              success|skipped) ;;
-              *) echo "::error::a CI job ended as $result"; exit 1 ;;
-            esac
-          done
+          docs_only=no
+          if [ "$CODE" = false ]; then docs_only=yes; fi
+          # A push to main leaves the browser tests to the pull request that ran them.
+          no_e2e=$docs_only
+          if [ "$EVENT" = push ]; then no_e2e=yes; fi
+          failed=0
+          # check <job> <its result> <whether it may be skipped>
+          check() {
+            echo "$1: $2"
+            if [ "$2" = success ]; then return; fi
+            if [ "$2" = skipped ] && [ "$3" = yes ]; then return; fi
+            echo "::error::$1 ended as ${2:-unknown}"
+            failed=1
+          }
+          check "What changed" "$CHANGES" no
+          check "Lint, types, unit tests, build" "$CHECKS" "$docs_only"
+          check "E2E" "$E2E" "$no_e2e"
+          exit "$failed"
