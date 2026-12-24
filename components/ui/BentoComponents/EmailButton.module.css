@@ -1,0 +1,70 @@
+/* The "Have a project?" card (EmailButton.tsx): the words and the button on the
+   left, the work badge on the right. Sizes follow the card, not the window, so
+   the card is a size container. */
+.card {
+  height: 100%;
+  container: contact / size;
+}
+
+.stage {
+  /* The space at the card's sides, and the badge's width. */
+  --edge: clamp(14px, 5.6cqw, 26px);
+  --badge: max(138px, min(45cqw, 57cqh));
+  position: relative;
+  height: 100%;
+}
+
+/* A stacking context of its own, under the badge: a swinging badge passes in front. */
+.say {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 20px;
+  width: calc(100% - var(--badge) - var(--edge) - 10px);
+  padding-left: var(--edge);
+}
+
+.heading {
+  font-size: clamp(1.35rem, 8.4cqw, 2.05rem);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* One sentence a line where there is room for that. */
+.heading span {
+  display: block;
+}
+
+.say button {
+  height: 46px;
+  gap: 10px;
+  padding-inline: clamp(10px, 3.6cqw, 20px);
+  white-space: nowrap;
+}
+
+.say button svg {
+  flex: none;
+}
+
+/* A narrow card (a 320px phone): smaller words, and no icon in the button. */
+@container contact (max-width: 310px) {
+  .heading {
+    font-size: 1.3rem;
+  }
+
+  .say button {
+    padding-inline: 9px;
+    font-size: 0.875rem;
+  }
+
+  .say button svg {
+    display: none;
+  }
+}

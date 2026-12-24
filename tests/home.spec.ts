@@ -1537,3 +1537,191 @@ for (const width of [390, 768, 1024, 1280, 1440]) {
     expect(cut).toBeLessThanOrEqual(0)
   })
 }
+
+/**
+ * The work badge in the "Have a project?" card (owner, 2026-12-24): it hangs
+ * tilted and swings in once the card is really on screen, a drag moves it and a
+ * tap pushes it, and under reduced motion it hangs straight and still. The
+ * swing writes the badge's `transform`; `data-swinging` says whether frames run.
+ */
+test.describe('the work badge', () => {
+  type Locator = import('@playwright/test').Locator
+  type Page = import('@playwright/test').Page
+  /** A swing lasts about 5 s; a slow CI browser gets much longer. */
+  const SETTLED = { timeout: 30_000 }
+  const angle = (badge: Locator) =>
+    badge.evaluate((el) => Number(/rotate\((.+)deg\)/.exec((el as HTMLElement).style.transform)?.[1] ?? 0))
+
+  const openHome = async (page: Page) => {
+    await page.goto('/')
+    const badge = page.locator('[data-work-badge]')
+    await expect(badge).toHaveAttribute('data-swinging', 'false', LOADED)
+    return badge
+  }
+  /** On screen, with the bento cell it hangs in at rest. */
+  const show = async (badge: Locator) => {
+    await badge.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await cellAtRest(badge)
+  }
+  const atRest = async (badge: Locator) => {
+    await expect(badge).toHaveAttribute('data-swinging', 'false', SETTLED)
+    await expect.poll(() => angle(badge), SETTLED).toBe(0)
+  }
+  /** Keeps every angle the badge takes from now on, so a short movement cannot be missed. */
+  const record = (badge: Locator) =>
+    badge.evaluate((el) => {
+      const seen: number[] = []
+      ;(window as unknown as { badgeAngles: number[] }).badgeAngles = seen
+      new MutationObserver(() => {
+        const at = /rotate\((.+)deg\)/.exec((el as HTMLElement).style.transform)
+        seen.push(at ? Number(at[1]) : 0)
+      }).observe(el, { attributes: true, attributeFilter: ['style'] })
+    })
+  const furthest = (page: Page) =>
+    page.evaluate(() => Math.max(0, ...(window as unknown as { badgeAngles: number[] }).badgeAngles.map(Math.abs)))
+  const centre = async (badge: Locator) => {
+    const box = (await badge.boundingBox())!
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  }
+
+  test('swings in only once the card is on screen, and comes to rest', async ({ page }) => {
+    test.slow()
+    const badge = await openHome(page)
+    // Loaded but far below the window: still tilted, no frames.
+    await expect(badge).not.toBeInViewport()
+    expect(await angle(badge)).toBe(-13)
+    await record(badge)
+    await show(badge)
+    // Past straight and out the other side.
+    await expect.poll(() => furthest(page), SETTLED).toBeGreaterThan(0)
+    await atRest(badge)
+    // Once: seen again, it just hangs there.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    await record(badge)
+    await show(badge)
+    await expect(badge).toHaveAttribute('data-swinging', 'false')
+    expect(await furthest(page)).toBe(0)
+  })
+
+  test('a tap pushes it, a drag moves it, and off screen it is put straight', async ({ page }) => {
+    // Three whole swings of about 5 s each, and several times that where frames are slow.
+    test.setTimeout(120_000)
+    const badge = await openHome(page)
+    await show(badge)
+    await atRest(badge)
+
+    await record(badge)
+    let at = await centre(badge)
+    await page.mouse.click(at.x, at.y)
+    await expect.poll(() => furthest(page), SETTLED).toBeGreaterThan(3)
+    await atRest(badge)
+
+    // Dragged to the left, its bottom follows, as far as 26 degrees. Leftwards, so the pointer
+    // stays in the window on every screen: the badge hangs at the right of its card.
+    at = await centre(badge)
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.down()
+    await page.mouse.move(at.x - 40, at.y, { steps: 4 })
+    await expect.poll(() => angle(badge)).toBeGreaterThan(3)
+    await page.mouse.move(at.x - 220, at.y, { steps: 4 })
+    await expect.poll(() => angle(badge)).toBe(26)
+    await page.mouse.up()
+    await atRest(badge)
+
+    // Another button does not move it.
+    at = await centre(badge)
+    await record(badge)
+    await page.mouse.click(at.x, at.y, { button: 'right' })
+    await expect(badge).toHaveAttribute('data-swinging', 'false')
+    expect(await furthest(page)).toBe(0)
+
+    // Pushed, then scrolled away: no frames, and not left at an angle.
+    await page.mouse.click(at.x, at.y)
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    await atRest(badge)
+  })
+
+  test('under reduced motion it hangs straight and still, and follows the setting live', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const badge = await openHome(page)
+    expect(await angle(badge)).toBe(0)
+    await show(badge)
+    await record(badge)
+    const at = await centre(badge)
+    await page.mouse.click(at.x, at.y)
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.down()
+    await page.mouse.move(at.x + 80, at.y, { steps: 4 })
+    await page.mouse.up()
+    expect(await furthest(page)).toBe(0)
+    await expect(badge).toHaveAttribute('data-swinging', 'false')
+    await expect(badge).not.toHaveCSS('cursor', 'grab')
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect(badge).toHaveCSS('cursor', 'grab')
+    // Until the page has heard of the change, a tap does nothing.
+    await expect(async () => {
+      await page.mouse.click(at.x, at.y)
+      expect(await furthest(page)).toBeGreaterThan(0)
+    }).toPass()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await atRest(badge)
+  })
+
+  test('at rest it covers neither the heading nor Copy Email, at any width', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const badge = await openHome(page)
+    const card = page.locator('#about .grid > div', { has: badge })
+    for (const width of [320, 390, 768, 1024, 1280, 1536]) {
+      await page.setViewportSize({ width, height: 900 })
+      await show(badge)
+      await expect(async () => {
+        const problems = await card.evaluate((el) => {
+          const own = el.getBoundingClientRect()
+          const hang = el.querySelector('[data-work-badge]')!.getBoundingClientRect()
+          const out: string[] = []
+          // The heading's words themselves, not its box.
+          for (const line of el.querySelectorAll('h2 span')) {
+            const words = document.createRange()
+            words.selectNodeContents(line)
+            for (const r of words.getClientRects()) {
+              if (r.right > hang.left) out.push(`heading under the badge by ${r.right - hang.left}px`)
+              if (r.left < own.left) out.push('heading off the card')
+            }
+          }
+          const button = el.querySelector('button')!.getBoundingClientRect()
+          if (button.right > hang.left) out.push(`button under the badge by ${button.right - hang.left}px`)
+          if (button.left < own.left) out.push('button off the card')
+          if (hang.right > own.right || hang.bottom > own.bottom) out.push('badge off the card')
+          for (const text of el.querySelectorAll('h2, button, [data-work-badge] p, [data-work-badge] p span')) {
+            const size = parseFloat(getComputedStyle(text).fontSize)
+            if (size < 10) out.push(`${size}px text: ${text.textContent}`)
+          }
+          return out
+        })
+        expect(problems, `${width}px`).toEqual([])
+      }).toPass()
+    }
+  })
+
+  test('Copy Email still copies the address', async ({ page }) => {
+    // Recorded here: browsers differ in what they let a test read back from the clipboard.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          writeText: async (text: string) => {
+            ;(window as unknown as { copied: string }).copied = text
+          },
+        },
+      })
+    })
+    const badge = await openHome(page)
+    await show(badge)
+    const card = page.locator('#about .grid > div', { has: badge })
+    await card.getByRole('button', { name: 'Copy Email' }).click()
+    await expect(card.getByRole('button', { name: 'Copied!' })).toBeVisible()
+    expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe('contact@n8builds.dev')
+  })
+})

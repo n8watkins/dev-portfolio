@@ -1,0 +1,58 @@
+/**
+ * The work badge's swing (components/ui/BentoComponents/WorkBadge.tsx): a
+ * damped pendulum in degrees, hung from the top. A positive angle is clockwise,
+ * so the badge's bottom goes left. Pure maths, tested in
+ * tests/unit/pendulum.test.mts.
+ */
+export interface Swing {
+  angle: number
+  /** Degrees a second. */
+  speed: number
+}
+
+/** Where it hangs before it swings in. */
+export const START_ANGLE = -13
+/** How far a drag can pull it, either way. */
+export const DRAG_LIMIT = 26
+/** The speed a tap or click gives it. */
+export const PUSH = 75
+/** The fastest a drag can fling it; a fast flick would otherwise throw it over the top. */
+export const MAX_FLING = 140
+
+const SPRING = 38
+const DAMPING = 2.1
+/** The maths advances in steps no longer than a 60 Hz frame. */
+const STEP = 1 / 60
+/** The most one frame can advance: after a stall it carries on, it does not jump. */
+const MAX_FRAME = 0.1
+
+export const HANGING: Swing = { angle: 0, speed: 0 }
+
+const within = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value))
+
+/** The swing after `seconds` of hanging free. A slow device takes several small steps a frame. */
+export function stepSwing({ angle, speed }: Swing, seconds: number): Swing {
+  const time = Math.max(0, Math.min(MAX_FRAME, seconds))
+  const steps = Math.ceil(time / STEP - 1e-6)
+  for (let i = 0; i < steps; i++) {
+    const dt = time / steps
+    speed += (-SPRING * angle - DAMPING * speed) * dt
+    angle += speed * dt
+  }
+  return { angle, speed }
+}
+
+/** So close to straight and still that it can stop. */
+export function isAtRest({ angle, speed }: Swing): boolean {
+  return Math.abs(angle) < 0.04 && Math.abs(speed) < 0.2
+}
+
+/** Where a drag of `dx` pixels takes a badge `height` pixels long that was at `from`. */
+export function dragAngle(from: number, dx: number, height: number): number {
+  return within(from - (dx / height) * 57, DRAG_LIMIT)
+}
+
+/** The speed a drag leaves it with, from its last move. */
+export function flingSpeed(before: number, after: number): number {
+  return within((after - before) * 14, MAX_FLING)
+}

@@ -3,6 +3,8 @@ import { MdContentCopy } from 'react-icons/md'
 import { BackgroundGradientAnimation } from '../background-gradient-animation'
 import dynamic from 'next/dynamic'
 import { motion, AnimatePresence } from 'motion/react'
+import WorkBadge from './WorkBadge'
+import styles from './EmailButton.module.css'
 
 // The firework loads when the pointer or focus reaches the button, so it is
 // ready by the click; a click before that shows it as soon as it arrives.
@@ -48,18 +50,48 @@ const EmailButton: React.FC<ResumeButtonsProps> = ({ buttonContainer, buttonClas
   }
 
   return (
-    <div className="h-full">
-      {/* The heading and the button sit together, centred in the card (owner, round 5 of
-          2026-11-09: closer together). */}
+    <div className={styles.card}>
+      {/* The heading and the button on the left, close together (owner, round 5 of 2026-11-09),
+          and his work badge hanging on the right (owner, 2026-12-24). */}
       <BackgroundGradientAnimation
         interactive={false}
-        className="group pointer-events-none flex h-full flex-col items-center justify-center gap-5"
+        className={`group pointer-events-none ${styles.stage}`}
       >
-        <div className="z-50 flex justify-center group-hover:scale-105 duration-200 text-2xl font-sans font-bold">
-          <h2 className="text-slate-800 dark:text-white text-2xl text-center text-balance px-5 lg:text-2xl xl:text-3xl">
-            Have a project? Let&apos;s connect!{' '}
-          </h2>
+        <div className={styles.say}>
+          <div className="origin-left duration-200 group-hover:scale-105">
+            <h2 className={`text-slate-800 dark:text-white ${styles.heading}`}>
+              <span>Have a project?</span> <span>Let&apos;s connect!</span>
+            </h2>
+          </div>
+          <div
+            className={`${buttonContainer} transition-opacity duration-500 ${
+              isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
+          >
+            <button
+              className={`${buttonClass} pointer-events-auto gap-3 bg-[linear-gradient(1100deg,#5b21b6,45%,#6d28d9,55%,#5b21b6)] dark:bg-[linear-gradient(1100deg,#001f54,45%,#002b76,55%,#001f54)] border-white/30 dark:bg-animate-duration-[4000ms] `}
+              onClick={handleEmailClick}
+              onPointerEnter={preloadConfetti}
+              onFocus={preloadConfetti}
+              disabled={!isVisible}
+            >
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={copiedEmail ? 'copied' : 'copy'}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.15 }}
+                  className="text-white dark:text-white font-semibold dark:font-normal"
+                >
+                  {copiedEmail ? 'Copied!' : 'Copy Email'}
+                </motion.span>
+              </AnimatePresence>
+              <MdContentCopy className="text-white dark:text-white " />
+            </button>
+          </div>
         </div>
+        <WorkBadge />
         {/* First firework - BAM! (after a copy; it used to play once, unseen, at page load) */}
         {animationKey > 0 && (
           <div key={animationKey} className="absolute top-0 left-0 w-full h-full z-50 ">
@@ -72,33 +104,6 @@ const EmailButton: React.FC<ResumeButtonsProps> = ({ buttonContainer, buttonClas
             <Confetti style={{ height: 400, width: 400, marginLeft: '150px' }} />
           </div>
         )}
-        <div
-          className={`${buttonContainer} transition-opacity duration-500 ${
-            isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
-        >
-          <button
-            className={`${buttonClass} pointer-events-auto gap-3 bg-[linear-gradient(1100deg,#5b21b6,45%,#6d28d9,55%,#5b21b6)] dark:bg-[linear-gradient(1100deg,#001f54,45%,#002b76,55%,#001f54)] border-white/30 dark:bg-animate-duration-[4000ms] `}
-            onClick={handleEmailClick}
-            onPointerEnter={preloadConfetti}
-            onFocus={preloadConfetti}
-            disabled={!isVisible}
-          >
-            <AnimatePresence mode="wait">
-              <motion.span
-                key={copiedEmail ? 'copied' : 'copy'}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="text-white dark:text-white font-semibold dark:font-normal"
-              >
-                {copiedEmail ? 'Copied!' : 'Copy Email'}
-              </motion.span>
-            </AnimatePresence>
-            <MdContentCopy className="text-white dark:text-white " />
-          </button>
-        </div>
       </BackgroundGradientAnimation>
     </div>
   )

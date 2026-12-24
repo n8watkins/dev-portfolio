@@ -1,0 +1,105 @@
+/* The work badge (WorkBadge.tsx), hung from the card's top edge on a lanyard.
+   Its width comes from the card (--badge and --edge, EmailButton.module.css)
+   and everything on it scales with that width: 1em is a tenth of it. */
+.hang {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: var(--edge);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--badge);
+  font-size: calc(var(--badge) / 10);
+  line-height: 1.4;
+  transform-origin: 50% 0;
+  pointer-events: auto;
+  /* A vertical swipe that starts on it still scrolls the page. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hang {
+    cursor: grab;
+  }
+
+  .hang:active {
+    cursor: grabbing;
+  }
+}
+
+.strap {
+  width: 1.35em;
+  height: 2.5em;
+  background: linear-gradient(90deg, #0ea5e9 0 40%, #e0f2fe 40% 60%, #0ea5e9 60%);
+}
+
+.clip {
+  position: relative;
+  z-index: 1;
+  width: 2.1em;
+  height: 1.25em;
+  margin-bottom: -0.7em;
+  border-radius: 0.4em;
+  background: linear-gradient(#f8fafc, #94a3b8);
+  box-shadow: 0 2px 4px rgb(2 6 23 / 0.4);
+}
+
+.badge {
+  width: 100%;
+  padding: 1.05em 0.7em 0.85em;
+  border-radius: 1.25em;
+  background: #fff;
+  color: #0b1220;
+  text-align: center;
+  box-shadow: 0 18px 34px -12px rgb(2 6 23 / 0.75);
+}
+
+.site {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  font-weight: 700;
+}
+
+.site img {
+  width: 1.35em;
+  height: 1.35em;
+  border-radius: 0.35em;
+}
+
+.site span {
+  font-size: 0.8em;
+  letter-spacing: -0.01em;
+}
+
+.face {
+  display: block;
+  width: 6.6em;
+  height: 6.6em;
+  margin: 0.5em auto;
+  border-radius: 1em;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.name {
+  font-size: 1.12em;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+
+.role {
+  margin-top: 0.2em;
+  font-size: 0.76em;
+  line-height: 1.25;
+  font-weight: 700;
+  color: #0369a1;
+  white-space: nowrap;
+}

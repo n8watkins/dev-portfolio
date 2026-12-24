@@ -1,6 +1,6 @@
 # HANDOFF - dev-portfolio
 
-Last updated: 2026-11-25.
+Last updated: 2026-12-24.
 
 ## Current state and open work (2026-10-27): start here
 
@@ -96,6 +96,7 @@ The owner picked layout B (a work-first home page plus detail pages) over A (one
 - **Home** (owner's review, 2026-11-08): the hero, About (the intro, then the bento exactly as before: Ready to relocate, the tech stack card with the dino, the resume card, "Have a project? Let's connect"), Projects, Experience, Contact.
   Since round 4 of 2026-11-09 the bento has a fifth card, the n8builds.dev build log; see "The build log card" below.
   From 1280px the grid has 12 columns: Ready to relocate (5) and the stack (7), then the resume, "Have a project?" and the build log as three equal columns (round 5).
+  "Have a project?" carries a work badge on a lanyard (2026-12-24); see "The work badge" below.
   About on the home page is a short intro (two sentences, owner's round 3) ending in two proof chips (75+ client sites shipped end to end, the owner's career count; 30+ open source projects, his public GitHub repos; the hero's n8builds.dev card keeps its own count, `N8BUILDS_BUILD_COUNT` in `lib/sites.ts`) and "More about me" (to `/about`), where the full story lives; the heading, copy, chips and a small portrait are one compact block (`components/sections/Grid.tsx`, owner 2026-11-24); the tech stack card has "See my stack" (to `/stack`).
   `/projects` and the project pages lead "Back to home" (`components/Projects/BackToHome.tsx`, to the top of `/`).
   The nav (on every page) jumps to these sections; on other pages it goes home first (`subpageNavItems` in `data/navigation.tsx`). The detail pages are reached from the sections.
@@ -261,6 +262,22 @@ What the shared files expect from this site (last synced at n8builds-web `ea4503
   This site has nothing that does (only CSS, `[data-offscreen]`), so nothing reads it; a future script that pauses animations must honor it.
 - `components/features/dino/physics.ts` is the dino's footing rules (`tests/unit/dinoPhysics.test.mts`).
 - The specs that are copies of n8builds-web's, to update along with the files: `tests/dino.spec.ts` (its `tests/e2e/ai-kit.spec.ts`), `tests/dino-music.spec.ts`, and `tests/marquee-focus.spec.ts`.
+
+## The work badge
+
+Added 2026-12-24 (owner, after a preview of three looks: he liked "the little card animation").
+The "Have a project?" card keeps its moving blue background, its heading and Copy Email, now on the left, and a white work badge hangs on the right from the card's top edge: the n8 mark and "n8builds.dev", the portrait, his name and role.
+No phone number or email is printed on it.
+
+- **Code**: `components/ui/BentoComponents/WorkBadge.tsx` (wiring) and its CSS module, the pendulum maths in `lib/pendulum.ts` (`tests/unit/pendulum.test.mts`), and the card's layout in `EmailButton.tsx` and `EmailButton.module.css`.
+- **Sizes follow the card, not the window**: the card is a size container and the badge's width is `max(138px, min(45cqw, 57cqh))`; up to 310px wide (a 320px phone) the heading and button shrink and the copy icon goes.
+- **Card heights**: the card is three rows on phones and two from md, and the resume card beside it is also two rows from md; from 1280px all three cards in the row are three rows as before.
+- **The swing**: it hangs at -13 degrees and swings in once, when at least 40 percent of the badge is on screen.
+  A drag pulls it up to 26 degrees either way (a flick is capped), and a tap or click pushes it.
+  A vertical swipe that starts on it still scrolls the page.
+  Frames run only while it moves in view (`data-swinging`); off screen or in a hidden tab it is put straight.
+- **Reduced motion**: it hangs straight and still and shows no grab cursor, following the setting live.
+- It is decorative (`aria-hidden`, nothing focusable).
 
 ## The build log card
 
