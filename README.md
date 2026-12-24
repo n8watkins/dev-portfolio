@@ -39,7 +39,8 @@ The site's address is fixed in `lib/seo.ts`, not read from the environment.
 
 ## CI and deploys
 
-- **GitHub Actions** (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`: lint, types and a production build, then the Playwright suite in Chromium inside Playwright's own image.
+- **GitHub Actions** (`.github/workflows/ci.yml`) runs on every pull request: lint, types, unit tests and a production build, and the Playwright suite in five browsers inside Playwright's own image.
+  A push to `main` runs all of that except the browser tests, which the pull request already ran; "Run workflow" runs them on `main` by hand.
   Docs-only changes skip the build and the browser tests.
   One job, "CI result", sums it up for branch protection.
 - **Cloudflare Workers** (through OpenNext) runs the site: `.github/workflows/deploy.yml` deploys every push to `main`; see [`DEPLOY.md`](DEPLOY.md).

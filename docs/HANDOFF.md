@@ -51,6 +51,7 @@ It funnels visitors to the two other sites:
 - GitHub Actions (`.github/workflows/ci.yml`): lint, types and build, then the Playwright suite on the same five browsers as n8builds.dev (chromium, firefox, webkit, mobile-chrome, mobile-safari) inside Playwright's Docker image (its version read from `package-lock.json`).
   WebKit and mobile Safari each run as two shards with one worker: they have no GPU in CI, so their frames come slowly (about 10 fps on this page), and competing workers make that worse.
   Docs-only changes skip both.
+  A push to `main` skips the Playwright suite, which the pull request already ran; "Run workflow" runs it there by hand.
   "CI result" is the single summary check for branch protection.
 - To kill a local test server, find it by port (`ss -ltnp | grep :4829`) and kill that PID: `lsof` can miss it, and `pkill -f` matches its own shell.
 
