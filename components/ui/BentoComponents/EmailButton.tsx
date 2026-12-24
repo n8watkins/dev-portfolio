@@ -69,7 +69,7 @@ const EmailButton: React.FC<ResumeButtonsProps> = ({ buttonContainer, buttonClas
             }`}
           >
             <button
-              className={`${buttonClass} pointer-events-auto gap-3 bg-[linear-gradient(1100deg,#5b21b6,45%,#6d28d9,55%,#5b21b6)] dark:bg-[linear-gradient(1100deg,#001f54,45%,#002b76,55%,#001f54)] border-white/30 dark:bg-animate-duration-[4000ms] `}
+              className={`${buttonClass} pointer-events-auto bg-[linear-gradient(1100deg,#5b21b6,45%,#6d28d9,55%,#5b21b6)] dark:bg-[linear-gradient(1100deg,#001f54,45%,#002b76,55%,#001f54)] border-white/30 dark:bg-animate-duration-[4000ms] `}
               onClick={handleEmailClick}
               onPointerEnter={preloadConfetti}
               onFocus={preloadConfetti}

@@ -19,6 +19,8 @@ import styles from './WorkBadge.module.css'
 
 /** How much of the badge must be on screen before it swings in. */
 const ENTRANCE_VISIBLE = 0.4
+/** Still for this long before letting go, a drag flings nothing. */
+const HELD_STILL_MS = 100
 
 /**
  * A work badge on a lanyard, hung from the top of the "Have a project?" card
@@ -50,7 +52,8 @@ export default function WorkBadge() {
     }
 
     let swing: Swing = swungIn.current ? HANGING : { angle: START_ANGLE, speed: 0 }
-    let held: { id: number; x: number; y: number; from: number; moved: boolean } | null = null
+    // The press in progress, with the swing as it was when it began.
+    let held: { id: number; x: number; y: number; from: Swing; moved: boolean; movedAt: number } | null = null
     let frame = 0
     let last = 0
     let onScreen = false
@@ -114,32 +117,36 @@ export default function WorkBadge() {
     const onDown = (e: PointerEvent) => {
       if (held || !e.isPrimary || e.button !== 0) return
       halt()
-      swungIn.current = true
-      onScreen = true
-      held = { id: e.pointerId, x: e.clientX, y: e.clientY, from: swing.angle, moved: false }
+      held = { id: e.pointerId, x: e.clientX, y: e.clientY, from: swing, moved: false, movedAt: e.timeStamp }
       hang.setPointerCapture(e.pointerId)
     }
     const onMove = (e: PointerEvent) => {
       if (held?.id !== e.pointerId) return
       const dx = e.clientX - held.x
       if (Math.hypot(dx, e.clientY - held.y) > 4) held.moved = true
-      const angle = dragAngle(held.from, dx, hang.offsetHeight)
+      const angle = dragAngle(held.from.angle, dx, hang.offsetHeight)
       swing = { angle, speed: flingSpeed(swing.angle, angle) }
+      held.movedAt = e.timeStamp
       show(angle)
     }
     const onUp = (e: PointerEvent) => {
       if (held?.id !== e.pointerId) return
       if (!held.moved) swing = { angle: swing.angle, speed: PUSH }
+      else if (e.timeStamp - held.movedAt > HELD_STILL_MS) swing = { angle: swing.angle, speed: 0 }
       held = null
+      // A tap or drag is as good as having seen it swing in. Only here: a press the browser
+      // takes over, a scrolling swipe, must not use up the entrance.
+      swungIn.current = true
+      onScreen = true
       run()
     }
-    // The browser took the pointer (a swipe that scrolls the page): no push.
+    // The browser took the pointer (a swipe that scrolls the page): no push, it goes on as before.
     const onCancel = (e: PointerEvent) => {
       if (held?.id !== e.pointerId) return
-      swing = { angle: held.from, speed: 0 }
+      swing = held.from
       show(swing.angle)
       held = null
-      run()
+      wake()
     }
     hang.addEventListener('pointerdown', onDown)
     hang.addEventListener('pointermove', onMove)

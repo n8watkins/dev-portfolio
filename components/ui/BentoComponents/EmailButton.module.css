@@ -53,7 +53,16 @@
   flex: none;
 }
 
-/* A narrow card (a 320px phone): smaller words, and no icon in the button. */
+/* A narrow phone (about 345 to 375px wide): a smaller button, so it stays clear of the badge. */
+@container contact (max-width: 345px) {
+  .say button {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 0.875rem;
+  }
+}
+
+/* A narrower card still (a 320px phone): a smaller heading, and no icon in the button. */
 @container contact (max-width: 310px) {
   .heading {
     font-size: 1.3rem;
@@ -61,7 +70,6 @@
 
   .say button {
     padding-inline: 9px;
-    font-size: 0.875rem;
   }
 
   .say button svg {

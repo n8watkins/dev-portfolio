@@ -270,11 +270,13 @@ The "Have a project?" card keeps its moving blue background, its heading and Cop
 No phone number or email is printed on it.
 
 - **Code**: `components/ui/BentoComponents/WorkBadge.tsx` (wiring) and its CSS module, the pendulum maths in `lib/pendulum.ts` (`tests/unit/pendulum.test.mts`), and the card's layout in `EmailButton.tsx` and `EmailButton.module.css`.
-- **Sizes follow the card, not the window**: the card is a size container and the badge's width is `max(138px, min(45cqw, 57cqh))`; up to 310px wide (a 320px phone) the heading and button shrink and the copy icon goes.
+- **Sizes follow the card, not the window**: the card is a size container and the badge's width is `max(138px, min(45cqw, 57cqh))`; up to 345px wide (narrow phones) the button shrinks, and up to 310px (a 320px phone) the heading shrinks too and the copy icon goes.
+  The button keeps at least 10px from the badge; `tests/home.spec.ts` checks it.
 - **Card heights**: the card is three rows on phones and two from md, and the resume card beside it is also two rows from md; from 1280px all three cards in the row are three rows as before.
 - **The swing**: it hangs at -13 degrees and swings in once, when at least 40 percent of the badge is on screen.
   A drag pulls it up to 26 degrees either way (a flick is capped), and a tap or click pushes it.
-  A vertical swipe that starts on it still scrolls the page.
+  A vertical swipe that starts on it still scrolls the page, pushes nothing and does not use up the entrance.
+  Held still and then let go, it falls back without a fling.
   Frames run only while it moves in view (`data-swinging`); off screen or in a hidden tab it is put straight.
 - **Reduced motion**: it hangs straight and still and shows no grab cursor, following the setting live.
 - It is decorative (`aria-hidden`, nothing focusable).
