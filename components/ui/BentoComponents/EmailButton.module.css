@@ -7,9 +7,10 @@
 }
 
 .stage {
-  /* The space at the card's sides, and the badge's width. */
+  /* The space at the card's sides, the badge's width, and what is left for the words. */
   --edge: clamp(14px, 5.6cqw, 26px);
-  --badge: max(138px, min(45cqw, 57cqh));
+  --badge: max(min(138px, 50cqw), min(45cqw, 57cqh));
+  --words: calc(100cqw - var(--badge) - 2 * var(--edge) - 10px);
   position: relative;
   height: 100%;
 }
@@ -25,12 +26,13 @@
   align-items: flex-start;
   justify-content: center;
   gap: 20px;
-  width: calc(100% - var(--badge) - var(--edge) - 10px);
-  padding-left: var(--edge);
+  width: var(--words);
+  margin-left: var(--edge);
 }
 
+/* Never so large that its longest word is wider than its column (a browser set to larger text). */
 .heading {
-  font-size: clamp(1.35rem, 8.4cqw, 2.05rem);
+  font-size: min(clamp(1.35rem, 8.4cqw, 2.05rem), var(--words) / 4.3);
   line-height: 1.12;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -41,22 +43,24 @@
   display: block;
 }
 
-/* Over the badge (z-index 2), so a swing never takes a tap meant for Copy Email. */
+/* Over the badge (z-index 2), so a swing never takes a tap meant for Copy Email. With very large
+   text it takes two lines rather than reach the badge. */
 .say button {
   position: relative;
   z-index: 3;
-  height: 46px;
+  min-height: 46px;
   gap: 10px;
   padding-inline: clamp(10px, 3.6cqw, 20px);
-  white-space: nowrap;
+  line-height: 1.25;
 }
 
 .say button svg {
   flex: none;
 }
 
-/* A narrow phone (about 345 to 375px wide): a smaller button, so it stays clear of the badge. */
-@container contact (max-width: 345px) {
+/* A narrow phone (about 345 to 375px wide), or a wider one with larger text: a smaller button, so
+   it stays clear of the badge. An em here is the card's own text size, 16px unless set larger. */
+@container contact (max-width: 21.6em) {
   .say button {
     gap: 6px;
     padding-inline: 10px;
@@ -65,13 +69,13 @@
 }
 
 /* A narrower card still (a 320px phone): a smaller heading, and no icon in the button. */
-@container contact (max-width: 310px) {
+@container contact (max-width: 19.4em) {
   .heading {
-    font-size: 1.3rem;
+    font-size: min(1.3rem, var(--words) / 4.3);
   }
 
   .say button {
-    padding-inline: 9px;
+    padding-inline: 8px;
   }
 
   .say button svg {

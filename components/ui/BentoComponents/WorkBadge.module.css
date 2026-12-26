@@ -13,6 +13,8 @@
   font-size: calc(var(--badge) / 10);
   line-height: 1.4;
   transform-origin: 50% 0;
+  /* How far left it starts, so the name is whole at the start angle (WorkBadge.tsx). */
+  --lean: -2em;
   pointer-events: auto;
   user-select: none;
   -webkit-user-select: none;
@@ -32,9 +34,11 @@
   }
 }
 
+/* 1em of it is above the card's edge, which clips it: tilted, it still meets the edge. */
 .strap {
   width: 1.35em;
-  height: 2.5em;
+  height: 3.5em;
+  margin-top: -1em;
   background: linear-gradient(90deg, #0ea5e9 0 40%, #e0f2fe 40% 60%, #0ea5e9 60%);
 }
 

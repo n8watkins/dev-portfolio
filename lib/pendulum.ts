@@ -25,6 +25,8 @@ const DAMPING = 2.1
 const STEP = 1 / 60
 /** The most one frame can advance: after a stall it carries on, it does not jump. */
 const MAX_FRAME = 0.1
+/** Still for this long before letting go, a drag flings nothing. */
+export const HELD_STILL_MS = 100
 
 export const HANGING: Swing = { angle: 0, speed: 0 }
 
@@ -55,4 +57,15 @@ export function dragAngle(from: number, dx: number, height: number): number {
 /** The speed a drag leaves it with, from its last move. */
 export function flingSpeed(before: number, after: number): number {
   return within((after - before) * 14, MAX_FLING)
+}
+
+/**
+ * The swing as a press ends: a tap pushes it, and a drag held still first only
+ * lets it fall. However often it is tapped or flung, it never gets the speed to
+ * swing out past the drag limit.
+ */
+export function letGo({ angle, speed }: Swing, moved: boolean, stillMs: number): Swing {
+  const given = !moved ? PUSH : stillMs > HELD_STILL_MS ? 0 : speed
+  const most = Math.sqrt(SPRING * Math.max(0, DRAG_LIMIT ** 2 - angle ** 2))
+  return { angle, speed: within(given, most) }
 }

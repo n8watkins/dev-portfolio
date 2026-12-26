@@ -1547,8 +1547,10 @@ for (const width of [390, 768, 1024, 1280, 1440]) {
 test.describe('the work badge', () => {
   type Locator = import('@playwright/test').Locator
   type Page = import('@playwright/test').Page
-  /** A swing lasts about 5 s; a slow CI browser gets much longer. */
-  const SETTLED = { timeout: 30_000 }
+  // Up to three whole swings in one test.
+  test.describe.configure({ timeout: 180_000 })
+  /** A swing lasts about 5 s and takes 55 frames at least: half a minute where a busy machine draws two a second. */
+  const SETTLED = { timeout: 60_000 }
   /** Well under a swing's length: only something that stops it can pass within this. */
   const AT_ONCE = { timeout: 2_000 }
   const angle = (badge: Locator) =>
@@ -1569,11 +1571,11 @@ test.describe('the work badge', () => {
     await expect(badge).toHaveAttribute('data-swinging', 'false', within)
     await expect.poll(() => angle(badge), within).toBe(0)
   }
-  /** Long enough for the observer to have said what it sees, and for a swing to have started. */
-  const frames = (page: Page) =>
-    page.evaluate(async () => {
-      for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame)
-    })
+  /** Ten is long enough for the observer to have said what it sees, and for a swing to have started. */
+  const frames = (page: Page, count = 10) =>
+    page.evaluate(async (n) => {
+      for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame)
+    }, count)
   /** Keeps every angle the badge takes from now on, so a short movement cannot be missed. */
   const record = (badge: Locator) =>
     badge.evaluate((el) => {
@@ -1594,7 +1596,6 @@ test.describe('the work badge', () => {
   }
 
   test('swings in only once the card is on screen, and comes to rest', async ({ page }) => {
-    test.slow()
     const badge = await openHome(page)
     // Loaded but far below the window: still tilted, no frames.
     await expect(badge).not.toBeInViewport()
@@ -1614,7 +1615,6 @@ test.describe('the work badge', () => {
   })
 
   test('a swipe the browser takes over neither pushes it nor starts it early', async ({ page }) => {
-    test.slow()
     const badge = await openHome(page)
     // Only the top of it on screen: less than the 40% it swings in at.
     const peek = () =>
@@ -1662,8 +1662,6 @@ test.describe('the work badge', () => {
   })
 
   test('held still and then let go, it falls back without a fling', async ({ page }) => {
-    // Two whole swings, several times as long where frames are slow (WebKit on a busy machine).
-    test.setTimeout(120_000)
     const badge = await openHome(page)
     await show(badge)
     await atRest(badge)
@@ -1683,8 +1681,6 @@ test.describe('the work badge', () => {
   })
 
   test('a tap pushes it, a drag moves it, and off screen it is put straight', async ({ page }) => {
-    // Three whole swings of about 5 s each, and several times that where frames are slow.
-    test.setTimeout(120_000)
     const badge = await openHome(page)
     await show(badge)
     await atRest(badge)
@@ -1719,6 +1715,49 @@ test.describe('the work badge', () => {
     await expect(badge).toHaveAttribute('data-swinging', 'true')
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
     await atRest(badge, AT_ONCE)
+  })
+
+  test('tapped over and over, it never swings out further than a drag can pull it', async ({ page }) => {
+    const badge = await openHome(page)
+    await show(badge)
+    await atRest(badge)
+    // The clip is close to the point the badge turns about, so it stays under the pointer.
+    const clip = (await badge.locator(':scope > span').last().boundingBox())!
+    await record(badge)
+    // Two frames apart, so each pushes it on from where the one before was still sending it.
+    for (let i = 0; i < 40; i++) {
+      await page.mouse.click(clip.x + clip.width / 2, clip.y + 3)
+      await frames(page, 2)
+    }
+    expect(await furthest(page), 'further than one tap sends it').toBeGreaterThan(11)
+    expect(await furthest(page)).toBeLessThanOrEqual(26)
+  })
+
+  test('tilted, before it swings in, it shows the whole name and its strap meets the edge', async ({ page }) => {
+    const badge = await openHome(page)
+    for (const width of [320, 375, 390, 768, 1024, 1280, 1536]) {
+      // A low window, so the card stays below it: once seen, the badge swings.
+      await page.setViewportSize({ width, height: 500 })
+      await expect(async () => {
+        expect(await angle(badge)).toBe(-13)
+        const problems = await badge.evaluate((el) => {
+          const edge = el.closest('#about .grid > div')!.getBoundingClientRect().right
+          const out: string[] = []
+          for (const line of el.querySelectorAll('p')) {
+            const words = document.createRange()
+            words.selectNodeContents(line)
+            const past = words.getBoundingClientRect().right - edge
+            if (past > -4) out.push(`${line.textContent}: ${Math.round(past)}px past the edge`)
+          }
+          // It turns about the card's top edge, so the strap starts above it: no corner may show.
+          const strap = el.querySelector('span')!
+          const needed = (strap.offsetWidth / 2) * Math.tan((26 * Math.PI) / 180)
+          if (-strap.offsetTop < needed) out.push(`the strap starts ${-strap.offsetTop}px above the edge`)
+          return out
+        })
+        expect(problems, `${width}px`).toEqual([])
+      }).toPass()
+    }
   })
 
   test('under reduced motion it hangs straight and still, and follows the setting live', async ({
@@ -1785,42 +1824,50 @@ test.describe('the work badge', () => {
     await expect(badge).toHaveCSS('touch-action', 'auto')
   })
 
-  test('at rest it covers neither the heading nor Copy Email, at any width', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    const badge = await openHome(page)
-    const card = page.locator('#about .grid > div', { has: badge })
-    // 346 to 375 are the narrow phones where the button has the least room.
-    for (const width of [320, 346, 352, 360, 375, 390, 768, 1024, 1280, 1536]) {
-      await page.setViewportSize({ width, height: 900 })
-      await show(badge)
-      await expect(async () => {
-        const problems = await card.evaluate((el) => {
-          const own = el.getBoundingClientRect()
-          const hang = el.querySelector('[data-work-badge]')!.getBoundingClientRect()
-          const out: string[] = []
-          // The heading's words themselves, not its box.
-          for (const line of el.querySelectorAll('h2 span')) {
-            const words = document.createRange()
-            words.selectNodeContents(line)
-            for (const r of words.getClientRects()) {
-              if (r.right > hang.left) out.push(`heading under the badge by ${r.right - hang.left}px`)
-              if (r.left < own.left) out.push('heading off the card')
+  // 16px is a browser's own text size; 20 and 24 are a visitor who has set it larger.
+  for (const textSize of [16, 20, 24]) {
+    test(`at rest it covers neither the heading nor Copy Email, at any width (${textSize}px text)`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const badge = await openHome(page)
+      await page.evaluate((px) => (document.documentElement.style.fontSize = `${px}px`), textSize)
+      const card = page.locator('#about .grid > div', { has: badge })
+      // 346 to 375 are the narrow phones where the button has the least room.
+      for (const width of [320, 346, 352, 360, 375, 390, 412, 768, 1024, 1280, 1536]) {
+        await page.setViewportSize({ width, height: 900 })
+        await show(badge)
+        await expect(async () => {
+          const problems = await card.evaluate((el) => {
+            const own = el.getBoundingClientRect()
+            const hang = el.querySelector('[data-work-badge]')!.getBoundingClientRect()
+            const out: string[] = []
+            // The heading's words themselves, not its box.
+            for (const line of el.querySelectorAll('h2 span')) {
+              const words = document.createRange()
+              words.selectNodeContents(line)
+              for (const r of words.getClientRects()) {
+                if (r.right > hang.left - 4) out.push(`heading ${hang.left - r.right}px from the badge`)
+                if (r.left < own.left || r.top < own.top + 8) out.push('heading off the card')
+              }
             }
-          }
-          const button = el.querySelector('button')!.getBoundingClientRect()
-          if (hang.left - button.right < 9.5) out.push(`button ${hang.left - button.right}px from the badge`)
-          if (button.left < own.left) out.push('button off the card')
-          if (hang.right > own.right || hang.bottom > own.bottom) out.push('badge off the card')
-          for (const text of el.querySelectorAll('h2, button, [data-work-badge] p, [data-work-badge] p span')) {
-            const size = parseFloat(getComputedStyle(text).fontSize)
-            if (size < 10) out.push(`${size}px text: ${text.textContent}`)
-          }
-          return out
-        })
-        expect(problems, `${width}px`).toEqual([])
-      }).toPass()
-    }
-  })
+            const button = el.querySelector('button')!
+            const box = button.getBoundingClientRect()
+            if (hang.left - box.right < 9.5) out.push(`button ${hang.left - box.right}px from the badge`)
+            if (box.left < own.left || box.bottom > own.bottom - 8) out.push('button off the card')
+            if (button.scrollWidth > button.clientWidth) out.push('button narrower than its words')
+            if (hang.right > own.right || hang.bottom > own.bottom) out.push('badge off the card')
+            for (const text of el.querySelectorAll('h2, button, [data-work-badge] p, [data-work-badge] p span')) {
+              const size = parseFloat(getComputedStyle(text).fontSize)
+              if (size < 10) out.push(`${size}px text: ${text.textContent}`)
+            }
+            return out
+          })
+          expect(problems, `${width}px`).toEqual([])
+        }).toPass()
+      }
+    })
+  }
 
   // Tilted, it reaches past the card's edge. A box that only hides that can still be scrolled
   // by a text link or find in page, which moved everything in the card sideways.

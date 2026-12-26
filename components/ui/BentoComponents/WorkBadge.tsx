@@ -3,24 +3,13 @@ import { useLayoutEffect, useRef } from 'react'
 import Image from 'next/image'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { latestEntry } from '@/lib/intersection'
-import {
-  HANGING,
-  PUSH,
-  START_ANGLE,
-  dragAngle,
-  flingSpeed,
-  isAtRest,
-  stepSwing,
-  type Swing,
-} from '@/lib/pendulum'
+import { HANGING, START_ANGLE, dragAngle, flingSpeed, isAtRest, letGo, stepSwing, type Swing } from '@/lib/pendulum'
 import { ROLE, SITE_NAME } from '@/lib/seo'
 import { N8BUILDS } from '@/lib/sites'
 import styles from './WorkBadge.module.css'
 
 /** How much of the badge must be on screen before it swings in. */
 const ENTRANCE_VISIBLE = 0.4
-/** Still for this long before letting go, a drag flings nothing. */
-const HELD_STILL_MS = 100
 
 /**
  * A work badge on a lanyard, hung from the top of the "Have a project?" card
@@ -38,8 +27,12 @@ export default function WorkBadge() {
   useLayoutEffect(() => {
     const hang = ref.current
     if (!hang) return
+    // Until it first hangs straight it leans by --lean (WorkBadge.module.css), which keeps the
+    // name on the card at the start angle.
+    let entering = !swungIn.current
     const show = (angle: number) => {
-      hang.style.transform = angle === 0 ? '' : `rotate(${angle.toFixed(2)}deg)`
+      const lean = entering ? `translateX(calc(var(--lean) * ${(angle / START_ANGLE).toFixed(3)})) ` : ''
+      hang.style.transform = angle === 0 ? '' : `${lean}rotate(${angle.toFixed(2)}deg)`
     }
     const moving = (on: boolean) => {
       hang.dataset.swinging = String(on)
@@ -66,6 +59,7 @@ export default function WorkBadge() {
       moving(false)
     }
     const hangStraight = () => {
+      entering = false
       swing = HANGING
       show(0)
     }
@@ -131,8 +125,7 @@ export default function WorkBadge() {
     }
     const onUp = (e: PointerEvent) => {
       if (held?.id !== e.pointerId) return
-      if (!held.moved) swing = { angle: swing.angle, speed: PUSH }
-      else if (e.timeStamp - held.movedAt > HELD_STILL_MS) swing = { angle: swing.angle, speed: 0 }
+      swing = letGo(swing, held.moved, e.timeStamp - held.movedAt)
       held = null
       // A tap or drag is as good as having seen it swing in. Only here: a press the browser
       // takes over, a scrolling swipe, must not use up the entrance.
