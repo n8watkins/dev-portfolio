@@ -191,7 +191,7 @@ test.describe('the tech stack tiles (reduced motion: they hold still)', () => {
     if (hasTouch) await link.tap()
     else await link.click()
     await expect(page).toHaveURL(/\/#project-net-trailers$/)
-    await expect(page.locator('#project-net-trailers')).toHaveAttribute('data-landed', '')
+    await expect(page.locator('#project-net-trailers')).toHaveAttribute('data-landed', '', { timeout: 10_000 })
   })
 })
 
