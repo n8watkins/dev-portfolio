@@ -131,12 +131,14 @@ export const BackgroundGradientAnimation = ({
     () => false
   )
 
+  // overflow-clip, not hidden: a hidden box can still be scrolled by find in page, a text link
+  // or a script, which shifted the whole card sideways when its tilted badge reached past it.
   return (
     <div
       ref={containerRef}
       onMouseMove={interactive ? handleMouseMove : undefined}
       className={cn(
-        'absolute w-full h-full z-50 overflow-hidden top-0 left-0 bg-[linear-gradient(40deg,var(--gradient-background-start),var(--gradient-background-end))] animate-fade duration-500',
+        'absolute w-full h-full z-50 overflow-clip top-0 left-0 bg-[linear-gradient(40deg,var(--gradient-background-start),var(--gradient-background-end))] animate-fade duration-500',
         containerClassName
       )}>
       <svg className="hidden">
