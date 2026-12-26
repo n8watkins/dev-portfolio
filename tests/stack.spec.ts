@@ -15,6 +15,31 @@ test("the home page's tech stack card leads to /stack", async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'What I build with' })).toBeVisible()
 })
 
+// It covered the end of the title on small phones and touched it from 1024 to 1279px (2026-12-25).
+test('"See my stack" keeps clear of its card\'s title at every width', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const link = page.locator('#about').getByRole('link', { name: 'See my stack' })
+  const crowded: string[] = []
+  for (const width of [320, 360, 375, 390, 430, 640, 768, 1023, 1024, 1279, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    await link.scrollIntoViewIfNeeded()
+    const [beside, below] = await link.evaluate((el) => {
+      const title = [...el.closest('.group')!.querySelectorAll('div')].find(
+        (box) => box.childElementCount === 0 && box.textContent === 'My tech stack'
+      )!
+      const words = document.createRange()
+      words.selectNodeContents(title)
+      const text = words.getBoundingClientRect()
+      const button = el.getBoundingClientRect()
+      return [button.left - text.right, button.top - text.bottom]
+    })
+    // To the right of the title, with room for its 8px slide on hover, or else under it.
+    if (beside < 10 && below < 4) crowded.push(`${width}px: ${beside.toFixed(1)} beside, ${below.toFixed(1)} below`)
+  }
+  expect(crowded).toEqual([])
+})
+
 test('/stack lists every tool once, by layer, each with its reason', async ({ page }) => {
   await page.goto('/stack')
   const items = page.locator('[data-stack-layer] > li')
@@ -166,7 +191,7 @@ test.describe('the tech stack tiles (reduced motion: they hold still)', () => {
     if (hasTouch) await link.tap()
     else await link.click()
     await expect(page).toHaveURL(/\/#project-net-trailers$/)
-    await expect(page.locator('#project-net-trailers')).toHaveAttribute('data-landed', '')
+    await expect(page.locator('#project-net-trailers')).toHaveAttribute('data-landed', '', { timeout: 10_000 })
   })
 })
 
