@@ -23,12 +23,16 @@ export const gridItem3: GridItemConfig = {
 
   // The title's gradient overlaps the bottom row of tiles; it lets the pointer
   // through, so those tiles can still be hovered or tapped (pausing their row).
+  // A container, so the words follow the card's own width.
   textContainerClassName:
-    'pointer-events-none absolute bottom-0 pt-10 h-32 w-full bg-linear-to-t rounded-b-3xl from-blue-500 via-blue-500 to-blue-500/0 dark:from-[#0d304c] dark:via-[#0d304c]/90 dark:to-[#0d304c]/0 z-30 text-slate-200 dark:text-white  ',
+    '@container pointer-events-none absolute bottom-0 pt-10 h-32 w-full bg-linear-to-t rounded-b-3xl from-blue-500 via-blue-500 to-blue-500/0 dark:from-[#0d304c] dark:via-[#0d304c]/90 dark:to-[#0d304c]/0 z-30 text-slate-200 dark:text-white  ',
 
-  textOrder: 'flex flex-col-reverse xs:pl-10 1sm:pl-5 group-hover:translate-x-2 duration-200',
+  // "See my stack" (below) shares the band. Beside the title there is room for it from a 350px
+  // card up; on a narrower one (a small phone) the words sit higher, above it.
+  textOrder:
+    'flex flex-col-reverse -mt-6 @min-[350px]:mt-0 xs:pl-10 1sm:pl-5 group-hover:translate-x-2 duration-200',
 
-  titleClassName: ' font-sans font-bold text-2xl lg:text-4xl items-center  select-none ',
+  titleClassName: ' font-sans font-bold text-2xl lg:text-[2rem] xl:text-4xl items-center  select-none ',
 
   descriptionClass: 'relative text-base w-[50%]  font-bold nowrap whitespace-nowrap select-none ',
 
