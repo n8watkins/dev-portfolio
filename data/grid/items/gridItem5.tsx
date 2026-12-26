@@ -14,7 +14,8 @@ const EmailButton = dynamic(() => import('@/components/ui/BentoComponents/EmailB
  * - Animated shimmer effect on button
  * - Copies the email address on click
  * - A work badge hangs on the right and swings (WorkBadge, owner 2026-12-24), so
- *   the card is taller than its neighbours' one row below xl
+ *   below xl the card needs more height: three rows on phones, two from md (as
+ *   the resume card beside it)
  */
 const buttonContainer = 'flex w-full'
 const buttonClass =

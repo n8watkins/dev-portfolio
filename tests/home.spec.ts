@@ -1753,6 +1753,38 @@ test.describe('the work badge', () => {
     await atRest(badge, AT_ONCE)
   })
 
+  test('swung towards Copy Email, it passes behind the button', async ({ page }) => {
+    const badge = await openHome(page)
+    await show(badge)
+    await atRest(badge)
+    const at = await centre(badge)
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.down()
+    await page.mouse.move(at.x - 220, at.y, { steps: 4 })
+    await expect.poll(() => angle(badge)).toBe(26)
+    const covered = await badge.evaluate((el) => {
+      const button = el.parentElement!.querySelector('button')!
+      const box = button.getBoundingClientRect()
+      const own = el.getBoundingClientRect()
+      const taken: number[] = []
+      for (let x = box.left + 8; x < box.right - 8; x += 4) {
+        if (!button.contains(document.elementFromPoint(x, box.top + box.height / 2))) taken.push(Math.round(x - box.left))
+      }
+      // The badge's box does reach over the button here: otherwise this would prove nothing.
+      return { reaches: own.left < box.right - 8, taken }
+    })
+    await page.mouse.up()
+    expect(covered).toEqual({ reaches: true, taken: [] })
+  })
+
+  test('a vertical swipe or a two-finger zoom that starts on it is still the page’s', async ({ page }) => {
+    const badge = await openHome(page)
+    await expect(badge).toHaveCSS('touch-action', 'pan-y pinch-zoom')
+    // With nothing to drag, it claims no gesture at all.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(badge).toHaveCSS('touch-action', 'auto')
+  })
+
   test('at rest it covers neither the heading nor Copy Email, at any width', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const badge = await openHome(page)
@@ -1788,6 +1820,24 @@ test.describe('the work badge', () => {
         expect(problems, `${width}px`).toEqual([])
       }).toPass()
     }
+  })
+
+  // Tilted, it reaches past the card's edge. A box that only hides that can still be scrolled
+  // by a text link or find in page, which moved everything in the card sideways.
+  test('bringing its words into view scrolls the page, never the inside of the card', async ({ page }) => {
+    const badge = await openHome(page)
+    expect(await angle(badge)).toBe(-13)
+    const inside = await badge.evaluate((el) => {
+      el.querySelector('p:last-of-type')!.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+      // Every box from the badge up to its bento cell.
+      const cell = el.closest('#about .grid > div')!
+      const scrolled: string[] = []
+      for (let at = el.parentElement; at && at !== cell.parentElement; at = at.parentElement) {
+        if (at.scrollLeft || at.scrollTop) scrolled.push(`${at.scrollLeft},${at.scrollTop} in ${at.className}`)
+      }
+      return scrolled
+    })
+    expect(inside).toEqual([])
   })
 
   test('Copy Email still copies the address', async ({ page }) => {

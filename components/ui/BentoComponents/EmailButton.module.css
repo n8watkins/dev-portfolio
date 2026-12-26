@@ -14,10 +14,9 @@
   height: 100%;
 }
 
-/* A stacking context of its own, under the badge: a swinging badge passes in front. */
+/* No z-index: the heading passes under a swinging badge, the button stays over it. */
 .say {
   position: absolute;
-  z-index: 1;
   top: 0;
   bottom: 0;
   left: 0;
@@ -42,7 +41,10 @@
   display: block;
 }
 
+/* Over the badge (z-index 2), so a swing never takes a tap meant for Copy Email. */
 .say button {
+  position: relative;
+  z-index: 3;
   height: 46px;
   gap: 10px;
   padding-inline: clamp(10px, 3.6cqw, 20px);
