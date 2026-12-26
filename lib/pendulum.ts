@@ -10,11 +10,11 @@ export interface Swing {
   speed: number
 }
 
-/** Where it hangs before it swings in. */
-export const START_ANGLE = -13
+/** The push it swings in with: to the left, and gentle enough that it stays on its card as it swings back. */
+export const SWING_IN: Swing = { angle: 0, speed: 56 }
 /** How far a drag can pull it, either way. */
 export const DRAG_LIMIT = 26
-/** The speed a tap or click gives it. */
+/** The speed a tap or click gives it, to the left too. */
 export const PUSH = 75
 /** The fastest a drag can fling it; a fast flick would otherwise throw it over the top. */
 export const MAX_FLING = 140
@@ -49,6 +49,11 @@ export function isAtRest({ angle, speed }: Swing): boolean {
   return Math.abs(angle) < 0.04 && Math.abs(speed) < 0.2
 }
 
+/** Whether a press has moved far enough to be a drag. In a tap, a finger wobbles more than a mouse. */
+export function isDrag(dx: number, dy: number, pointerType: string): boolean {
+  return Math.hypot(dx, dy) > (pointerType === 'mouse' ? 4 : 10)
+}
+
 /** Where a drag of `dx` pixels takes a badge `height` pixels long that was at `from`. */
 export function dragAngle(from: number, dx: number, height: number): number {
   return within(from - (dx / height) * 57, DRAG_LIMIT)
@@ -68,4 +73,12 @@ export function letGo({ angle, speed }: Swing, moved: boolean, stillMs: number):
   const given = !moved ? PUSH : stillMs > HELD_STILL_MS ? 0 : speed
   const most = Math.sqrt(SPRING * Math.max(0, DRAG_LIMIT ** 2 - angle ** 2))
   return { angle, speed: within(given, most) }
+}
+
+/**
+ * The swing from where it is now, at the speed of another: as the browser takes
+ * a press over, to scroll the page or zoom it, that is the speed it had before.
+ */
+export function carryOn(angle: number, { speed }: Swing): Swing {
+  return letGo({ angle, speed }, true, 0)
 }

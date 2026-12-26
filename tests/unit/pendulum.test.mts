@@ -8,10 +8,12 @@ import {
   HELD_STILL_MS,
   MAX_FLING,
   PUSH,
-  START_ANGLE,
+  SWING_IN,
+  carryOn,
   dragAngle,
   flingSpeed,
   isAtRest,
+  isDrag,
   letGo,
   stepSwing,
   type Swing,
@@ -32,18 +34,20 @@ function run(from: Swing, fps = 60) {
   return { swing, seconds, min, max }
 }
 
-test('it swings in from the start angle, past straight, and comes to rest', () => {
-  const { swing, seconds, min, max } = run({ angle: START_ANGLE, speed: 0 })
-  assert.ok(isAtRest(swing))
-  assert.ok(seconds > 2 && seconds < 8, `${seconds} s`)
-  assert.equal(min, START_ANGLE)
-  assert.ok(max > 5 && max < -START_ANGLE, `${max} degrees the other way`)
+test('it swings in to the left, back without leaving its card, and comes to rest', () => {
+  for (const fps of [10, 30, 60, 120]) {
+    const { swing, seconds, min, max } = run(SWING_IN, fps)
+    assert.ok(isAtRest(swing))
+    assert.ok(seconds > 2 && seconds < 8, `${seconds} s at ${fps} frames a second`)
+    assert.ok(max > 6, `${max} degrees at ${fps} frames a second`)
+    // At 4.2 degrees all of it is still on the card (tests/home.spec.ts, at every width).
+    assert.ok(min < -3 && min > -4.2, `${min} degrees back at ${fps} frames a second`)
+  }
 })
 
 test('a slow device swings for about as long as a fast one', () => {
-  const start = { angle: START_ANGLE, speed: 0 }
-  const fast = run(start, 120).seconds
-  const slow = run(start, 10).seconds
+  const fast = run(SWING_IN, 120).seconds
+  const slow = run(SWING_IN, 10).seconds
   assert.ok(Math.abs(fast - slow) < 0.8, `${fast} s and ${slow} s`)
 })
 
@@ -55,7 +59,7 @@ test('a tap pushes a badge at rest well off straight, and it settles again', () 
 })
 
 test('a long stall or a timestamp from the past cannot throw it', () => {
-  const from = { angle: START_ANGLE, speed: 0 }
+  const from = { angle: -13, speed: 0 }
   assert.deepEqual(stepSwing(from, 30), stepSwing(from, 0.1))
   assert.deepEqual(stepSwing(from, -0.04), from)
   assert.ok(isAtRest(stepSwing(HANGING, 0.1)))
@@ -79,6 +83,19 @@ test('let go, a tap pushes it, a drag flings it, and one held still first only f
   assert.deepEqual(letGo({ angle: 3, speed: 8 }, false, 0), { angle: 3, speed: PUSH })
   assert.deepEqual(letGo(dragged, true, HELD_STILL_MS), dragged)
   assert.deepEqual(letGo(dragged, true, HELD_STILL_MS + 1), { angle: 10, speed: 0 })
+})
+
+test('a press the browser takes over leaves it where the finger had it, at the speed it had before', () => {
+  assert.deepEqual(carryOn(6, HANGING), { angle: 6, speed: 0 })
+  assert.deepEqual(carryOn(-4, { angle: -3, speed: 8 }), { angle: -4, speed: 8 })
+  const { min, max } = run(carryOn(24, { angle: 0, speed: MAX_FLING }))
+  assert.ok(Math.max(-min, max) <= DRAG_LIMIT, `${min} to ${max} degrees`)
+})
+
+test('a finger that wobbles taps, and one that moves further drags', () => {
+  assert.equal(isDrag(-6, 5, 'touch'), false)
+  assert.equal(isDrag(-6, 5, 'mouse'), true)
+  assert.equal(isDrag(0, 11, 'touch'), true)
 })
 
 test('however often it is tapped, or hard it is flung, it stays within the drag limit', () => {

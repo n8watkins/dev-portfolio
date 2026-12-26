@@ -13,8 +13,6 @@
   font-size: calc(var(--badge) / 10);
   line-height: 1.4;
   transform-origin: 50% 0;
-  /* How far left it starts, so the name is whole at the start angle (WorkBadge.tsx). */
-  --lean: -2em;
   pointer-events: auto;
   user-select: none;
   -webkit-user-select: none;

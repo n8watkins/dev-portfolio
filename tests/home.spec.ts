@@ -1539,10 +1539,10 @@ for (const width of [390, 768, 1024, 1280, 1440]) {
 }
 
 /**
- * The work badge in the "Have a project?" card (owner, 2026-12-24): it hangs
- * tilted and swings in once the card is really on screen, a drag moves it and a
- * tap pushes it, and under reduced motion it hangs straight and still. The
- * swing writes the badge's `transform`; `data-swinging` says whether frames run.
+ * The work badge in the "Have a project?" card (owner, 2026-12-24): it swings
+ * in once the card is really on screen, a drag moves it and a tap pushes it, and
+ * under reduced motion it hangs straight and still. The swing writes the badge's
+ * `transform`; `data-swinging` says whether frames run.
  */
 test.describe('the work badge', () => {
   type Locator = import('@playwright/test').Locator
@@ -1553,8 +1553,12 @@ test.describe('the work badge', () => {
   const SETTLED = { timeout: 60_000 }
   /** Well under a swing's length: only something that stops it can pass within this. */
   const AT_ONCE = { timeout: 2_000 }
+  /** It only ever turns: with anything but a plain rotation this is NaN, which passes no check. */
   const angle = (badge: Locator) =>
-    badge.evaluate((el) => Number(/rotate\((.+)deg\)/.exec((el as HTMLElement).style.transform)?.[1] ?? 0))
+    badge.evaluate((el) => {
+      const { transform } = (el as HTMLElement).style
+      return transform ? Number(/^rotate\(([-\d.]+)deg\)$/.exec(transform)?.[1]) : 0
+    })
 
   const openHome = async (page: Page) => {
     await page.goto('/')
@@ -1582,13 +1586,13 @@ test.describe('the work badge', () => {
       const seen: number[] = []
       ;(window as unknown as { badgeAngles: number[] }).badgeAngles = seen
       new MutationObserver(() => {
-        const at = /rotate\((.+)deg\)/.exec((el as HTMLElement).style.transform)
-        seen.push(at ? Number(at[1]) : 0)
+        const { transform } = (el as HTMLElement).style
+        seen.push(transform ? Number(/^rotate\(([-\d.]+)deg\)$/.exec(transform)?.[1]) : 0)
       }).observe(el, { attributes: true, attributeFilter: ['style'] })
     })
   const angles = (page: Page) => page.evaluate(() => (window as unknown as { badgeAngles: number[] }).badgeAngles)
   const furthest = async (page: Page) => Math.max(0, ...(await angles(page)).map(Math.abs))
-  /** The furthest it went clockwise: from the tilt it hangs at first, that is past straight. */
+  /** The furthest it went clockwise, its bottom to the left. */
   const highest = async (page: Page) => Math.max(-90, ...(await angles(page)))
   const centre = async (badge: Locator) => {
     const box = (await badge.boundingBox())!
@@ -1597,14 +1601,15 @@ test.describe('the work badge', () => {
 
   test('swings in only once the card is on screen, and comes to rest', async ({ page }) => {
     const badge = await openHome(page)
-    // Loaded but far below the window: still tilted, no frames.
+    // Loaded but far below the window: no frames.
     await expect(badge).not.toBeInViewport()
-    expect(await angle(badge)).toBe(-13)
+    expect(await angle(badge)).toBe(0)
     await record(badge)
     await show(badge)
-    // Past straight and out the other side.
-    await expect.poll(() => highest(page), SETTLED).toBeGreaterThan(3)
+    // To the left first, and more gently than a tap, which sends it past nine.
+    await expect.poll(() => highest(page), SETTLED).toBeGreaterThan(5)
     await atRest(badge)
+    expect(await furthest(page)).toBeLessThan(8)
     // Once: seen again, it just hangs there.
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
     await record(badge)
@@ -1631,34 +1636,82 @@ test.describe('the work badge', () => {
         ;(window as unknown as { pointer: number }).pointer = (e as PointerEvent).pointerId
       })
     })
-    /** Presses where the pointer is and takes the press away, as a scrolling swipe does. */
-    const swipeAway = async () => {
-      await page.mouse.down()
-      await badge.evaluate((el) => {
+    /** Takes the press away, as the browser does once a swipe turns out to scroll. */
+    const takeOver = () =>
+      badge.evaluate((el) => {
         const pointerId = (window as unknown as { pointer: number }).pointer
         el.dispatchEvent(new PointerEvent('pointercancel', { pointerId, bubbles: true }))
       })
-      await page.mouse.up()
-    }
     const box = (await badge.boundingBox())!
     await page.mouse.move(box.x + box.width / 2, page.viewportSize()!.height - 8)
-    await swipeAway()
+    await page.mouse.down()
+    await takeOver()
+    await page.mouse.up()
     await frames(page)
     await expect(badge).toHaveAttribute('data-swinging', 'false')
-    expect(await angle(badge)).toBe(-13)
+    expect(await angle(badge)).toBe(0)
 
     // Its one entrance is still to come.
     await record(badge)
     await show(badge)
-    await expect.poll(() => highest(page), SETTLED).toBeGreaterThan(3)
+    await expect.poll(() => highest(page), SETTLED).toBeGreaterThan(5)
     await atRest(badge)
 
     // Swiped over just after a push, it carries on with the speed it had.
     const at = await centre(badge)
     await page.mouse.click(at.x, at.y)
     await record(badge)
-    await swipeAway()
+    await page.mouse.down()
+    await takeOver()
+    await page.mouse.up()
     await expect.poll(() => highest(page), SETTLED).toBeGreaterThan(5)
+    await atRest(badge)
+
+    // Taken over once it has moved, it falls back from there. It used to jump straight in one frame.
+    await page.mouse.down()
+    await page.mouse.move(at.x - 40, at.y)
+    const held = await angle(badge)
+    expect(held).toBeGreaterThan(3)
+    await record(badge)
+    await takeOver()
+    await page.mouse.up()
+    await atRest(badge)
+    expect((await angles(page))[0]).toBeGreaterThan(held * 0.7)
+  })
+
+  test('dragged while it swings in, it follows the pointer and its strap stays where it hangs', async ({ page }) => {
+    const badge = await openHome(page)
+    /** Where on the card the strap crosses its edge, worked out from the strap's middle, and where the portrait is. */
+    const places = () =>
+      badge.evaluate((el) => {
+        // In the card's own pixels: it grows to full size as it comes into view.
+        const card = el.closest<HTMLElement>('#about .grid > div')!
+        const own = card.getBoundingClientRect()
+        const middle = (part: Element) => {
+          const box = part.getBoundingClientRect()
+          return ((box.x + box.width / 2 - own.x) * card.offsetWidth) / own.width
+        }
+        const turned = Number(/rotate\(([-\d.]+)deg/.exec((el as HTMLElement).style.transform)?.[1] ?? 0)
+        const strap = el.querySelector('span')!
+        const below = strap.offsetTop + strap.offsetHeight / 2
+        return {
+          hangs: middle(strap) + below * Math.sin((turned * Math.PI) / 180),
+          portrait: middle(el.querySelector('img[src*="portrait"]')!),
+        }
+      })
+    const atFirst = await places()
+    await badge.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await expect(badge).toHaveAttribute('data-swinging', 'true', SETTLED)
+    const at = await centre(badge)
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.down()
+    const pressed = await places()
+    await page.mouse.move(at.x - 60, at.y)
+    const dragged = await places()
+    await page.mouse.up()
+    expect(pressed.portrait - dragged.portrait).toBeGreaterThan(20)
+    expect(Math.abs(pressed.hangs - atFirst.hangs)).toBeLessThan(1)
+    expect(Math.abs(dragged.hangs - atFirst.hangs)).toBeLessThan(1)
   })
 
   test('held still and then let go, it falls back without a fling', async ({ page }) => {
@@ -1733,22 +1786,23 @@ test.describe('the work badge', () => {
     expect(await furthest(page)).toBeLessThanOrEqual(26)
   })
 
-  test('tilted, before it swings in, it shows the whole name and its strap meets the edge', async ({ page }) => {
+  test('as it swings in it stays on its card, and its strap meets the edge at any angle', async ({ page }) => {
+    // Under reduced motion only this test turns it.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     const badge = await openHome(page)
     for (const width of [320, 375, 390, 768, 1024, 1280, 1536]) {
-      // A low window, so the card stays below it: once seen, the badge swings.
-      await page.setViewportSize({ width, height: 500 })
+      await page.setViewportSize({ width, height: 900 })
       await expect(async () => {
-        expect(await angle(badge)).toBe(-13)
         const problems = await badge.evaluate((el) => {
-          const edge = el.closest('#about .grid > div')!.getBoundingClientRect().right
           const out: string[] = []
-          for (const line of el.querySelectorAll('p')) {
-            const words = document.createRange()
-            words.selectNodeContents(line)
-            const past = words.getBoundingClientRect().right - edge
-            if (past > -4) out.push(`${line.textContent}: ${Math.round(past)}px past the edge`)
-          }
+          const { style } = el as HTMLElement
+          style.transition = 'none'
+          // Further back than it goes as it swings in (tests/unit/pendulum.test.mts).
+          style.transform = 'rotate(-4.2deg)'
+          const edge = el.closest('#about .grid > div')!.getBoundingClientRect().right
+          const past = el.lastElementChild!.getBoundingClientRect().right - edge
+          if (past > 0) out.push(`${past}px past the edge`)
+          style.transform = ''
           // It turns about the card's top edge, so the strap starts above it: no corner may show.
           const strap = el.querySelector('span')!
           const needed = (strap.offsetWidth / 2) * Math.tan((26 * Math.PI) / 180)
@@ -1872,9 +1926,14 @@ test.describe('the work badge', () => {
   // Tilted, it reaches past the card's edge. A box that only hides that can still be scrolled
   // by a text link or find in page, which moved everything in the card sideways.
   test('bringing its words into view scrolls the page, never the inside of the card', async ({ page }) => {
+    // Under reduced motion only this test turns it.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     const badge = await openHome(page)
-    expect(await angle(badge)).toBe(-13)
     const inside = await badge.evaluate((el) => {
+      const { style } = el as HTMLElement
+      style.transition = 'none'
+      // As far to the right as a drag can pull it.
+      style.transform = 'rotate(-26deg)'
       el.querySelector('p:last-of-type')!.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
       // Every box from the badge up to its bento cell.
       const cell = el.closest('#about .grid > div')!

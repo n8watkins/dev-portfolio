@@ -275,11 +275,13 @@ No phone number or email is printed on it.
   At rest the button keeps at least 10px from the badge, from 320px up and at 16, 20 and 24px text; mid-swing the badge's box reaches over it, and the button stays on top, so a tap there still copies (the heading passes under the badge).
   `tests/home.spec.ts` checks both.
   Tilted, the badge also reaches past the card's edge and is cut there; the gradient wrapper is `overflow-clip`, not `overflow-hidden`, which find in page or a text link could scroll sideways.
-  Until it first hangs straight it leans left by `--lean`, so the whole name shows at the start angle, and 1em of the strap is above the card's edge, so no corner of it shows when it tilts.
+  1em of the strap is above the card's edge, so no corner of it shows when it tilts.
 - **Card heights**: the card is three rows on phones and two from md, and the resume card beside it is also two rows from md; from 1280px all three cards in the row are three rows as before.
-- **The swing**: it hangs at -13 degrees and swings in once, when at least 40 percent of the badge is on screen.
-  A drag pulls it up to 26 degrees either way, and a tap or click pushes it; however often it is tapped or flung, `letGo` never gives it the speed to swing out past that.
+- **The swing**: it swings in once, when at least 40 percent of the badge is on screen, with a push gentle enough (7 degrees to the left, 4 back) that all of it stays on its card.
+  It only ever turns about its top edge: starting it at an angle needed a sideways shift to keep the name on the card, which slid the strap along the edge and made a drag do nothing.
+  A drag pulls it up to 26 degrees either way, and a tap or click pushes it (a finger may wobble 10px in a tap, a mouse 4); however often it is tapped or flung, `letGo` never gives it the speed to swing out past that.
   A vertical swipe that starts on it still scrolls the page, pushes nothing and does not use up the entrance; a two-finger zoom can start on it too.
+  When the browser takes a press over like that, the badge falls back from where the finger had it.
   Held still and then let go, it falls back without a fling.
   Frames run only while it moves in view (`data-swinging`); off screen or in a hidden tab it is put straight.
 - **Reduced motion**: it hangs straight and still and shows no grab cursor, following the setting live.

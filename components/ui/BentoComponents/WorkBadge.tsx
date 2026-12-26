@@ -3,7 +3,18 @@ import { useLayoutEffect, useRef } from 'react'
 import Image from 'next/image'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { latestEntry } from '@/lib/intersection'
-import { HANGING, START_ANGLE, dragAngle, flingSpeed, isAtRest, letGo, stepSwing, type Swing } from '@/lib/pendulum'
+import {
+  HANGING,
+  SWING_IN,
+  carryOn,
+  dragAngle,
+  flingSpeed,
+  isAtRest,
+  isDrag,
+  letGo,
+  stepSwing,
+  type Swing,
+} from '@/lib/pendulum'
 import { ROLE, SITE_NAME } from '@/lib/seo'
 import { N8BUILDS } from '@/lib/sites'
 import styles from './WorkBadge.module.css'
@@ -13,9 +24,9 @@ const ENTRANCE_VISIBLE = 0.4
 
 /**
  * A work badge on a lanyard, hung from the top of the "Have a project?" card
- * (owner, 2026-12-24). It hangs tilted and swings in once, when it is really on
- * screen; a drag moves it and a tap pushes it. Frames run only while it swings
- * in view (`data-swinging`), and under reduced motion it just hangs straight.
+ * (owner, 2026-12-24). It swings in once, when it is really on screen; a drag
+ * moves it and a tap pushes it. Frames run only while it swings in view
+ * (`data-swinging`), and under reduced motion it just hangs straight.
  * A playful extra: hidden from screen readers, with nothing to focus. The swing
  * writes the transform itself, so React never re-renders for it.
  */
@@ -27,12 +38,9 @@ export default function WorkBadge() {
   useLayoutEffect(() => {
     const hang = ref.current
     if (!hang) return
-    // Until it first hangs straight it leans by --lean (WorkBadge.module.css), which keeps the
-    // name on the card at the start angle.
-    let entering = !swungIn.current
+    // It only ever turns about its top edge, so the strap stays where it hangs.
     const show = (angle: number) => {
-      const lean = entering ? `translateX(calc(var(--lean) * ${(angle / START_ANGLE).toFixed(3)})) ` : ''
-      hang.style.transform = angle === 0 ? '' : `${lean}rotate(${angle.toFixed(2)}deg)`
+      hang.style.transform = angle === 0 ? '' : `rotate(${angle.toFixed(2)}deg)`
     }
     const moving = (on: boolean) => {
       hang.dataset.swinging = String(on)
@@ -44,14 +52,13 @@ export default function WorkBadge() {
       return
     }
 
-    let swing: Swing = swungIn.current ? HANGING : { angle: START_ANGLE, speed: 0 }
+    let swing = HANGING
     // The press in progress, with the swing as it was when it began.
     let held: { id: number; x: number; y: number; from: Swing; moved: boolean; movedAt: number } | null = null
     let frame = 0
     let last = 0
     let onScreen = false
     let seen = false
-    show(swing.angle)
 
     const halt = () => {
       cancelAnimationFrame(frame)
@@ -59,7 +66,6 @@ export default function WorkBadge() {
       moving(false)
     }
     const hangStraight = () => {
-      entering = false
       swing = HANGING
       show(0)
     }
@@ -74,24 +80,24 @@ export default function WorkBadge() {
       show(swing.angle)
       frame = requestAnimationFrame(tick)
     }
+    // Goes on with the swing it has. The first time it is really seen, it swings in.
     const run = () => {
-      if (frame || held || !onScreen || document.hidden) return
+      if (held || !onScreen || document.hidden) return
+      if (seen && !swungIn.current) {
+        swungIn.current = true
+        swing = carryOn(swing.angle, SWING_IN)
+      }
+      if (frame) return
       if (isAtRest(swing)) return hangStraight()
       last = performance.now()
       moving(true)
       frame = requestAnimationFrame(tick)
     }
-    // Swings in the first time it is really seen; after that, carries on with any push.
-    const wake = () => {
-      if (document.hidden || !onScreen || (!swungIn.current && !seen)) return
-      swungIn.current = true
-      run()
-    }
     // Out of sight it is simply put straight, so it never comes back stuck at an angle.
     const settle = () => {
       halt()
       held = null
-      if (swungIn.current) hangStraight()
+      hangStraight()
     }
 
     const observer = new IntersectionObserver(
@@ -99,13 +105,13 @@ export default function WorkBadge() {
         const entry = latestEntry(entries)
         onScreen = entry.isIntersecting
         seen = entry.intersectionRatio >= ENTRANCE_VISIBLE
-        if (onScreen) wake()
+        if (onScreen) run()
         else settle()
       },
       { threshold: [0, ENTRANCE_VISIBLE] }
     )
     observer.observe(hang)
-    const onVisibility = () => (document.hidden ? settle() : wake())
+    const onVisibility = () => (document.hidden ? settle() : run())
     document.addEventListener('visibilitychange', onVisibility)
 
     const onDown = (e: PointerEvent) => {
@@ -117,7 +123,7 @@ export default function WorkBadge() {
     const onMove = (e: PointerEvent) => {
       if (held?.id !== e.pointerId) return
       const dx = e.clientX - held.x
-      if (Math.hypot(dx, e.clientY - held.y) > 4) held.moved = true
+      if (isDrag(dx, e.clientY - held.y, e.pointerType)) held.moved = true
       const angle = dragAngle(held.from.angle, dx, hang.offsetHeight)
       swing = { angle, speed: flingSpeed(swing.angle, angle) }
       held.movedAt = e.timeStamp
@@ -133,13 +139,12 @@ export default function WorkBadge() {
       onScreen = true
       run()
     }
-    // The browser took the pointer (a swipe that scrolls the page): no push, it goes on as before.
+    // The browser took the pointer, for a swipe that scrolls the page or a zoom.
     const onCancel = (e: PointerEvent) => {
       if (held?.id !== e.pointerId) return
-      swing = held.from
-      show(swing.angle)
+      swing = carryOn(swing.angle, held.from)
       held = null
-      wake()
+      run()
     }
     hang.addEventListener('pointerdown', onDown)
     hang.addEventListener('pointermove', onMove)
