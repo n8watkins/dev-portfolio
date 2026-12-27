@@ -1253,16 +1253,17 @@ test('every role shows its basics; only the roles with more to say expand', asyn
   await experience.getByRole('button', { name: 'Expand all' }).scrollIntoViewIfNeeded()
   const role = (name: string) => experience.locator('div.group\\/exp', { hasText: name })
   // The basics show with no click, for every role.
-  // Lobi Technologies (from 2026-12): a line on what the company does, then the basics, no link.
+  // Lobi Technologies (from 2026-12): the resume's title, the basics with the back end named as
+  // the test environment it is, and no link.
   const lobi = role('Lobi Technologies')
-  await expect(lobi.getByRole('heading', { name: 'Lead Developer', exact: true })).toBeVisible()
+  await expect(lobi.getByRole('heading', { name: 'Lead Software Engineer', exact: true })).toBeVisible()
   await expect(lobi.getByText('Los Angeles, CA · Part-time')).toBeVisible()
   await expect(lobi.getByText(/supporters spend Points/)).toHaveCount(0)
-  await expect(lobi.getByText('Building checkout, wallet, and invite-only guest participation.')).toBeVisible()
-  await expect(lobi.getByText(/Lead engineering for the platform/)).toBeVisible()
+  await expect(lobi.getByText(/^Lead product design and engineering for a community event platform/)).toBeVisible()
+  await expect(lobi.getByText(/serverless backend .* now running as a test environment/)).toBeVisible()
   await expect(lobi.getByRole('link')).toHaveCount(0)
   await expect(role('Tech for Pros').getByText(/Deployed AI receptionists in a 12-client pilot/)).toBeVisible()
-  await expect(role('Lifeline Clinical Labs').getByText(/Python order-entry pipeline/)).toBeVisible()
+  await expect(role('Lifeline Clinical Labs').getByText(/Python and Gemini pipeline/)).toBeVisible()
   await expect(role('Realtek Solutions').getByText(/Launched 5\+ small-business websites/)).toBeVisible()
   await expect(role('The Coder School').getByText(/Taught JavaScript, Python/)).toBeVisible()
   // Four roles expand; Realtek and The Coder School don't, and the school's site isn't linked.
@@ -1282,7 +1283,7 @@ test('"Expand all" opens the roles with more in place, and closes them again', a
   const toggles = experience.locator('[data-role-toggle]')
   await experience.getByRole('button', { name: 'Expand all' }).scrollIntoViewIfNeeded()
   await expect(toggles).toHaveCount(4)
-  const more = experience.getByText(/single configuration-driven Cloudflare Worker/)
+  const more = experience.getByText(/staging-first CI\/CD workflow/)
   await expect(more).toBeHidden()
   await experience.getByRole('button', { name: 'Expand all' }).click()
   for (let i = 0; i < 4; i++) await expect(toggles.nth(i)).toHaveAttribute('aria-expanded', 'true')
@@ -1339,7 +1340,7 @@ test('a whole role row opens on a click or from the keyboard, and its link still
   await role.scrollIntoViewIfNeeded()
   // Its basics show; the rest opens with the row.
   await expect(role.getByText(/Rebuilt six golf course websites/)).toBeVisible()
-  const bullet = role.getByText(/Coordinated pre-launch booking integration testing/)
+  const bullet = role.getByText(/Coordinated pre-launch booking tests/)
   await expect(bullet).toBeHidden()
   // Anywhere on the row: here, where the role's title is (the row's button lies over it).
   const title = (await role.getByRole('heading', { name: 'Web Developer' }).boundingBox())!
