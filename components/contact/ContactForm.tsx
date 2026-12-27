@@ -145,7 +145,7 @@ export default function ContactForm() {
           <div className="hidden">
             <input ref={honeypot} type="text" name="honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" />
           </div>
-          <div className="space-y-2 sm:space-y-4">
+          <div className="space-y-2 roomy:space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <ContactInput {...field('name')} label="Name" placeholder="Jane Smith" autoComplete="name" maxLength={LIMITS.name} />
               <ContactInput
@@ -164,8 +164,8 @@ export default function ContactForm() {
               label="Message"
               placeholder="What are you building, and where can I help?"
               rows={4}
-              // Shorter on a phone, so the sheet fits without scrolling.
-              className="max-sm:h-24 max-sm:min-h-0"
+              // Shorter on a phone and in a short window, so the panel fits without scrolling.
+              className="h-24 min-h-0 roomy:h-auto roomy:min-h-28"
               maxChars={LIMITS.message}
               charCount={values.message.length}
             />
@@ -187,7 +187,7 @@ export default function ContactForm() {
             )}
           </div>
 
-          <div className="mt-3 flex flex-col items-center gap-2 sm:mt-5 sm:gap-3">
+          <div className="mt-3 flex flex-col items-center gap-2 roomy:mt-5 roomy:gap-3">
             {/* Invisible Turnstile: mounted and run on the first focus or input. */}
             {turnstile.widget}
             {/* aria-disabled, not disabled, so the keyboard is never dropped. */}
@@ -207,7 +207,7 @@ export default function ContactForm() {
           </div>
         </>
       )}
-      <p className="mt-2 text-center text-xs text-slate-400 select-none sm:mt-4">Protected by Cloudflare Turnstile</p>
+      <p className="mt-2 text-center text-xs text-slate-400 select-none roomy:mt-4">Protected by Cloudflare Turnstile</p>
     </form>
   )
 }

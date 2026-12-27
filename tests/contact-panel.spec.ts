@@ -3,8 +3,9 @@ import type { Page } from '@playwright/test'
 
 /**
  * The contact panel (components/contact): the form opens over a dimmed page
- * from every link to #contact, on any page, as on n8builds.dev. Nothing is
- * ever sent: tests/fixtures/test.ts stands in for Turnstile and refuses the
+ * from every link to #contact, on any page, as on n8builds.dev: in the middle
+ * of it (owner, 2026-12-27), or on a phone as a sheet from the bottom. Nothing
+ * is ever sent: tests/fixtures/test.ts stands in for Turnstile and refuses the
  * send unless a test here answers it.
  */
 
@@ -93,7 +94,7 @@ test('the navbar opens it in place on another page', async ({ page }) => {
 })
 
 test('focus stays inside, and a press on the dimmed page closes it', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'keyboard Tab and the side panel are desktop')
+  test.skip(isMobile, 'keyboard Tab and room beside the panel are desktop')
   await page.setViewportSize({ width: 1280, height: 800 })
   await visit(page, '/')
   await navContact(page).click()
@@ -205,10 +206,15 @@ for (const [width, height] of [
   [320, 700],
   [390, 844],
   [375, 667],
+  [640, 800],
   [768, 1024],
   [1440, 900],
+  // A laptop's window with the browser's bars, and shorter still.
+  [1366, 657],
+  [1280, 600],
 ]) {
-  test(`at ${width}x${height} the heading is one line and nothing scrolls`, async ({ page, isMobile }) => {
+  const sheet = width < 640
+  test(`at ${width}x${height} it is ${sheet ? 'a sheet from the bottom' : 'in the middle'}, its heading one line and nothing scrolling`, async ({ page, isMobile }) => {
     test.skip(isMobile, 'sizes set here; phones have their own projects')
     await page.setViewportSize({ width, height })
     await visit(page, '/#contact')
@@ -223,8 +229,19 @@ for (const [width, height] of [
     }
     expect(await panel(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
     const box = (await panel(page).boundingBox())!
-    expect(Math.round(box.x + box.width)).toBe(width)
-    expect(Math.round(box.y + box.height)).toBe(height)
+    if (sheet) {
+      expect(box.x).toBe(0)
+      expect(Math.round(box.width)).toBe(width)
+      expect(Math.round(box.y + box.height)).toBe(height)
+    } else {
+      // The same room left and right, and above and below, and some of each.
+      const room = await page.evaluate(() => document.documentElement.clientWidth)
+      expect(Math.abs(box.x - (room - box.x - box.width))).toBeLessThanOrEqual(2)
+      expect(Math.abs(box.y - (height - box.y - box.height))).toBeLessThanOrEqual(2)
+      expect(box.x).toBeGreaterThanOrEqual(16)
+      expect(box.y).toBeGreaterThanOrEqual(16)
+    }
+    await expect(send(page)).toBeInViewport({ ratio: 1 })
   })
 }
 

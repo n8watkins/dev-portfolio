@@ -1,19 +1,24 @@
 /*
- * The contact panel: it slides in from the right over a dimmed page, and on a
- * phone it rises from the bottom as a sheet. Closing plays the same move back,
- * quicker. Under reduced motion it simply appears. The native <dialog> puts it
- * in the top layer; `transition-behavior: allow-discrete` on display and
- * overlay keeps it there while it slides out.
+ * The contact panel: a modal in the middle of the dimmed page (owner,
+ * 2026-12-27; before, it slid in from the right), and on a phone a sheet that
+ * rises from the bottom. It fades in with a small rise, and closing plays the
+ * same move back, quicker. Under reduced motion it simply appears. The native
+ * <dialog> puts it in the top layer; `transition-behavior: allow-discrete` on
+ * display and overlay keeps it there while it leaves. As on n8builds.dev.
  */
 
 .panel {
+  /* The least room between it and the window's edges. */
+  --edge: 1rem;
   position: fixed;
-  inset: 0.625rem 0 0 auto;
-  width: min(460px, 100vw);
-  height: auto;
+  /* In the middle of what an on-screen keyboard leaves (a tablet's): --kb is what
+     it covers and --vvh what it leaves, from the visual viewport (ContactPanel). */
+  inset: 0 0 var(--kb, 0px);
+  width: min(33.75rem, calc(100% - 2 * var(--edge)));
+  height: fit-content;
   max-width: none;
-  max-height: none;
-  margin: 0;
+  max-height: calc(var(--vvh, 100dvh) - 2 * var(--edge));
+  margin: auto;
   padding: 0;
   overflow-x: clip;
   overflow-y: auto;
@@ -21,22 +26,23 @@
   /* A focused field never sits flush under the sticky header or at the very foot. */
   scroll-padding-block: 5rem 1.5rem;
   border: 1px solid rgb(255 255 255 / 0.1);
-  border-right: 0;
-  border-bottom: 0;
-  border-radius: 1.5rem 0 0 0;
+  border-radius: 1.5rem;
   background: linear-gradient(160deg, #0b1324, #0e1a30 45%, #0a1120);
   color: rgb(226 232 240);
-  box-shadow: -24px 0 60px -12px rgb(0 0 0 / 0.6);
-  translate: 100% 0;
+  box-shadow: 0 24px 80px -12px rgb(0 0 0 / 0.7);
+  opacity: 0;
+  translate: 0 0.75rem;
   transition:
-    translate 0.24s cubic-bezier(0.4, 0, 1, 1),
-    overlay 0.24s allow-discrete,
-    display 0.24s allow-discrete;
+    opacity 0.16s ease-in,
+    translate 0.16s ease-in,
+    overlay 0.16s allow-discrete,
+    display 0.16s allow-discrete;
 }
 
 .panel[open] {
+  opacity: 1;
   translate: 0 0;
-  transition-duration: 0.42s;
+  transition-duration: 0.28s;
   transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -55,29 +61,49 @@
 
 @starting-style {
   .panel[open] {
-    translate: 100% 0;
+    opacity: 0;
+    translate: 0 0.75rem;
   }
   .panel[open]::backdrop {
     opacity: 0;
   }
 }
 
+/* A phone on its side: every pixel of height goes to the form. */
+@media (max-height: 30rem) {
+  .panel {
+    --edge: 0.5rem;
+  }
+}
+
 /* A phone: a sheet from the bottom. It sits on top of the on-screen keyboard
-   (--kb, set from the visual viewport by ContactPanel) and is never taller
-   than what the keyboard leaves (--vvh), so the field and Send stay in view. */
+   (--kb) and is never taller than what the keyboard leaves (--vvh), so the
+   field and Send stay in view. */
 @media (max-width: 639.98px) {
   .panel {
     inset: auto auto var(--kb, 0px) 0;
     width: 100vw;
     max-height: calc(var(--vvh, 100dvh) - 1.5rem);
-    border-right: 1px solid rgb(255 255 255 / 0.1);
+    margin: 0;
+    border-bottom: 0;
     border-radius: 1.5rem 1.5rem 0 0;
     box-shadow: 0 -24px 60px -12px rgb(0 0 0 / 0.6);
+    opacity: 1;
     translate: 0 100%;
+    transition:
+      translate 0.24s cubic-bezier(0.4, 0, 1, 1),
+      overlay 0.24s allow-discrete,
+      display 0.24s allow-discrete;
+  }
+
+  .panel[open] {
+    transition-duration: 0.42s;
+    transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   @starting-style {
     .panel[open] {
+      opacity: 1;
       translate: 0 100%;
     }
   }

@@ -18,8 +18,10 @@ export interface ContactPanelProps {
 
 /**
  * The contact panel, loaded by ContactPanelLoader when first wanted: the
- * contact form in a native modal <dialog>, sliding in from the right (rising
- * from the bottom on a phone; ContactPanel.module.css). As on n8builds.dev.
+ * contact form in a native modal <dialog>, in the middle of the page (rising
+ * from the bottom on a phone; ContactPanel.module.css). `roomy` (app/globals.css)
+ * is a window tall and wide enough for all of it; others get the compact form.
+ * As on n8builds.dev.
  *
  * The dialog keeps focus inside, closes on Escape, its close button and a
  * press on the dimmed page, and makes the page behind inert; the page does not
@@ -113,7 +115,7 @@ export default function ContactPanel({ open, onClose, opener }: ContactPanelProp
       <div aria-hidden className="h-1 bg-linear-to-r from-cyan-400 via-blue-500 to-cyan-400" />
 
       {/* Who it goes to, and close, pinned while the panel scrolls. */}
-      <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-white/8 bg-[#0b1324]/95 px-5 py-2 backdrop-blur-sm sm:px-7 sm:py-3">
+      <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-white/8 bg-[#0b1324]/95 px-5 py-2 backdrop-blur-sm sm:px-7 roomy:py-3">
         <Image
           src="/hero/portrait.jpg"
           alt=""
@@ -135,8 +137,8 @@ export default function ContactPanel({ open, onClose, opener }: ContactPanelProp
         </button>
       </div>
 
-      {/* A phone's sheet has to fit without scrolling: a smaller heading, no intro. */}
-      <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-7 sm:pt-6 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      {/* A phone's sheet, and a short window, have to fit it without scrolling: tighter, and no intro. */}
+      <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-7 roomy:pt-6 roomy:pb-6">
         <div className="@container">
           {/* One line at every width: 22px, or as much as the panel has room for. */}
           <h2
@@ -148,10 +150,10 @@ export default function ContactPanel({ open, onClose, opener }: ContactPanelProp
             Let&apos;s build something <span className="text-sky-400">together</span>
           </h2>
         </div>
-        <p className="mt-2 hidden text-[15px] leading-relaxed text-slate-400 sm:block">
+        <p className="mt-2 hidden text-[15px] leading-relaxed text-pretty text-slate-400 roomy:block">
           Hiring a full-stack developer, or have a project in mind? This goes straight to my inbox.
         </p>
-        <div className="mt-3 sm:mt-5">
+        <div className="mt-3 roomy:mt-5">
           <ContactForm />
         </div>
       </div>
