@@ -51,27 +51,27 @@ export type WorkExperienceItem = {
   additional?: boolean
 }
 
-/** The roles follow the resume of November 2026: its titles, dates and claims. */
+/**
+ * The roles follow the resume of December 2026: its titles and claims, in the shorter
+ * wording the owner approved on 2026-12-27. `basics` holds each role's two strongest lines.
+ */
 export const workExperience: WorkExperienceItem[] = [
   {
-    // Starting now (owner, 2026-12-13: "we're starting at lobi technologies ... im the
-    // lead developer there"), so the lines say what the role covers, not what it has
-    // done. No link and no picture: its real domain isn't confirmed yet.
+    // "Lead Software Engineer" (owner, 2026-12-27), as on the resume. The back end is a test
+    // environment, so its line says so. No link and no picture: its real domain isn't
+    // confirmed yet.
     id: 7,
     company: 'Lobi Technologies',
-    role: 'Lead Developer',
-    // Owner, 2026-12-13: "its Los Angeles - PT position we dont need a company line", and
-    // the second line says what is being built, not what stage the product is at.
+    role: 'Lead Software Engineer',
+    // Owner, 2026-12-13: "its Los Angeles - PT position we dont need a company line".
     location: 'Los Angeles, CA · Part-time',
     period: 'December 2026 – Present',
     basics: [
-      'Lead engineering for the platform across its Supporter, Partner and Admin sides.',
-      'Building checkout, wallet, and invite-only guest participation.',
+      'Lead product design and engineering for a community event platform: event creation, voting and organizer tools.',
+      'Designed a serverless backend on Cloudflare Workers, Hono and Neon PostgreSQL, now running as a test environment.',
     ],
     more: [
-      'Own money correctness: Points issued once per confirmed payment, an audited ledger, refunds and disputes, and Partner payouts reconciled against bank records.',
-      'Build the Partner tools: audiences with consent and opt-outs, invites, delivery tracking, and campaign follow-through with proof of outcome.',
-      'Run security and launch readiness: access and spend rules, database permissions, monitoring, restore drills, mobile and accessibility checks.',
+      'Built migration tooling that moves accounts, password hashes and the Points ledger to the new database, with zero differences found in local rehearsals.',
     ],
   },
   {
@@ -82,14 +82,13 @@ export const workExperience: WorkExperienceItem[] = [
     role: 'Full-Stack Software Developer',
     period: 'August 2026 – Present',
     basics: [
-      'Building managed websites, AI receptionists and customer workflow automation for service businesses.',
       'Deployed AI receptionists in a 12-client pilot, handling ~120 missed calls a month per client, about 15% of them qualified leads.',
+      'Consolidated separately deployed client sites into one shared Cloudflare Worker, with reusable templates and automated follow-up.',
     ],
     more: [
-      'Migrated client call flows from Twilio to Telnyx, with business-first routing, missed and after-hours call handling and conditional staff handoffs.',
-      'Re-architected separately deployed Next.js client sites into a single configuration-driven Cloudflare Worker serving multiple client websites, with reusable templates, lead capture and automated follow-up.',
-      'Designed a staging-first CI/CD workflow for AI-generated pull requests: comprehensive validation before merge, without redundant CI runs or wasted LLM tokens while iterating.',
-      'Interviewed business owners and staff to turn how they operate into client-specific SOPs, then built automations for warranty-expiration outreach and scheduling-gap recovery from customer records and appointment availability.',
+      'Migrated client call flows from Twilio to Telnyx, with business-first routing and staff handoffs.',
+      'Designed a staging-first CI/CD workflow for AI-generated pull requests: full validation before merge, without redundant runs or wasted tokens.',
+      'Turned how owners and staff work into written procedures, then automated warranty-expiration outreach and filling scheduling gaps.',
     ],
     image: {
       src: '/work/landscaping-verdant.webp',
@@ -103,13 +102,12 @@ export const workExperience: WorkExperienceItem[] = [
     role: 'Full-Stack Developer',
     period: 'March 2023 – June 2026',
     basics: [
-      'Built or maintained 40+ Next.js client websites within a portfolio of 120+ accounts.',
-      'Integrated quote-request forms with multiple CRMs, with tests verifying that customer and quote details reached each business.',
+      'Built or maintained 40+ Next.js sites across 120+ client accounts, with quote forms feeding several CRMs and tests that each request arrived.',
+      'Scored 90+ in all four Lighthouse categories and met Core Web Vitals on mobile-first Next.js sites.',
     ],
     more: [
-      'Architected searchable document retrieval with Next.js ISR for cacheable pages and Firestore metadata for indexing, enforcing property-staff access rules on protected documents.',
-      'Built an automated image-sizing audit script that checks images against their placement in responsive layouts and finds oversized assets that slow mobile page loads.',
-      'Built mobile-first Next.js sites with ISR and responsive components, scoring 90+ in Lighthouse for Performance, Accessibility, Best Practices and SEO and meeting Core Web Vitals.',
+      'Architected searchable document retrieval with Next.js ISR and Firestore, with access rules that keep protected documents to property staff.',
+      'Automated image-size audits that find oversized images before they slow down phones.',
     ],
     image: { src: '/experience/appturnity.webp', alt: "Appturnity's home page" },
     sites: [
@@ -132,8 +130,8 @@ export const workExperience: WorkExperienceItem[] = [
     role: 'Full-Stack Developer',
     period: 'February 2024 – June 2024',
     basics: [
-      'Developed a Python order-entry pipeline that uses Gemini to extract patient information and requested tests from hospital requisitions, enters them into the lab software and cross-checks the records, ending manual re-entry across ~2,000 orders a month.',
-      'Built a clinical intake pipeline with React Hook Form and Zod validation, Next.js APIs and Firebase Functions for record sync, reducing duplicate entry.',
+      'Built a Python and Gemini pipeline that reads hospital requisitions, enters the orders into the lab software and cross-checks them, ending manual re-entry of ~2,000 orders a month.',
+      'Built a clinical intake pipeline with Next.js, Zod and Firebase Functions that syncs records and cuts duplicate entry.',
     ],
   },
   {
@@ -144,11 +142,11 @@ export const workExperience: WorkExperienceItem[] = [
     role: 'Web Developer',
     period: 'June 2022 – January 2023',
     basics: [
-      'Rebuilt six golf course websites and integrated tee-time and event booking.',
-      'On select courses, comparable monthly off-peak online bookings rose from 200 to 260 (+30%) after rollout.',
+      'Rebuilt six golf course websites with tee-time and event booking.',
+      'Comparable monthly off-peak online bookings rose 30% on select courses after rollout, from 200 to 260.',
     ],
     more: [
-      'Coordinated pre-launch booking integration testing with the web team, verifying tee-time and event reservations on the rebuilt frontends against the existing backend.',
+      'Coordinated pre-launch booking tests with the web team, checking tee-time and event reservations against the existing backend.',
     ],
     image: {
       src: '/experience/donovangolf.webp',
@@ -199,7 +197,7 @@ export const workExperience: WorkExperienceItem[] = [
     period: 'July 2021 – May 2022',
     basics: [
       'Launched 5+ small-business websites with reusable React and Tailwind components.',
-      'Cut page-load times ~40% with image compression, lazy loading and cross-browser testing.',
+      'Cut page-load times ~40% with image compression and lazy loading.',
     ],
   },
   {
