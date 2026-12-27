@@ -1363,25 +1363,51 @@ test('a whole role row opens on a click or from the keyboard, and its link still
 })
 
 /**
- * The footer's "My sites" lists both sites with their marks, and its last
- * line is "Built in public at n8builds.dev" (owner, 2026-11-01).
+ * The contact section is one card (owner, 2026-12-27): the heading and the
+ * form's button, then the invitation with LinkedIn, X and GitHub. The email
+ * address shows only in the form the button opens.
  */
-test('the footer lists my sites with their marks and signs off with n8builds.dev', async ({
-  page,
-}) => {
+test('the contact card holds its heading, the button and three profiles, and no email address', async ({ page }) => {
+  await page.goto('/')
+  const card = page.locator('#contact .contact-glow')
+  await card.scrollIntoViewIfNeeded()
+  await expect(card.getByRole('heading', { name: "Let's build something together" })).toBeVisible()
+  await expect(card.getByRole('link', { name: 'Send me a message' })).toBeVisible()
+  await expect(card.getByText('Hiring a full-stack developer, or have a project in mind? Reach out!')).toBeVisible()
+  for (const [name, href] of [
+    ['LinkedIn (new tab)', 'https://www.linkedin.com/in/n8watkins/'],
+    ['X (new tab)', 'https://x.com/n8watkins'],
+    ['GitHub (new tab)', 'https://github.com/n8watkins'],
+  ]) {
+    await expect(card.getByRole('link', { name, exact: true })).toHaveAttribute('href', href)
+  }
+  await expect(card.getByRole('link')).toHaveCount(4)
+  await expect(card.locator('a[href^="mailto:"]')).toHaveCount(0)
+  // Nothing sticks out of the card, whatever the screen's width.
+  expect(await card.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+})
+
+/**
+ * The footer's "My sites" lists my sites, in words like the other columns
+ * (owner, 2026-12-27: no icons), and its last line is "Built in public at
+ * n8builds.dev" (owner, 2026-11-01).
+ */
+test('the footer lists my sites and signs off with n8builds.dev', async ({ page }) => {
   await page.goto('/')
   const sitemap = page.getByRole('navigation', { name: 'Site map' })
   await sitemap.scrollIntoViewIfNeeded()
   await expect(sitemap.getByText('My sites', { exact: true })).toBeVisible()
   await expect(sitemap).not.toContainText('Elsewhere')
-  for (const [name, href, mark] of [
-    ['n8builds.dev', 'https://n8builds.dev', 'n8-icon'],
-    ['techforpros.com', 'https://techforpros.com', 'techforpros-icon'],
+  await expect(sitemap.locator('img, svg')).toHaveCount(0)
+  for (const [name, href] of [
+    ['n8builds.dev', 'https://n8builds.dev'],
+    ['techforpros.com', 'https://techforpros.com'],
+    ['portfoliorank.dev', 'https://portfoliorank.dev'],
+    ['n8games', 'https://partygames.n8builds.dev'],
   ]) {
     const link = sitemap.getByRole('link', { name: new RegExp(`^${name.replace('.', '\\.')}`) })
     await expect(link).toHaveAttribute('href', href)
-    await expect(link.locator(`img[src*="${mark}"]`)).toHaveCount(1)
-    // The link (with its mark) fits in its column, never cut off or wrapped.
+    // The link fits in its column, never cut off or wrapped.
     const box = (await link.boundingBox())!
     expect(box.height).toBeLessThan(30)
     expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)

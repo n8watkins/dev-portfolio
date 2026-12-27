@@ -216,14 +216,15 @@ Round three, once it was live (owner, 2026-11-25): "couple small snags. my head 
 - Tech for Pros (techforpros.com), my SaaS for service businesses, is where I work now: the hero card ("Where I work"), the footer's card, the Experience entry, About and the footer name techforpros.com and link to it.
 - Its mark (its own icon since 2026-12-12: a man at a laptop with a cyan arrow, on a blue square) is `public/brand/techforpros-icon-2026-12.webp`, a copy of n8builds-web's `public/brands/techforpros.webp`, rounded in CSS by `components/ui/SiteIcon.tsx`; `lib/sites.ts` holds both sites' names, URLs and marks.
 - Appturnity appears only as a past role in Experience (Full-Stack Developer, March 2023 to June 2026, with its client sites' screenshots, no links) and is never linked; About describes those years as building client apps at a consulting firm, without naming it. `tests/home.spec.ts` checks both.
-- The footer's site-map column "My sites" lists both sites with their marks, and the footer ends with "Built in public at n8builds.dev" (`components/ui/BuiltInPublic.tsx`).
+- The footer's site-map column "My sites" lists n8builds.dev, techforpros.com, portfoliorank.dev and n8games in words, without icons (owner, 2026-12-27), and the footer ends with "Built in public at n8builds.dev" (`components/ui/BuiltInPublic.tsx`).
 - Tech for Pros' Experience entry shows the landscaping template until Tech for Pros has its own screenshots.
 
 ## The 2026-10-27 refresh (owner's calls)
 
 - The hero's two cards (n8builds.dev, Tech for Pros since 2026-11-01) live in `components/ui/SiteDoors.tsx` and repeat in the footer, beside a site map.
 - Projects show four AI features each; Net-Trailer has no payments copy; screenshots glow in the project's colour on hover (no zoom) and their dots are buttons.
-- Contact: the address, LinkedIn and X, then "Or message me through n8builds.dev" (its contact form).
+- Contact is one card (owner, 2026-12-27): "Let's build something together" with "Send me a message", then the invitation with LinkedIn, X and GitHub.
+  The email address is only in the form that button opens, and in the card for a visitor without scripts.
 - The tech stack panel (now on `/stack`) shows the same tiles as n8builds.dev's AI kit (`data/stack.tsx`, shared byte for byte), in two rows here: the AI kit, then the dev stack (three rows there) (owner, 2026-10-29).
   Hovering a tile shows what it is for, a tap does on phones, and a mouse click does nothing (only hovering pauses a row).
   Row loop times come from the tile count (`rowDuration`), so every row moves at the same pace.

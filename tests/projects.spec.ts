@@ -346,10 +346,10 @@ test('Portfolio Rank credits its list and invites you to add your portfolio', as
 })
 
 /**
- * A project page's footer: my two sites with their marks under "My sites",
- * then "Built in public at n8builds.dev" (owner, 2026-11-01).
+ * A project page's footer: my sites under "My sites", then "Built in public
+ * at n8builds.dev" (owner, 2026-11-01).
  */
-test("a project page's footer links my sites with their marks", async ({ page }) => {
+test("a project page's footer links my sites", async ({ page }) => {
   await page.goto('/projects/net-trailers')
   const sites = page.getByRole('navigation', { name: 'Site map' })
   await sites.scrollIntoViewIfNeeded()
@@ -361,8 +361,8 @@ test("a project page's footer links my sites with their marks", async ({ page })
     'href',
     'https://techforpros.com'
   )
-  await expect(sites.locator('img[src*="n8-icon"]')).toHaveCount(1)
-  await expect(sites.locator('img[src*="techforpros-icon"]')).toHaveCount(1)
+  await expect(sites.getByRole('link', { name: 'portfoliorank.dev' })).toHaveAttribute('href', 'https://portfoliorank.dev')
+  await expect(sites.getByRole('link', { name: 'n8games' })).toHaveAttribute('href', 'https://partygames.n8builds.dev')
   await expect(
     page.locator('footer').getByRole('link', { name: /Built in public at n8builds\.dev/ })
   ).toBeVisible()
