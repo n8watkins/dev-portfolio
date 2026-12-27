@@ -20,7 +20,7 @@ export interface ContactPanelProps {
  * The contact panel, loaded by ContactPanelLoader when first wanted: the
  * contact form in a native modal <dialog>, in the middle of the page (rising
  * from the bottom on a phone; ContactPanel.module.css). `roomy` (app/globals.css)
- * is a window tall and wide enough for all of it; others get the compact form.
+ * is a window with room for its full spacing; others get the phone's.
  * As on n8builds.dev.
  *
  * The dialog keeps focus inside, closes on Escape, its close button and a
@@ -137,7 +137,7 @@ export default function ContactPanel({ open, onClose, opener }: ContactPanelProp
         </button>
       </div>
 
-      {/* A phone's sheet, and a short window, have to fit it without scrolling: tighter, and no intro. */}
+      {/* It has to fit without scrolling: tighter on a phone and in a short window, with no intro on a phone or under 41rem tall. */}
       <div className="px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-7 roomy:pt-6 roomy:pb-6">
         <div className="@container">
           {/* One line at every width: 22px, or as much as the panel has room for. */}
@@ -150,7 +150,7 @@ export default function ContactPanel({ open, onClose, opener }: ContactPanelProp
             Let&apos;s build something <span className="text-sky-400">together</span>
           </h2>
         </div>
-        <p className="mt-2 hidden text-[15px] leading-relaxed text-pretty text-slate-400 roomy:block">
+        <p className="mt-2 hidden text-[15px] leading-relaxed text-pretty text-slate-400 sm:[@media(min-height:41rem)]:block">
           Hiring a full-stack developer, or have a project in mind? This goes straight to my inbox.
         </p>
         <div className="mt-3 roomy:mt-5">

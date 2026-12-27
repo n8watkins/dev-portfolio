@@ -1,5 +1,5 @@
 import { test, expect, CONTACT_API_URL } from './fixtures/test'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 /**
  * The contact panel (components/contact): the form opens over a dimmed page
@@ -23,11 +23,14 @@ async function visit(page: Page, url: string) {
   await expect(page.locator('html[data-contact-ready]')).toBeAttached({ timeout: 15_000 })
 }
 
-/** The footer's button, scrolled to and risen into place (its block fades in as it arrives). */
-async function openFromFooter(page: Page) {
+/**
+ * Clicks a link until the panel is open: the footer's block fades in as it arrives, so a first
+ * click can miss. Once the panel is up, however late, it is not clicked again: the page behind
+ * is inert, and the click would wait for ever.
+ */
+async function openWith(page: Page, link: Locator) {
   await expect(async () => {
-    await footerButton(page).scrollIntoViewIfNeeded()
-    await footerButton(page).click()
+    if (!(await panel(page).isVisible())) await link.click({ timeout: 2000 })
     await expect(panel(page)).toBeVisible({ timeout: 2000 })
   }).toPass()
 }
@@ -71,15 +74,12 @@ test('the navbar opens it, focus moves in, and closing returns to the link', asy
 for (const path of ['/', '/projects', '/stack', '/about', '/projects/net-trailers']) {
   test(`the footer's button and site map open it on ${path}, and Back closes it`, async ({ page }) => {
     await visit(page, path)
-    await openFromFooter(page)
+    await openWith(page, footerButton(page))
     await expect(page).toHaveURL(new RegExp(`${path}#contact$`))
     await page.goBack()
     await expect(panel(page)).toBeHidden()
 
-    await expect(async () => {
-      await page.locator('footer').getByRole('navigation', { name: 'Site map' }).getByRole('link', { name: 'Contact' }).click()
-      await expect(panel(page)).toBeVisible({ timeout: 2000 })
-    }).toPass()
+    await openWith(page, page.locator('footer').getByRole('navigation', { name: 'Site map' }).getByRole('link', { name: 'Contact' }))
     await page.keyboard.press('Escape')
     await expect(panel(page)).toBeHidden()
     await expect(page).toHaveURL(new RegExp(`${path}$`))
@@ -242,6 +242,8 @@ for (const [width, height] of [
       expect(box.y).toBeGreaterThanOrEqual(16)
     }
     await expect(send(page)).toBeInViewport({ ratio: 1 })
+    // A phone, or a very short window, leaves the intro out.
+    await expect(panel(page).getByText('This goes straight to my inbox.')).toBeVisible({ visible: !sheet && height >= 656 })
   })
 }
 

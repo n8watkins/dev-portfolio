@@ -7,8 +7,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* A window with room for the contact panel at its full size (ContactPanel.tsx).
-   A phone, or a short laptop window, gets its compact form, so Send is in view
+/* A window with room for the contact panel's full spacing (ContactPanel.tsx).
+   A phone, or a short laptop window, gets it tighter, so Send is in view
    without scrolling. As on n8builds.dev. */
 @custom-variant roomy {
   @media (width >= 40rem) and (height >= 47rem) {
