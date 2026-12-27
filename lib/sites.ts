@@ -32,3 +32,7 @@ export const TECH_FOR_PROS = {
    */
   icon: '/brand/techforpros-icon-2026-12.webp',
 }
+
+/** Two more sites of mine that the footer links to (owner, 2026-12-27). */
+export const PORTFOLIO_RANK = { name: 'Portfolio Rank', domain: 'portfoliorank.dev', url: 'https://portfoliorank.dev' }
+export const N8GAMES = { name: 'n8games', url: 'https://partygames.n8builds.dev' }

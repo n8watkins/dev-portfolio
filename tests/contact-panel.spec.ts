@@ -253,7 +253,8 @@ test.describe('before the scripts have run', () => {
   test('a contact link leads to the email address', async ({ page }) => {
     await page.goto('/#contact')
     await expect(page.locator('#contact')).toBeAttached()
-    await expect(page.locator('#contact a[href="mailto:contact@n8builds.dev"]')).toBeAttached()
+    // The form can't open without scripts, so the card shows the address then.
+    await expect(page.locator('#contact a[href="mailto:contact@n8builds.dev"]')).toBeVisible()
     await expect(page.locator('footer a[href="#contact"]').first()).toBeAttached()
   })
 })

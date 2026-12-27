@@ -7,19 +7,16 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { SCROLL_TO_KEY } from '@/lib/returnTo'
 import PauseOffscreen from '@/components/ui/PauseOffscreen'
-import { FiGithub, FiMail } from 'react-icons/fi'
+import { FiGithub } from 'react-icons/fi'
 import { CiLinkedin } from 'react-icons/ci'
 import { LuSend } from 'react-icons/lu'
 import { fadeInVariants, defaultAnimationConfig } from '@/lib/animations'
-import SectionHeading from '@/components/ui/SectionHeading'
 import SiteDoors from '@/components/ui/SiteDoors'
+import { CONTACT_EMAIL } from '@/lib/contactForm'
 import { RESUME_VIEW_URL } from '@/lib/resume'
 import CookieSettingsButton from '@/components/consent/CookieSettingsButton'
-import SiteIcon from '@/components/ui/SiteIcon'
 import BuiltInPublic from '@/components/ui/BuiltInPublic'
-import { N8BUILDS, TECH_FOR_PROS } from '@/lib/sites'
-
-const EMAIL = 'contact@n8builds.dev'
+import { N8BUILDS, N8GAMES, PORTFOLIO_RANK, TECH_FOR_PROS } from '@/lib/sites'
 
 const ICON_BUTTON =
   'inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-600 text-slate-200 transition-all duration-200 hover:border-sky-400/60 hover:text-sky-300 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-400 sm:h-11 sm:w-11'
@@ -32,15 +29,21 @@ const LINK =
  */
 const STREAMING = false
 
+const GITHUB_URL = 'https://github.com/n8watkins'
+const LINKEDIN_URL = 'https://www.linkedin.com/in/n8watkins/'
+const X_URL = 'https://x.com/n8watkins'
+
+/** The contact card's round buttons. */
+const CONTACT_SOCIALS = [
+  { href: LINKEDIN_URL, label: 'LinkedIn', Icon: CiLinkedin, size: 'h-6 w-6' },
+  { href: X_URL, label: 'X', Icon: FaXTwitter, size: 'h-4 w-4' },
+  { href: GITHUB_URL, label: 'GitHub', Icon: FiGithub, size: 'h-5 w-5' },
+]
+
 const socials = [
-  { href: 'https://github.com/n8watkins', label: 'GitHub', Icon: FiGithub, pad: 'p-3' },
-  {
-    href: 'https://www.linkedin.com/in/n8watkins/',
-    label: 'LinkedIn',
-    Icon: CiLinkedin,
-    pad: 'p-2',
-  },
-  { href: 'https://x.com/n8watkins', label: 'X', Icon: FaXTwitter, pad: 'p-3' },
+  { href: GITHUB_URL, label: 'GitHub', Icon: FiGithub, pad: 'p-3' },
+  { href: LINKEDIN_URL, label: 'LinkedIn', Icon: CiLinkedin, pad: 'p-2' },
+  { href: X_URL, label: 'X', Icon: FaXTwitter, pad: 'p-3' },
   ...(STREAMING
     ? [
         { href: 'https://youtube.com/@n8builds', label: 'YouTube', Icon: FaYoutube, pad: 'p-3' },
@@ -57,8 +60,6 @@ type SitemapLink = {
   home?: string
   /** Opens the contact panel. */
   contact?: boolean
-  /** A site of mine, shown with its mark. */
-  site?: 'n8builds' | 'techforpros'
 }
 
 /** The site map (owner, 2026-11-08): the home page's sections, the pages, and my other sites. */
@@ -82,10 +83,13 @@ const sitemap: { title: string; links: SitemapLink[] }[] = [
     ],
   },
   {
+    // Words only, like the other columns (owner, 2026-12-27: no icons here).
     title: 'My sites',
     links: [
-      { label: N8BUILDS.name, href: N8BUILDS.url, external: true, site: 'n8builds' },
-      { label: TECH_FOR_PROS.domain, href: TECH_FOR_PROS.url, external: true, site: 'techforpros' },
+      { label: N8BUILDS.name, href: N8BUILDS.url, external: true },
+      { label: TECH_FOR_PROS.domain, href: TECH_FOR_PROS.url, external: true },
+      { label: PORTFOLIO_RANK.domain, href: PORTFOLIO_RANK.url, external: true },
+      { label: N8GAMES.name, href: N8GAMES.url, external: true },
       { label: 'Build log', href: `${N8BUILDS.url}/builds`, external: true },
       { label: 'Source code', href: 'https://github.com/n8watkins/dev-portfolio', external: true },
     ],
@@ -135,73 +139,64 @@ const Footer = () => {
 
       {/* #contact: where the contact links lead before the scripts have loaded. */}
       <div id="contact" className="px-4 pt-6 md:pt-20">
-        <SectionHeading
-          eyebrow="Contact"
-          title={
-            <>
-              Let&apos;s build something <span className="text-sky-400">together</span>
-            </>
-          }
-        >
-          Hiring a full-stack developer, or have a project in mind? Reach out!
-        </SectionHeading>
-
-        {/* One centred block, framed in the site's cyan-to-blue like the hero's
-            cards: the address, LinkedIn and X, then the contact form's button. */}
+        {/* The whole section is one card (owner, 2026-12-27): the heading and the contact
+            form's button, then the invitation with LinkedIn, X and GitHub. The email
+            address is only in the form, and here for a visitor without scripts. */}
         {/* A slow light runs around the card's edge, inviting contact
             (.contact-glow in globals.css): still under reduced motion,
             paused off screen. */}
         {/* No fade-in: it would stay invisible until the scripts run, and contact links lead here. */}
-        <div className="mx-auto mt-8 mb-8 w-full">
-          <PauseOffscreen className="contact-glow rounded-3xl p-[1.5px] shadow-xl shadow-black/30">
-          <div className="relative overflow-hidden rounded-[22.5px] bg-[#0b1324] px-5 py-8 text-center sm:px-10 sm:py-10">
+        <PauseOffscreen className="contact-glow mb-8 w-full rounded-3xl p-[1.5px] shadow-xl shadow-black/30">
+          <div className="relative overflow-hidden rounded-[22.5px] bg-[#0b1324] px-5 py-7 text-left sm:px-10 sm:py-10">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-24 left-1/2 h-48 w-md -translate-x-1/2 rounded-full bg-cyan-500/12 blur-3xl"
+              className="pointer-events-none absolute -top-28 -left-16 h-56 w-md rounded-full bg-cyan-500/12 blur-3xl"
             />
-            <div className="relative flex flex-col items-center gap-5">
-              <div className="flex flex-wrap items-center justify-center gap-2.5">
-                <a
-                  href={`mailto:${EMAIL}`}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-linear-to-r from-cyan-500 to-blue-600 px-4 text-sm font-semibold text-white transition-all duration-200 hover:from-cyan-400 hover:to-blue-500 hover:shadow-lg hover:shadow-sky-500/30 sm:h-11 sm:px-5 sm:text-base"
-                >
-                  <FiMail className="h-4 w-4" aria-hidden="true" />
-                  {EMAIL}
-                </a>
-                <a
-                  href="https://www.linkedin.com/in/n8watkins/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="LinkedIn (new tab)"
-                  title="LinkedIn"
-                  className={ICON_BUTTON}
-                >
-                  <CiLinkedin className="h-6 w-6" aria-hidden="true" />
-                </a>
-                <a
-                  href="https://x.com/n8watkins"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="X (new tab)"
-                  title="X"
-                  className={ICON_BUTTON}
-                >
-                  <FaXTwitter className="h-4 w-4" aria-hidden="true" />
-                </a>
+            <div className="relative flex flex-col items-start gap-6 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p className="text-xs font-semibold tracking-[0.2em] text-sky-400 uppercase">
+                  Let&apos;s connect
+                </p>
+                <h2 className="mt-3 text-3xl font-bold tracking-tight text-balance text-slate-100 sm:text-4xl">
+                  Let&apos;s build something <span className="text-sky-400">together</span>
+                </h2>
               </div>
-              <div className="h-px w-full max-w-sm bg-linear-to-r from-transparent via-white/15 to-transparent" />
               <a
                 href="#contact"
                 aria-haspopup="dialog"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-slate-900 transition-colors duration-200 hover:bg-sky-100 sm:text-base"
+                className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-white px-7 text-base font-semibold text-slate-900 transition-colors duration-200 hover:bg-sky-100 sm:w-auto"
               >
                 <LuSend className="h-4 w-4" aria-hidden="true" />
                 Send me a message
               </a>
+              <noscript>
+                <a href={`mailto:${CONTACT_EMAIL}`} className="text-sky-300 underline underline-offset-4">
+                  {CONTACT_EMAIL}
+                </a>
+              </noscript>
+            </div>
+            <div className="relative mt-7 flex flex-col gap-5 border-t border-white/10 pt-6 md:flex-row md:items-center md:justify-between">
+              <p className="text-base text-slate-400 md:text-lg">
+                Hiring a full-stack developer, or have a project in mind? Reach out!
+              </p>
+              <div className="flex shrink-0 items-center gap-2.5">
+                {CONTACT_SOCIALS.map(({ href, label, Icon, size }) => (
+                  <a
+                    key={href}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${label} (new tab)`}
+                    title={label}
+                    className={ICON_BUTTON}
+                  >
+                    <Icon className={size} aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
-          </PauseOffscreen>
-        </div>
+        </PauseOffscreen>
       </div>
 
       {/* The site footer: the two other sites as the hero's cards, a site map, then the fine print. */}
@@ -215,7 +210,7 @@ const Footer = () => {
           </div>
           <nav
             aria-label="Site map"
-            // Each column as wide as its longest link (techforpros.com, with its mark), spread across
+            // Each column as wide as its longest link (portfoliorank.dev), spread across
             className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-[repeat(3,auto)] sm:justify-between"
           >
             {sitemap.map((col) => (
@@ -233,7 +228,6 @@ const Footer = () => {
                           rel="noopener noreferrer"
                           className={LINK}
                         >
-                          {l.site && <SiteIcon site={l.site} className="h-4 w-4" rounded="rounded" />}
                           {l.label}
                           <span className="sr-only"> (opens in a new tab)</span>
                         </a>
