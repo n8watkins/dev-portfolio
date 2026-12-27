@@ -7,6 +7,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* A window with room for the contact panel's full spacing (ContactPanel.tsx).
+   A phone, or a short laptop window, gets it tighter, so Send is in view
+   without scrolling. As on n8builds.dev. */
+@custom-variant roomy {
+  @media (width >= 40rem) and (height >= 47rem) {
+    @slot;
+  }
+}
+
 /* n8builds.dev's tighter phone page, used by the shared StackTile (`tight:`):
    under 640px on a page with a [data-tight] element. No page here has one, so
    those classes do nothing; defined as in its globals.css so they compile. */
