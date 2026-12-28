@@ -39,7 +39,7 @@ test('the n8builds.dev teaser links each build to its n8builds.dev page', async 
   await teaser.scrollIntoViewIfNeeded()
   for (const [name, slug, live] of [
     ['Solara', 'solara', 'https://solara-uv.web.app'],
-    ['n8games', 'n8games', 'https://partygames.n8builds.dev'],
+    ['n8games', 'n8games', 'https://games.n8builds.dev'],
     ['VoiceDock', 'voicedock', null],
     ['TL;DW', 'tldw', null],
   ] as const) {
@@ -1404,7 +1404,7 @@ test('the footer lists my sites and signs off with n8builds.dev', async ({ page 
     ['n8builds.dev', 'https://n8builds.dev'],
     ['techforpros.com', 'https://techforpros.com'],
     ['portfoliorank.dev', 'https://portfoliorank.dev'],
-    ['n8games', 'https://partygames.n8builds.dev'],
+    ['n8games', 'https://games.n8builds.dev'],
   ]) {
     const link = sitemap.getByRole('link', { name: new RegExp(`^${name.replace('.', '\\.')}`) })
     await expect(link).toHaveAttribute('href', href)
