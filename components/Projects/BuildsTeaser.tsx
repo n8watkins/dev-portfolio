@@ -127,7 +127,7 @@ const BUILDS: Build[] = [
     kind: 'Web app',
     tagline: 'Party games on your phones',
     desc: 'Party games for friends in one room: everyone joins from their own phone with a code, walks a piece around the room and picks the next game by standing in its light.',
-    liveSite: 'https://partygames.n8builds.dev',
+    liveSite: 'https://games.n8builds.dev',
     accent: {
       text: 'text-amber-300',
       glow: 'from-amber-400/[0.14]',

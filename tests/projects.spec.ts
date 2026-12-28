@@ -362,7 +362,7 @@ test("a project page's footer links my sites", async ({ page }) => {
     'https://techforpros.com'
   )
   await expect(sites.getByRole('link', { name: 'portfoliorank.dev' })).toHaveAttribute('href', 'https://portfoliorank.dev')
-  await expect(sites.getByRole('link', { name: 'n8games' })).toHaveAttribute('href', 'https://partygames.n8builds.dev')
+  await expect(sites.getByRole('link', { name: 'n8games' })).toHaveAttribute('href', 'https://games.n8builds.dev')
   await expect(
     page.locator('footer').getByRole('link', { name: /Built in public at n8builds\.dev/ })
   ).toBeVisible()
